@@ -199,6 +199,11 @@ test.describe("R2-T4 无障碍自动检查", () => {
       ).toEqual([]);
       await page.keyboard.press("Escape");
     }
+
+    await page.getByRole("combobox").and(page.locator(":enabled")).first().click();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include('[role="listbox"]').analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
   });
 });
 
