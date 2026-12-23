@@ -8,3 +8,22 @@ export const site = {
   timeZone: "Asia/Shanghai",
   copyrightHolder: "刘工照明工作室",
 } as const;
+
+/** Logo 文件，放在 public/brand，使用规范见 handoff 6.3。 */
+export const brandAssets = {
+  horizontal: { src: "/brand/logo-horizontal.svg", width: 478, height: 96, alt: site.name },
+  horizontalReversed: {
+    src: "/brand/logo-horizontal-reversed.svg",
+    width: 478,
+    height: 96,
+    alt: site.name,
+  },
+  mark: { src: "/brand/logo-mark.svg", width: 96, height: 96, alt: site.name },
+  markReversed: { src: "/brand/logo-mark-reversed.svg", width: 96, height: 96, alt: site.name },
+} as const;
+
+/** 页脚备案号的跳转地址（handoff 16.2）。 */
+export const filingLinks = {
+  icp: "https://beian.miit.gov.cn/",
+  police: "https://beian.mps.gov.cn/",
+} as const;
