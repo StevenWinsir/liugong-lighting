@@ -7,7 +7,8 @@ APP_USER=${LIUGONG_USER:-liugong}
 WEB_UNIT=${LIUGONG_WEB_UNIT:-liugong-web}
 WORKER_UNIT=${LIUGONG_WORKER_UNIT:-liugong-worker}
 KEEP_RELEASES=5
-READY_TIMEOUT=60
+# Worker 停止最长 60 秒，之后新 Worker 才会写入心跳
+READY_TIMEOUT=90
 RUN_PATH=/usr/local/bin:/usr/bin:/bin
 
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }

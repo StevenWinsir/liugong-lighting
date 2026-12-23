@@ -29,4 +29,10 @@ describe("就绪检查", () => {
     await recordHeartbeat();
     expect((await checkReadiness()).ready).toBe(true);
   });
+
+  it("心跳来自其他版本的 Worker 时未就绪", async () => {
+    await recordHeartbeat();
+    await getDb().update(workerHeartbeats).set({ release: "old-release" });
+    expect((await checkReadiness()).checks.worker).toBe("stale");
+  });
 });

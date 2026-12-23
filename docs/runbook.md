@@ -40,7 +40,7 @@ sudo /srv/liugong/repo/deploy/bin/release.sh --ci-confirmed
 默认发布 `origin/main`，也可以在后面写提交号。脚本依次完成：拉取、按锁文件安装、有结构变更时备份、迁移、构建、切换并重启、就绪检查、记录、清理旧版本。
 
 - 切换之前任何一步失败，旧版本不受影响，修复后重新执行即可。
-- 切换后 60 秒内没有就绪，脚本自动退回上一版本。
+- 切换后 90 秒内没有就绪，脚本自动退回上一版本。
 - 脚本自身取自 `repo` 的工作目录。`deploy/` 有改动时，先执行 `sudo -u liugong git -C /srv/liugong/repo pull`。
 
 ## 4. 回滚
@@ -74,7 +74,7 @@ pg_restore --no-owner --dbname=新库名 /srv/liugong/backups/文件名.dump
 |---|---|---|
 | 服务反复重启 | `journalctl -u liugong-web -u liugong-worker -n 100` | 出现“环境变量校验未通过”时，按列出的变量名修改 `app.env` |
 | 就绪检查 `database: fail` | 日志中“就绪检查失败”一行 | 检查数据库与网络，恢复后自动就绪，不需要重启 |
-| 就绪检查 `worker: stale` | `systemctl status liugong-worker` | Worker 超过 60 秒没有心跳，看它的日志 |
+| 就绪检查 `worker: stale` | `systemctl status liugong-worker` | Worker 超过 60 秒没有心跳，或运行的版本与 Web 不一致，看它的日志 |
 | 用户报来追踪编号 | `journalctl -u liugong-web \| grep 编号` | 同一行有请求编号，可再查该请求的其他日志 |
 | 网站一直显示“正在更新” | `systemctl status liugong-web` | Web 没有启动，按第一行处理 |
 

@@ -8,6 +8,13 @@
       "when": 1798014786891,
       "tag": "0000_flaky_stone_men",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798015379237,
+      "tag": "0001_overrated_magus",
+      "breakpoints": true
     }
   ]
 }
