@@ -57,10 +57,9 @@ mkdir -p /etc/nginx/{certs,liugong.d,liugong-html}
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=example.com \
   -keyout /etc/nginx/certs/liugong.key -out /etc/nginx/certs/liugong.crt 2>/dev/null
 rm -f /etc/nginx/sites-enabled/default
-cp "$src/deploy/nginx/liugong.conf" /etc/nginx/conf.d/
+# GitHub 的机器自带占用 127.0.0.2:443 的出站代理，演练时只监听 127.0.0.1，避免冲突
+sed -E 's/listen (80|443)/listen 127.0.0.1:\1/' "$src/deploy/nginx/liugong.conf" >/etc/nginx/conf.d/liugong.conf
 cp "$src/deploy/nginx/maintenance.html" /etc/nginx/liugong-html/
-# 临时机器自带的其他 Web 服务可能占用 80 端口
-systemctl stop apache2 2>/dev/null || true
 nginx -t
 systemctl restart nginx
 
