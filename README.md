@@ -10,7 +10,15 @@
 
 需要 macOS 或 Linux。Windows 请使用 WSL2。
 
-### 1. 安装 Node.js 26 和 PostgreSQL
+### 1. 下载代码
+
+```bash
+git clone https://github.com/StevenWinsir/liugong-lighting.git && cd liugong-lighting
+```
+
+后面所有命令都在这个目录里执行。不要克隆到另一份项目里面，否则容易改错 `.env.local`。
+
+### 2. 安装 Node.js 26 和 PostgreSQL 18
 
 Node 版本写在 `.nvmrc`，版本不符时 `npm ci` 会直接报错。
 
@@ -18,15 +26,15 @@ Node 版本写在 `.nvmrc`，版本不符时 `npm ci` 会直接报错。
 nvm install
 ```
 
-PostgreSQL 首选 17，16 也可以。macOS：
+PostgreSQL 使用 18.x，与测试、生产保持同一主版本。已有可用的 18.x 数据库（包括远程数据库）时跳过安装。macOS：
 
 ```bash
-brew install postgresql@17 && brew services start postgresql@17
+brew install postgresql@18 && brew services start postgresql@18
 ```
 
-`psql` 提示找不到命令时，执行 `export PATH="$(brew --prefix postgresql@17)/bin:$PATH"`。
+`psql` 提示找不到命令时，执行 `export PATH="$(brew --prefix postgresql@18)/bin:$PATH"`。
 
-### 2. 建立开发库和测试库
+### 3. 建立开发库和测试库
 
 ```bash
 psql -d postgres -c "create role liugong login password 'liugong-local'" -c "create database liugong_dev owner liugong" -c "create database liugong_test owner liugong"
@@ -34,7 +42,7 @@ psql -d postgres -c "create role liugong login password 'liugong-local'" -c "cre
 
 Linux 上在命令前加 `sudo -u postgres`。
 
-### 3. 安装依赖
+### 4. 安装依赖
 
 ```bash
 npm ci
@@ -46,7 +54,7 @@ git config core.hooksPath .githooks
 
 第二条启用提交前检查，拦住 `.env` 文件；装了 [gitleaks](https://github.com/gitleaks/gitleaks) 时还会扫描密钥。
 
-### 4. 填写环境变量
+### 5. 填写环境变量
 
 ```bash
 cp .env.example .env.local
@@ -62,7 +70,12 @@ cp .env.example .env.local
 | `DATABASE_URL` | `postgresql://liugong:liugong-local@127.0.0.1:5432/liugong_dev` |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32` 的输出 |
 
-### 5. 建表、写入基础数据、启动
+使用远程数据库时，把 `DATABASE_URL` 换成它的地址，并注意：
+
+- 只放开发数据，防火墙只允许自己的 IP 访问；服务端支持 SSL 时，在地址末尾加 `?sslmode=verify-full`。
+- 网络延迟高时，就绪检查可能偶尔返回 `"database":"fail"`（单次查询上限 2 秒），刷新后恢复即为正常。
+
+### 6. 建表、写入基础数据、启动
 
 ```bash
 npm run db:migrate && npm run db:seed
@@ -79,6 +92,8 @@ npm run worker:dev
 ```
 
 打开 <http://localhost:52888> 能看到首页，<http://localhost:52888/api/health/ready> 返回 `"status":"ok"`，就说明全部正常。
+
+提示“环境变量校验未通过”时，先确认 `.env.local` 就在当前目录，并且已经保存。
 
 ## 常用命令
 
