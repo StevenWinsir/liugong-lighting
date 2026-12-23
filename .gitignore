@@ -1,0 +1,36 @@
+# 依赖与构建产物
+node_modules/
+.next/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# 环境变量与密钥：一律不入库，只保留 .env.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 客户资料、数据库导出、本机数据
+/data/
+/customer-files/
+/uploads/
+*.dump
+*.sql.gz
+
+# 测试输出
+test-results/
+playwright-report/
+blob-report/
+
+# 日志与系统文件
+*.log
+.DS_Store
+.idea/
+.vscode/
+.claude/
