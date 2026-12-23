@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # 部署演练：只在 GitHub Actions 的一次性机器上运行，会改动系统配置，不要在真实服务器执行。
-set -euo pipefail
+set -Eeuo pipefail
 [[ ${GITHUB_ACTIONS:-} == true || ${SUDO_USER:-} == runner ]] || { echo "只允许在 GitHub Actions 中运行" >&2; exit 1; }
+
+export HOME=/root
+trap 'echo "出错，最近的系统日志："; ss -ltnp | grep -E ":(80|443|52888) "; journalctl -u nginx -u liugong-web -u liugong-worker -n 60 --no-pager' ERR
 
 src=$(pwd)
 node_dir=$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")
@@ -54,7 +57,10 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=example.com \
 rm -f /etc/nginx/sites-enabled/default
 cp "$src/deploy/nginx/liugong.conf" /etc/nginx/conf.d/
 cp "$src/deploy/nginx/maintenance.html" /etc/nginx/liugong-html/
-nginx -t && systemctl restart nginx
+# 临时机器自带的其他 Web 服务可能占用 80 端口
+systemctl stop apache2 2>/dev/null || true
+nginx -t
+systemctl restart nginx
 
 release="$src/deploy/bin/release.sh"
 rollback="$src/deploy/bin/rollback.sh"
