@@ -1,0 +1,57 @@
+import { auditLogs, statusHistory } from "@/db/schema";
+import type { Transaction } from "@/server/db";
+import { redact } from "@/server/redact";
+
+/** 动作一律用“对象.动作”命名，发布后不可改名。 */
+export type AuditAction =
+  | "member.created"
+  | "member.disabled"
+  | "member.restored"
+  | "member.password_link_sent"
+  | "member.two_factor_reset"
+  | "staff.signed_in"
+  | "staff.password_set"
+  | "staff.two_factor_enabled"
+  | "customer.email_changed"
+  | "customer.profile_updated";
+
+export type AuditEntry = {
+  /** 操作人；命令行脚本等系统操作传 null */
+  actorId: string | null;
+  action: AuditAction;
+  objectType: "user" | "customer_profile";
+  objectId: string;
+  /** 变更摘要。写入前自动遮盖手机号、邮箱，并隐藏密码、令牌类字段 */
+  changes?: Record<string, unknown>;
+  ip?: string;
+};
+
+/** 写审计日志。只接受事务对象，保证与业务改动一起成功或一起失败。 */
+export async function recordAudit(tx: Transaction, entry: AuditEntry): Promise<void> {
+  await tx.insert(auditLogs).values({
+    ...entry,
+    changes: entry.changes ? redact(entry.changes) : null,
+  });
+}
+
+export type StatusChange = {
+  objectType: "inquiry" | "quote" | "project" | "deliverable";
+  objectId: string;
+  /** 新建时为 null */
+  from: string | null;
+  to: string;
+  reason?: string;
+  actorId: string | null;
+};
+
+/** 写状态历史。必须与状态变更在同一事务内调用。 */
+export async function recordStatusChange(tx: Transaction, change: StatusChange): Promise<void> {
+  await tx.insert(statusHistory).values({
+    objectType: change.objectType,
+    objectId: change.objectId,
+    fromStatus: change.from,
+    toStatus: change.to,
+    reason: change.reason,
+    actorId: change.actorId,
+  });
+}
