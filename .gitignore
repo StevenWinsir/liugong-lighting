@@ -34,3 +34,6 @@ blob-report/
 .idea/
 .vscode/
 .claude/
+
+# 发布脚本写入的版本标识
+/RELEASE
