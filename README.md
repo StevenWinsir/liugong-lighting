@@ -91,7 +91,7 @@ npm run dev
 npm run worker:dev
 ```
 
-打开 <http://localhost:52888> 能看到首页，<http://localhost:52888/api/health/ready> 返回 `"status":"ok"`，就说明全部正常。
+打开 <http://localhost:52888> 能看到首页，<http://localhost:52888/api/health/ready> 返回 `"status":"ok"`，就说明全部正常。组件展示页在 <http://localhost:52888/design-system>，正式环境不可访问。
 
 提示“环境变量校验未通过”时，先确认 `.env.local` 就在当前目录，并且已经保存。
 
@@ -137,6 +137,7 @@ npm run build && npm run test:e2e
 | `src/config` | 环境变量、程序常量、站点设置定义 |
 | `src/db` | 表结构、迁移、种子数据 |
 | `src/worker` | 后台进程入口 |
+| `public` | Logo 与占位图，占位图不得进入正式环境 |
 | `deploy` | systemd、Nginx、发布与回滚脚本 |
 | `tests` | 单元、集成、端到端测试 |
 
