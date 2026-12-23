@@ -20,7 +20,8 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts",
-    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.ts"
+    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.ts",
+    "db:seed:demo": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed-demo.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

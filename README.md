@@ -93,6 +93,7 @@ npm run worker:dev
 | `npm run test:e2e` | 端到端测试，见下 |
 | `npm run db:generate` | 修改 `src/db/schema` 后生成迁移文件，生成后必须人工阅读 |
 | `npm run db:migrate`、`npm run db:seed` | 执行迁移、写入基础数据（可重复执行） |
+| `npm run db:seed:demo` | 写入演示数据，生产环境会拒绝执行 |
 
 集成测试会清空数据，只允许连接名称以 `_test` 结尾的库：
 

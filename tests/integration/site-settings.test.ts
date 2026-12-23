@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { siteSettings } from "@/db/schema";
-import { seedBaseData } from "@/db/seed";
+import { seedBaseData, seedDemoData } from "@/db/seed";
 import { getSiteSettings } from "@/modules/content";
 import { closeDb, getDb } from "@/server/db";
 
@@ -21,6 +21,15 @@ describe("站点设置读取", () => {
     expect(await seedBaseData(getDb())).toBeGreaterThan(0);
     expect(await seedBaseData(getDb())).toBe(0);
     expect((await getSiteSettings()).contact.phone).toBe("0755-12345678");
+  });
+
+  it("演示数据可重复执行，生产环境拒绝写入", async () => {
+    await seedDemoData(getDb(), "development");
+    await seedDemoData(getDb(), "staging");
+    expect((await getSiteSettings()).contact.phone).toBe("400-000-0000");
+    await getDb().delete(siteSettings);
+    await expect(seedDemoData(getDb(), "production")).rejects.toThrow("拒绝写入演示数据");
+    expect(await getDb().select().from(siteSettings)).toEqual([]);
   });
 
   it("分组加键唯一由数据库保证", async () => {
