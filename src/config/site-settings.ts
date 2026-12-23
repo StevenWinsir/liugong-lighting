@@ -1,0 +1,72 @@
+/**
+ * 第三层配置：站点设置的类型定义和默认值。值存数据库，由管理员在后台维护（R6）。
+ * 数据库缺少某项或内容不合格时使用默认值，页面不能报错。
+ */
+import { z } from "zod";
+import { featureDefaults } from "./features";
+
+const text = (max: number) => z.string().trim().max(max);
+const define = <T>(schema: z.ZodType<T>, defaultValue: T) => ({ schema, defaultValue });
+
+export const siteSettingDefinitions = {
+  contact: {
+    phone: define(text(30), ""),
+    wechatQrUrl: define(z.union([z.literal(""), z.url({ protocol: /^https$/ })]), ""),
+    address: define(text(200), ""),
+  },
+  compliance: {
+    icpNumber: define(text(50), ""),
+    policeNumber: define(text(50), ""),
+  },
+  home: {
+    headline: define(text(40).min(1), "建筑泛光照明设计与施工图深化"),
+    subheadline: define(text(120).min(1), "从夜景效果图到可以施工的图纸，由一个团队完整交付。"),
+  },
+  works: {
+    /** 作品说明标准文本，由业主定稿（handoff 9.2、A11） */
+    statement: define(text(5000), ""),
+  },
+  notification: {
+    recipientEmails: define(z.array(z.email()).max(20), [] as string[]),
+  },
+  features: {
+    inquiryRequiresVerifiedEmail: define(
+      z.boolean(),
+      featureDefaults.inquiryRequiresVerifiedEmail as boolean,
+    ),
+  },
+};
+
+type Definitions = typeof siteSettingDefinitions;
+
+export type SiteSettings = {
+  [G in keyof Definitions]: {
+    [K in keyof Definitions[G]]: Definitions[G][K] extends { defaultValue: infer V } ? V : never;
+  };
+};
+
+/** 把数据库里的行合并到默认值上。返回被忽略的项，由调用方记录日志。 */
+export function resolveSiteSettings(
+  rows: ReadonlyArray<{ group: string; key: string; value: unknown }>,
+): { settings: SiteSettings; ignored: string[] } {
+  const stored = new Map(rows.map((row) => [`${row.group}.${row.key}`, row.value]));
+  const ignored: string[] = [];
+
+  const settings = Object.fromEntries(
+    Object.entries(siteSettingDefinitions).map(([group, entries]) => [
+      group,
+      Object.fromEntries(
+        Object.entries(entries).map(([key, definition]) => {
+          const id = `${group}.${key}`;
+          if (!stored.has(id)) return [key, definition.defaultValue];
+          const parsed = definition.schema.safeParse(stored.get(id));
+          if (parsed.success) return [key, parsed.data];
+          ignored.push(id);
+          return [key, definition.defaultValue];
+        }),
+      ),
+    ]),
+  ) as SiteSettings;
+
+  return { settings, ignored };
+}

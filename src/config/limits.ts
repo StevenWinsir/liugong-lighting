@@ -1,0 +1,24 @@
+/** 登录、邮件与基础设施的阈值，见 handoff 第 13 章。 */
+export const loginLimits = {
+  codeLength: 6,
+  codeTtlMinutes: 10,
+  codeMaxAttempts: 3,
+  codeResendSeconds: 60,
+  codesPerEmailPerDay: 10,
+  codesPerIpPerHour: 20,
+  customerSessionDays: 30,
+  staffPasswordMinLength: 12,
+  staffMaxFailures: 5,
+  staffLockMinutes: 15,
+  staffSessionHours: 12,
+} as const;
+
+export const mailLimits = { sendTimeoutMs: 10_000 } as const;
+
+export const databaseLimits = {
+  poolMax: 10,
+  connectTimeoutMs: 3_000,
+  idleTimeoutMs: 30_000,
+  /** 就绪检查里单次查询的上限，数据库卡住时也要尽快给出结论 */
+  healthQueryTimeoutMs: 2_000,
+} as const;
