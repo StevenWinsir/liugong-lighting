@@ -1,0 +1,85 @@
+# 运维手册
+
+R1 初稿，R6、R8 完善。**本手册的首次安装步骤尚未在真实测试服务器上执行过**，只在 GitHub Actions 的临时 Linux 机器上用 `deploy/rehearsal.sh` 演练过主要流程。第一次在测试服务器上执行时，发现出入请直接修正本文件。
+
+## 1. 目录与账号
+
+| 位置 | 内容 | 权限 |
+|---|---|---|
+| `/srv/liugong/repo` | 代码仓库，只用来拉取 | liugong |
+| `/srv/liugong/releases/<时间>-<提交号>` | 每次发布一个文件夹，保留最近 5 个 | liugong |
+| `/srv/liugong/current` | 指向正在运行的版本 | root |
+| `/srv/liugong/backups` | 结构变更前的数据库备份 | liugong，700 |
+| `/srv/liugong/releases.log` | 发布与回滚记录 | root |
+| `/etc/liugong/app.env` | 环境变量，Web 与 Worker 共用 | liugong，400 |
+
+程序以 `liugong` 账号运行，该账号不能登录。
+
+## 2. 首次安装（Ubuntu 24.04）
+
+1. 设置时区：`timedatectl set-timezone Asia/Shanghai`。
+2. 安装 `nginx`、`postgresql-client`（主版本不低于数据库）、`git`、`curl`、`apache2-utils`。
+3. 从 Node.js 官网下载 `.nvmrc` 指定版本的 Linux x64 包，解压到 `/opt/node`，并把 `node`、`npm`、`npx` 链接到 `/usr/local/bin`。
+4. 创建运行账号：`useradd --system --home-dir /srv/liugong --create-home --shell /usr/sbin/nologin liugong`。
+5. 为该账号生成只读的 GitHub 部署密钥（仓库 Settings → Deploy keys，不勾选写权限），再以该账号把仓库克隆到 `/srv/liugong/repo`，并建立 `/srv/liugong/releases`。
+6. 按 `.env.example` 填写 `/etc/liugong/app.env`，所有者设为 liugong，权限设为 400。测试环境 `APP_ENV=staging`。
+7. 把 `deploy/systemd/*.service` 复制到 `/etc/systemd/system/`，`journald-liugong.conf` 复制到 `/etc/systemd/journald.conf.d/`。然后执行 `systemctl daemon-reload`、`systemctl restart systemd-journald`、`systemctl enable liugong-web liugong-worker`。
+8. 建立 `/etc/nginx/certs`、`/etc/nginx/liugong.d`、`/etc/nginx/liugong-html`，放入证书和 `deploy/nginx/maintenance.html`；把 `deploy/nginx/liugong.conf` 中的 `example.com` 换成真实域名后放到 `/etc/nginx/conf.d/`，并删除系统自带的默认站点。
+9. **仅测试环境**：把 `deploy/nginx/staging.conf` 放到 `/etc/nginx/liugong.d/`，用 `htpasswd` 设置访问密码。
+10. `nginx -t` 通过后重启 Nginx。把 `/etc/logrotate.d/nginx` 的保留时长改为不少于 6 个月。
+11. 防火墙与云安全组只开放 80 和 443；22 端口只允许密钥登录并限制来源 IP。5432 和 52888 不开放。
+
+## 3. 发布
+
+先在 GitHub 确认该提交的 CI 全部通过，然后在服务器执行：
+
+```bash
+sudo /srv/liugong/repo/deploy/bin/release.sh --ci-confirmed
+```
+
+默认发布 `origin/main`，也可以在后面写提交号。脚本依次完成：拉取、按锁文件安装、有结构变更时备份、迁移、构建、切换并重启、就绪检查、记录、清理旧版本。
+
+- 切换之前任何一步失败，旧版本不受影响，修复后重新执行即可。
+- 切换后 60 秒内没有就绪，脚本自动退回上一版本。
+- 脚本自身取自 `repo` 的工作目录。`deploy/` 有改动时，先执行 `sudo -u liugong git -C /srv/liugong/repo pull`。
+
+## 4. 回滚
+
+```bash
+sudo /srv/liugong/repo/deploy/bin/rollback.sh
+```
+
+回到上一个版本；也可以指定 `releases` 下的文件夹名。**数据库不回退**，因此迁移必须兼容旧版本（handoff 11.5）。
+
+## 5. 恢复数据库
+
+备份为 `pg_dump` 自定义格式。先恢复到新库核对，不要直接覆盖正在使用的库：
+
+```bash
+pg_restore --no-owner --dbname=新库名 /srv/liugong/backups/文件名.dump
+```
+
+## 6. 密钥轮换
+
+| 密钥 | 步骤 | 影响 |
+|---|---|---|
+| 数据库密码 | 数据库改密码 → 修改 `app.env` → 重启两个服务 | 重启期间短暂中断 |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | 修改 `app.env` → **重新发布**（该值在构建时写入，只重启无效） | 停留在旧页面的用户需要刷新 |
+
+密钥一旦进入 Git 历史，删除文件没有用，必须立即轮换。
+
+## 7. 常见故障
+
+| 现象 | 查看 | 处理 |
+|---|---|---|
+| 服务反复重启 | `journalctl -u liugong-web -u liugong-worker -n 100` | 出现“环境变量校验未通过”时，按列出的变量名修改 `app.env` |
+| 就绪检查 `database: fail` | 日志中“就绪检查失败”一行 | 检查数据库与网络，恢复后自动就绪，不需要重启 |
+| 就绪检查 `worker: stale` | `systemctl status liugong-worker` | Worker 超过 60 秒没有心跳，看它的日志 |
+| 用户报来追踪编号 | `journalctl -u liugong-web \| grep 编号` | 同一行有请求编号，可再查该请求的其他日志 |
+| 网站一直显示“正在更新” | `systemctl status liugong-web` | Web 没有启动，按第一行处理 |
+
+就绪检查只能在服务器本机访问：
+
+```bash
+curl http://127.0.0.1:52888/api/health/ready
+```

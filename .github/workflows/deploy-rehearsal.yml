@@ -1,0 +1,21 @@
+# 在临时 Linux 机器上用真实的 systemd、Nginx、PostgreSQL 演练发布与回滚。
+# 用来提前发现脚本问题，不能代替测试服务器上的验收。
+name: 部署演练
+
+on:
+  pull_request:
+    paths: ["deploy/**", "scripts/**", "package.json", ".github/workflows/deploy-rehearsal.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - run: sudo --preserve-env=PATH bash deploy/rehearsal.sh

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# 部署演练：只在 GitHub Actions 的一次性机器上运行，会改动系统配置，不要在真实服务器执行。
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true || ${SUDO_USER:-} == runner ]] || { echo "只允许在 GitHub Actions 中运行" >&2; exit 1; }
+
+src=$(pwd)
+node_dir=$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")
+section() { printf '\n===== %s\n' "$*"; }
+check() { # check 说明 命令...
+  local label=$1; shift
+  if "$@"; then echo "通过：$label"; else echo "未通过：$label"; exit 1; fi
+}
+status_is() { [[ $(curl -sk -o /dev/null -m 5 -w '%{http_code}' "${@:2}") == "$1" ]]; }
+wait_status() { for _ in $(seq 90); do status_is "$@" && return 0; sleep 1; done; return 1; }
+
+section "准备：运行账号、Node、PostgreSQL、Nginx"
+apt-get update -qq && apt-get install -y -qq nginx postgresql >/dev/null
+systemctl start postgresql
+cp -r "$node_dir" /opt/node && chmod -R a+rX /opt/node
+for bin in node npm npx; do ln -sf "/opt/node/bin/$bin" "/usr/local/bin/$bin"; done
+useradd --system --home-dir /srv/liugong --create-home --shell /usr/sbin/nologin liugong
+password=$(openssl rand -hex 16)
+sudo -u postgres psql -qc "create role liugong login password '$password'" -c "create database liugong owner liugong"
+
+section "准备：两个版本的代码"
+git config --global --add safe.directory '*'
+git config --global user.name rehearsal && git config --global user.email rehearsal@example.invalid
+git clone -q --no-hardlinks "$src" /tmp/origin
+cd /tmp/origin && git checkout -q -B main
+v1=$(git rev-parse HEAD)
+git commit -q --allow-empty -m "演练：第二个版本" && v2=$(git rev-parse HEAD)
+sed -i 's#dist/worker/index.mjs"#dist/worker/missing.mjs"#' package.json
+git commit -qam "演练：Worker 无法启动的坏版本" && broken=$(git rev-parse HEAD)
+chown -R liugong /tmp/origin
+runuser -u liugong -- git clone -q /tmp/origin /srv/liugong/repo
+runuser -u liugong -- mkdir -p /srv/liugong/releases
+
+section "准备：配置文件、systemd、Nginx"
+install -d -m 755 /etc/liugong
+(umask 077; cat >/etc/liugong/app.env <<ENV
+APP_ENV=staging
+APP_BASE_URL=https://example.com
+LOG_LEVEL=info
+DATABASE_URL=postgresql://liugong:$password@127.0.0.1:5432/liugong
+NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$(openssl rand -base64 32)
+ENV
+)
+chown liugong /etc/liugong/app.env && chmod 400 /etc/liugong/app.env
+cp "$src"/deploy/systemd/*.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable -q liugong-web liugong-worker
+mkdir -p /etc/nginx/{certs,liugong.d,liugong-html}
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=example.com \
+  -keyout /etc/nginx/certs/liugong.key -out /etc/nginx/certs/liugong.crt 2>/dev/null
+rm -f /etc/nginx/sites-enabled/default
+cp "$src/deploy/nginx/liugong.conf" /etc/nginx/conf.d/
+cp "$src/deploy/nginx/maintenance.html" /etc/nginx/liugong-html/
+nginx -t && systemctl restart nginx
+
+release="$src/deploy/bin/release.sh"
+rollback="$src/deploy/bin/rollback.sh"
+site=(--resolve example.com:443:127.0.0.1 https://example.com)
+
+section "首次发布"
+"$release" --ci-confirmed "$v1"
+check "经 Nginx 访问首页返回 200" status_is 200 "${site[@]}/"
+check "就绪检查对外返回 404" status_is 404 "${site[@]}/api/health/ready"
+check "80 端口跳转到 443" status_is 301 --resolve example.com:80:127.0.0.1 http://example.com/
+check "52888 只监听本机地址" bash -c "ss -ltnH 'sport = :52888' | grep -q '127.0.0.1:52888' && ! ss -ltnH 'sport = :52888' | grep -qE '(0\.0\.0\.0|\*|\[::\]):52888'"
+check "3000 端口无服务" bash -c "! ss -ltnH 'sport = :3000' | grep -q ."
+check "进程不是 root" bash -c "ps -o user= -p \$(systemctl show -p MainPID --value liugong-web) | grep -q liugong"
+
+# 每 0.1 秒访问一次首页，计算最长连续失败时间
+probe() {
+  : >/tmp/probe.log
+  while [[ ! -e /tmp/probe.stop ]]; do
+    printf '%s %s\n' "$(date +%s.%N)" "$(curl -sk -o /dev/null -m 2 -w '%{http_code}' "${site[@]}/" || true)" >>/tmp/probe.log
+    sleep 0.1
+  done
+}
+measure() { # measure 说明 命令...
+  local label=$1 pid outage; shift
+  rm -f /tmp/probe.stop; probe & pid=$!
+  "$@"; sleep 2; touch /tmp/probe.stop; wait "$pid"
+  outage=$(awk '$2 != 200 { if (!start) start = $1; next } start { d = $1 - start; if (d > max) max = d; start = 0 } END { printf "%.1f", max }' /tmp/probe.log)
+  echo "结果：$label 期间最长中断 $outage 秒，共探测 $(wc -l </tmp/probe.log) 次"
+  check "$label 中断不超过 10 秒" awk "BEGIN { exit !($outage <= 10) }"
+}
+
+section "发布新版本，再回滚"
+measure "发布" "$release" --ci-confirmed "$v2"
+check "正在运行第二个版本" grep -q "${v2:0:12}" /srv/liugong/current/RELEASE
+measure "回滚" "$rollback"
+check "已回到第一个版本" grep -q "${v1:0:12}" /srv/liugong/current/RELEASE
+
+section "发布坏版本应自动退回"
+if "$release" --ci-confirmed "$broken"; then echo "未通过：坏版本竟然发布成功"; exit 1; fi
+check "仍在运行第一个版本" grep -q "${v1:0:12}" /srv/liugong/current/RELEASE
+check "网站正常" status_is 200 "${site[@]}/"
+
+section "停止数据库"
+ready=http://127.0.0.1:52888/api/health/ready
+systemctl stop postgresql
+check "存活检查正常" status_is 200 http://127.0.0.1:52888/api/health/live
+check "就绪检查失败" wait_status 503 "$ready"
+systemctl start postgresql
+check "数据库恢复后自动就绪" wait_status 200 "$ready"
+
+section "进程异常退出后自动拉起，开机自启已启用"
+systemctl kill -s KILL liugong-web liugong-worker
+check "自动恢复" wait_status 200 "$ready"
+check "两个服务已设为开机自启" systemctl is-enabled liugong-web liugong-worker
+
+section "停止 Web 时显示维护页"
+systemctl stop liugong-web
+check "返回维护页" bash -c "curl -sk --resolve example.com:443:127.0.0.1 https://example.com/ | grep -q 网站正在更新"
+systemctl start liugong-web
+
+section "缺少环境变量时拒绝启动，日志不含密钥"
+sed -i '/^LOG_LEVEL=/d' /etc/liugong/app.env
+systemctl restart liugong-web liugong-worker || true
+sleep 5
+journalctl -u liugong-web -u liugong-worker --since -10s --no-pager | grep -m4 -E '拒绝启动|LOG_LEVEL'
+check "Web 未提供服务" bash -c "! curl -fs -m 2 http://127.0.0.1:52888/api/health/live"
+check "日志中没有数据库密码" bash -c "! journalctl -u liugong-web -u liugong-worker --no-pager | grep -q '$password'"
+
+section "发布记录"
+cat /srv/liugong/releases.log
