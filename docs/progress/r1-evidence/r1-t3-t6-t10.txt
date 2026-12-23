@@ -1,0 +1,13 @@
+== R1-T3 端口
+http://127.0.0.1:52888/ -> 200
+http://127.0.0.1:3000/ -> 000（000 表示无服务）
+监听：node 127.0.0.1:52888
+
+== R1-T10 日志脱敏
+请求：GET /?phone=13800138000&email=zhang.san%40example.com
+{"level":"info","time":"2026-12-23T08:45:44.413Z","requestId":"673298de-fcae-4f6f-b22c-8b1e976ba788","method":"GET","path":"/?phone=138****8000&email=z***@example.com","message":"收到请求"}
+
+== R1-T6 停止数据库
+停库前：存活 200，就绪 {"status":"ok","checks":{"database":"ok","worker":"ok"}} 200
+停库后：存活 200，就绪 {"status":"fail","checks":{"database":"fail","worker":"unknown"}} 503
+恢复后（未重启进程）：存活 200，就绪 {"status":"ok","checks":{"database":"ok","worker":"ok"}} 200

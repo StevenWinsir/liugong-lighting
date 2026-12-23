@@ -31,7 +31,9 @@ git config --global user.name rehearsal && git config --global user.email rehear
 git clone -q --no-hardlinks "$src" /tmp/origin
 cd /tmp/origin && git checkout -q -B main
 v1=$(git rev-parse HEAD)
-git commit -q --allow-empty -m "演练：第二个版本" && v2=$(git rev-parse HEAD)
+# 迁移目录有变化时，发布脚本会先备份数据库
+echo rehearsal >src/db/migrations/rehearsal.txt
+git add -A && git commit -q -m "演练：第二个版本" && v2=$(git rev-parse HEAD)
 sed -i 's#dist/worker/index.mjs"#dist/worker/missing.mjs"#' package.json
 git commit -qam "演练：Worker 无法启动的坏版本" && broken=$(git rev-parse HEAD)
 chown -R liugong /tmp/origin
@@ -95,6 +97,7 @@ measure() { # measure 说明 命令...
 section "发布新版本，再回滚"
 measure "发布" "$release" --ci-confirmed "$v2"
 check "正在运行第二个版本" grep -q "${v2:0:12}" /srv/liugong/current/RELEASE
+check "发布前已备份数据库，备份可读取且含业务表" bash -c "pg_restore --list /srv/liugong/backups/*-${v2:0:12}.dump | grep -q 'TABLE DATA public site_settings'"
 measure "回滚" "$rollback"
 check "已回到第一个版本" grep -q "${v1:0:12}" /srv/liugong/current/RELEASE
 

@@ -1,0 +1,16 @@
+== R1-T4 从 .env.local 删除 DATABASE_URL 后启动
+$ npm run start
+▲ Next.js 16.5.3
+- Local:         http://127.0.0.1:52888
+- Network:       http://127.0.0.1:52888
+✓ Ready in 48ms
+✓ Running next.config.ts took 12ms
+[web] 环境变量校验未通过，进程拒绝启动：
+  - DATABASE_URL：缺少该变量
+变量说明见 .env.example。
+退出码：1
+$ npm run worker
+[worker] 环境变量校验未通过，进程拒绝启动：
+  - DATABASE_URL：缺少该变量
+变量说明见 .env.example。
+退出码：1
