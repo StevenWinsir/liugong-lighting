@@ -11,17 +11,16 @@ import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { businessDefaults, type serviceTypes } from "@/config/business";
+import { defaultFaqs, defaultServices } from "@/config/default-content";
 import { routes } from "@/config/routes";
 import type { SiteSettings } from "@/config/site-settings";
 import { getCachedSiteSettings } from "../_data/site-settings";
 import {
   deliverables,
-  faqs,
   featuredWork,
   heroImage,
   processSteps,
   serviceHref,
-  services,
   workHref,
   works,
 } from "./_home/content";
@@ -91,8 +90,8 @@ function Services() {
   return (
     <Section id="services" title="承办业务" intro="可以只委托其中一项，也可以从方案做到现场调试。">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-        {Object.entries(services).map(([key, service]) => {
-          const Icon = serviceIcons[key as keyof typeof services];
+        {Object.entries(defaultServices).map(([key, service]) => {
+          const Icon = serviceIcons[key as keyof typeof defaultServices];
           return (
             <li
               key={key}
@@ -219,7 +218,7 @@ function Process() {
 function Faqs() {
   return (
     <Section id="faq" title="常见问题" intro="没有找到答案的，可以在提交需求时一并写明。">
-      <Accordion items={faqs} />
+      <Accordion items={defaultFaqs} />
     </Section>
   );
 }

@@ -15,6 +15,20 @@
       "when": 1798015379237,
       "tag": "0001_overrated_magus",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798069354061,
+      "tag": "0002_r3_identity_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798069386316,
+      "tag": "0003_r3_append_only",
+      "breakpoints": true
     }
   ]
 }

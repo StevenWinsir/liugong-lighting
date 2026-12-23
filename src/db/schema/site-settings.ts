@@ -1,4 +1,5 @@
 import { jsonb, pgTable, primaryKey, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { users } from "./identity";
 
 /** 站点设置（第三层配置）。键的类型与默认值见 src/config/site-settings.ts。 */
 export const siteSettings = pgTable(
@@ -7,8 +8,8 @@ export const siteSettings = pgTable(
     group: varchar("group", { length: 50 }).notNull(),
     key: varchar("key", { length: 100 }).notNull(),
     value: jsonb("value").notNull(),
-    /** 修改人。用户表在 R3 建立，届时补外键。 */
-    updatedBy: uuid("updated_by"),
+    /** 修改人，系统写入的默认值为空 */
+    updatedBy: uuid("updated_by").references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

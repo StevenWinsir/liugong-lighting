@@ -34,6 +34,32 @@ export const workTypes = {
   design_work: "设计作品",
 } as const;
 
+/** 作品评分表的七项（handoff 9.10），每项 0 至 5 分，任一项低于及格分不得发布。 */
+export const workScoreItems = {
+  rendering: "效果图质感",
+  logic: "设计逻辑",
+  drawings: "图纸深度",
+  consistency: "数据一致",
+  standards: "规范性",
+  layout: "版式",
+  legal: "合规",
+} as const;
+export const workScoreRange = { min: 0, max: 5, passing: 4 } as const;
+
+/** 客户类型与来源。handoff 没有给出清单，为待业主确认的默认值。 */
+export const customerTypes = {
+  owner: "业主、开发商",
+  contractor: "总包、施工单位",
+  design_firm: "设计单位",
+  other: "其他",
+} as const;
+export const customerSources = {
+  website: "官网注册",
+  referral: "熟人介绍",
+  staff_entry: "客服录入",
+  other: "其他",
+} as const;
+
 export const inquiryAttachmentTypes = {
   site_photo: "现场照片",
   drawing: "建筑图纸",

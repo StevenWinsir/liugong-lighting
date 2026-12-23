@@ -1,0 +1,191 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { buildingTypes, deliverableTypes, workScoreRange, workTypes } from "@/config/business";
+import { oneOf, softDelete, timestamps } from "./columns";
+import { users } from "./identity";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const sortOrder = () => integer("sort_order").notNull().default(0);
+const isPublished = () => boolean("is_published").notNull().default(false);
+const strings = (name: string) =>
+  text(name)
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`);
+
+export const services = pgTable(
+  "services",
+  {
+    id: id(),
+    slug: varchar("slug", { length: 80 }).notNull().unique(),
+    name: varchar("name", { length: 50 }).notNull(),
+    summary: varchar("summary", { length: 200 }).notNull(),
+    body: text("body").notNull().default(""),
+    /** 你会得到什么 */
+    receives: strings("receives"),
+    sortOrder: sortOrder(),
+    isPublished: isPublished(),
+    ...timestamps,
+    ...softDelete,
+  },
+  (table) => [index("services_list_index").on(table.isPublished, table.sortOrder)],
+);
+
+export const faqs = pgTable(
+  "faqs",
+  {
+    id: id(),
+    /** 基础数据用它判断是否已写入，后台新增的条目为空 */
+    seedKey: varchar("seed_key", { length: 50 }).unique(),
+    question: varchar("question", { length: 200 }).notNull(),
+    answer: text("answer").notNull(),
+    sortOrder: sortOrder(),
+    isPublished: isPublished(),
+    ...timestamps,
+    ...softDelete,
+  },
+  (table) => [index("faqs_list_index").on(table.isPublished, table.sortOrder)],
+);
+
+export const works = pgTable(
+  "works",
+  {
+    id: id(),
+    slug: varchar("slug", { length: 80 }).notNull().unique(),
+    title: varchar("title", { length: 80 }).notNull(),
+    type: varchar("type", { length: 20 }).$type<keyof typeof workTypes>().notNull(),
+    buildingType: varchar("building_type", { length: 30 })
+      .$type<keyof typeof buildingTypes>()
+      .notNull(),
+    summary: varchar("summary", { length: 200 }).notNull().default(""),
+    body: text("body").notNull().default(""),
+    designPoints: strings("design_points"),
+    location: varchar("location", { length: 100 }),
+    year: smallint("year"),
+    clientName: varchar("client_name", { length: 100 }),
+    isPublished: isPublished(),
+    isFeatured: boolean("is_featured").notNull().default(false),
+    sortOrder: sortOrder(),
+    /** 并发版本号，保存时比对 */
+    version: integer("version").notNull().default(1),
+    ...timestamps,
+    ...softDelete,
+  },
+  (table) => [
+    check("works_type_valid", oneOf(table.type, workTypes)),
+    check("works_building_type_valid", oneOf(table.buildingType, buildingTypes)),
+    // 设计作品没有真实客户，写上这些内容就是虚构业绩（handoff 9.1），编辑无法绕过
+    check(
+      "works_design_work_has_no_client",
+      sql`${table.type} <> 'design_work' or (${table.location} is null and ${table.year} is null and ${table.clientName} is null)`,
+    ),
+    index("works_list_index").on(table.isPublished, table.isFeatured, table.sortOrder),
+  ],
+);
+
+const workId = () =>
+  uuid("work_id")
+    .notNull()
+    .references(() => works.id);
+/** 文件表在 R4 建立，届时补外键。 */
+const fileId = () => uuid("file_id");
+
+export const workAssets = pgTable(
+  "work_assets",
+  {
+    id: id(),
+    workId: workId(),
+    deliverableType: varchar("deliverable_type", { length: 30 })
+      .$type<keyof typeof deliverableTypes>()
+      .notNull(),
+    fileId: fileId(),
+    drawingNumber: varchar("drawing_number", { length: 30 }),
+    drawingTitle: varchar("drawing_title", { length: 100 }),
+    caption: varchar("caption", { length: 300 }),
+    altText: varchar("alt_text", { length: 200 }).notNull(),
+    sortOrder: sortOrder(),
+    /** 素材来源与授权情况 */
+    source: varchar("source", { length: 200 }).notNull(),
+    licenseNote: varchar("license_note", { length: 300 }).notNull(),
+    isAiGenerated: boolean("is_ai_generated").notNull().default(false),
+    /** 审核人为空表示未审核，不能展示 */
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    check("work_assets_type_valid", oneOf(table.deliverableType, deliverableTypes)),
+    check(
+      "work_assets_review_complete",
+      sql`(${table.reviewedBy} is null) = (${table.reviewedAt} is null)`,
+    ),
+    index("work_assets_work_index").on(table.workId, table.deliverableType, table.sortOrder),
+    index("work_assets_reviewer_index").on(table.reviewedBy),
+  ],
+);
+
+const score = (name: string) => smallint(name).notNull();
+
+/** 作品评分，每次评审一行，以最新一行为准。七项含义见 config/business 的 workScoreItems。 */
+export const workScores = pgTable(
+  "work_scores",
+  {
+    id: id(),
+    workId: workId(),
+    rendering: score("rendering"),
+    logic: score("logic"),
+    drawings: score("drawings"),
+    consistency: score("consistency"),
+    standards: score("standards"),
+    layout: score("layout"),
+    legal: score("legal"),
+    comment: text("comment"),
+    reviewerId: uuid("reviewer_id")
+      .notNull()
+      .references(() => users.id),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      "work_scores_in_range",
+      sql`least(${table.rendering}, ${table.logic}, ${table.drawings}, ${table.consistency}, ${table.standards}, ${table.layout}, ${table.legal}) >= ${sql.raw(String(workScoreRange.min))} and greatest(${table.rendering}, ${table.logic}, ${table.drawings}, ${table.consistency}, ${table.standards}, ${table.layout}, ${table.legal}) <= ${sql.raw(String(workScoreRange.max))}`,
+    ),
+    index("work_scores_work_index").on(table.workId, table.createdAt),
+    index("work_scores_reviewer_index").on(table.reviewerId),
+  ],
+);
+
+/** 真实项目的展示授权，发布前必须有在有效期内的记录。 */
+export const workAuthorizations = pgTable(
+  "work_authorizations",
+  {
+    id: id(),
+    workId: workId(),
+    licensor: varchar("licensor", { length: 100 }).notNull(),
+    scope: varchar("scope", { length: 500 }).notNull(),
+    validFrom: date("valid_from").notNull(),
+    /** 为空表示长期有效 */
+    validUntil: date("valid_until"),
+    fileId: fileId(),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      "work_authorizations_period_valid",
+      sql`${table.validUntil} is null or ${table.validUntil} >= ${table.validFrom}`,
+    ),
+    index("work_authorizations_work_index").on(table.workId),
+  ],
+);
