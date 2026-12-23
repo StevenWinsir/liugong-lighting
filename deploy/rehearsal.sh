@@ -17,13 +17,19 @@ status_is() { [[ $(curl -sk -o /dev/null -m 5 -w '%{http_code}' "${@:2}") == "$1
 wait_status() { for _ in $(seq 90); do status_is "$@" && return 0; sleep 1; done; return 1; }
 
 section "准备：运行账号、Node、PostgreSQL、Nginx"
-apt-get update -qq && apt-get install -y -qq nginx postgresql >/dev/null
+apt-get update -qq && apt-get install -y -qq nginx postgresql-common >/dev/null
+# 系统自带的主版本较旧，移除后从 PostgreSQL 官方源安装 18（handoff 3.1）
+pg_lsclusters -h | while read -r version name _; do pg_dropcluster --stop "$version" "$name"; done
+/usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+apt-get install -y -qq postgresql-18 >/dev/null
 systemctl start postgresql
 cp -r "$node_dir" /opt/node && chmod -R a+rX /opt/node
 for bin in node npm npx; do ln -sf "/opt/node/bin/$bin" "/usr/local/bin/$bin"; done
 useradd --system --home-dir /srv/liugong --create-home --shell /usr/sbin/nologin liugong
 password=$(openssl rand -hex 16)
 sudo -u postgres psql -qc "create role liugong login password '$password'" -c "create database liugong owner liugong"
+
+check "数据库主版本为 18" bash -c "sudo -u postgres psql -Atc 'show server_version' | grep -q '^18\.'"
 
 section "准备：两个版本的代码"
 git config --global --add safe.directory '*'

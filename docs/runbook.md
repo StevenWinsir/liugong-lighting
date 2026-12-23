@@ -18,7 +18,7 @@ R1 初稿，R6、R8 完善。**本手册的首次安装步骤尚未在真实测�
 ## 2. 首次安装（Ubuntu 24.04）
 
 1. 设置时区：`timedatectl set-timezone Asia/Shanghai`。
-2. 安装 `nginx`、`postgresql-client`（主版本不低于数据库）、`git`、`curl`、`apache2-utils`。
+2. 安装 `nginx`、`postgresql-client-18`（Ubuntu 24.04 自带的版本较旧，须先添加 PostgreSQL 官方软件源；版本低于数据库时 `pg_dump` 会拒绝备份）、`git`、`curl`、`apache2-utils`。
 3. 从 Node.js 官网下载 `.nvmrc` 指定版本的 Linux x64 包，解压到 `/opt/node`，并把 `node`、`npm`、`npx` 链接到 `/usr/local/bin`。
 4. 创建运行账号：`useradd --system --home-dir /srv/liugong --create-home --shell /usr/sbin/nologin liugong`。
 5. 为该账号生成只读的 GitHub 部署密钥（仓库 Settings → Deploy keys，不勾选写权限），再以该账号把仓库克隆到 `/srv/liugong/repo`，并建立 `/srv/liugong/releases`。
