@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { EnvError, parseBuildEnv, parseEnv } from "@/config/env";
+import { testEnv } from "../support/env";
 
-const KEY = Buffer.alloc(32, 7).toString("base64");
-const valid = {
-  APP_ENV: "development",
-  APP_BASE_URL: "http://localhost:52888",
-  LOG_LEVEL: "info",
-  DATABASE_URL: "postgresql://app:s3cret-pw@127.0.0.1:5432/app",
-  NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: KEY,
+const valid = testEnv;
+const production = {
+  ...valid,
+  APP_ENV: "production",
+  APP_BASE_URL: "https://example.com",
+  MAIL_PRIMARY_URL: "smtps://user:pw@smtp.example.com:465",
 };
 
 function problemsOf(source: Record<string, string | undefined>) {
@@ -48,8 +48,8 @@ describe("环境变量校验", () => {
 
   it("生产环境拒绝 http 地址和示例密钥", () => {
     const error = problemsOf({
-      ...valid,
-      APP_ENV: "production",
+      ...production,
+      APP_BASE_URL: valid.APP_BASE_URL,
       DATABASE_URL: "postgresql://app:请替换@db/app",
     });
     expect(error.problems.map((problem) => problem.name).sort()).toEqual([
@@ -59,8 +59,25 @@ describe("环境变量校验", () => {
   });
 
   it("生产环境配置正确时通过", () => {
-    const production = { ...valid, APP_ENV: "production", APP_BASE_URL: "https://example.com" };
     expect(parseEnv(production).APP_ENV).toBe("production");
+  });
+
+  // R3-T11
+  it.each(["MAIL_PRIMARY_URL", "MAIL_BACKUP_URL"])("生产环境 %s 用日志通道时拒绝启动", (name) => {
+    expect(parseEnv({ ...valid, [name]: "log://" })).toHaveProperty(name, "log://");
+    const error = problemsOf({ ...production, [name]: "log://" });
+    expect(error.problems.map((problem) => problem.name)).toEqual([name]);
+  });
+
+  it("生产环境的邮件服务必须使用加密端口", () => {
+    const error = problemsOf({ ...production, MAIL_PRIMARY_URL: "smtp://user:pw@smtp.example.com:25" });
+    expect(error.problems.map((problem) => problem.name)).toEqual(["MAIL_PRIMARY_URL"]);
+  });
+
+  it("登录密钥过短时拒绝，且不显示内容", () => {
+    const error = problemsOf({ ...valid, BETTER_AUTH_SECRET: "short-one" });
+    expect(error.problems.map((problem) => problem.name)).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(error.message).not.toContain("short-one");
   });
 
   it("构建阶段只要求数据库连接和加密密钥", () => {

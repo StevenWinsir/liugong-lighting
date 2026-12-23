@@ -1,11 +1,12 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { testEnv } from "../support/env";
 
 const base = {
+  ...testEnv,
   APP_BASE_URL: "https://example.com",
   LOG_LEVEL: "fatal",
-  DATABASE_URL: "postgresql://app:pw@127.0.0.1:5432/app",
-  NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  MAIL_PRIMARY_URL: "smtps://user:pw@smtp.example.com:465",
 };
 
 async function statusOf(appEnv: string, path: string): Promise<number> {
