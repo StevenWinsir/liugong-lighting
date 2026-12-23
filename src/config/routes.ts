@@ -15,6 +15,8 @@ export const routes = {
   staffLogin: "/staff/login",
   portal: "/portal",
   admin: "/admin",
+  /** 组件展示页，生产环境不可访问（R2-07） */
+  designSystem: "/design-system",
   healthLive: "/api/health/live",
   healthReady: "/api/health/ready",
 } as const;
