@@ -1,0 +1,155 @@
+== 提交 23dc4e1，macOS，Node v26.15.1
+
+== npm run check
+
+> liugong-lighting@0.1.0 check
+> npm run check:types && npm run check:lint
+
+
+> liugong-lighting@0.1.0 check:types
+> next typegen && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+
+> liugong-lighting@0.1.0 check:lint
+> eslint . --max-warnings 0
+
+退出码：0
+
+== npm test
+
+> liugong-lighting@0.1.0 test
+> vitest run --project unit
+
+
+ RUN  v5.1.2 .
+
+
+ Test Files  9 passed (9)
+      Tests  178 passed (178)
+   Start at  04:59:09
+   Duration  656ms (tests 57%, import 31%, transform 9%, worker 2%)
+
+退出码：0
+
+== npm run test:integration（本机临时 PostgreSQL 16.15，18.x 由 CI 覆盖）
+
+> liugong-lighting@0.1.0 test:integration
+> vitest run --project integration
+
+
+ RUN  v5.1.2 .
+
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  04:59:10
+   Duration  300ms (import 60%, transform 20%, tests 19%, worker 2%)
+
+退出码：0
+
+== npm run build
+
+> liugong-lighting@0.1.0 build
+> node --env-file-if-exists=.env.local --import tsx scripts/check-build-env.ts && next build && node scripts/build-worker.mjs
+
+▲ Next.js 16.5.3 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 13ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 339ms
+  Running TypeScript ...
+  Finished TypeScript in 1102ms ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/12) ...
+  Generating static pages using 9 workers (3/12) 
+  Generating static pages using 9 workers (6/12) 
+  Generating static pages using 9 workers (9/12) 
+✓ Generating static pages using 9 workers (12/12) in 187ms
+  Finalizing page optimization ...
+
+Route (app)                Revalidate  Expire
+┌ ○ /                              1h      1d
+├ ○ /_not-found
+├ ƒ /api/health/live
+├ ƒ /api/health/ready
+├ ○ /apple-icon.png
+├ ○ /design-system
+├ ○ /design-system/admin
+├ ○ /design-system/portal
+├ ○ /icon.svg
+└ ○ /opengraph-image.png
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+  dist/worker/index.mjs      10.8kb
+  dist/worker/index.mjs.map  27.1kb
+
+⚡ Done in 8ms
+退出码：0
+
+== npm run test:e2e（本机用系统 Chrome，CI 用 Playwright 自带浏览器）
+
+Running 48 tests using 4 workers
+
+  ✓   4 [desktop] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 360 宽度下无横向滚动、重叠和截断 (911ms)
+  ✓   3 [mobile] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 360 宽度下无横向滚动、重叠和截断 (930ms)
+  ✓   1 [mobile] › tests/e2e/foundation.spec.ts:3:1 › 首页可访问，且不请求任何外部域名 (1.2s)
+  ✓   2 [desktop] › tests/e2e/foundation.spec.ts:3:1 › 首页可访问，且不请求任何外部域名 (1.2s)
+  ✓   6 [mobile] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 768 宽度下无横向滚动、重叠和截断 (424ms)
+  ✓   5 [desktop] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 768 宽度下无横向滚动、重叠和截断 (441ms)
+  ✓   7 [mobile] › tests/e2e/foundation.spec.ts:19:1 › 不存在的地址显示中文 404 页，可以返回首页 (492ms)
+  ✓   8 [desktop] › tests/e2e/foundation.spec.ts:19:1 › 不存在的地址显示中文 404 页，可以返回首页 (537ms)
+  ✓  12 [desktop] › tests/e2e/foundation.spec.ts:27:1 › 存活与就绪检查均正常 (87ms)
+  ✓  11 [mobile] › tests/e2e/foundation.spec.ts:27:1 › 存活与就绪检查均正常 (129ms)
+  ✓   9 [mobile] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 1024 宽度下无横向滚动、重叠和截断 (736ms)
+  ✓  10 [desktop] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 1024 宽度下无横向滚动、重叠和截断 (741ms)
+  ✓  13 [mobile] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 1440 宽度下无横向滚动、重叠和截断 (402ms)
+  ✓  14 [desktop] › tests/e2e/design.spec.ts:20:5 › R2-T2 响应式 › 1440 宽度下无横向滚动、重叠和截断 (458ms)
+  ✓  15 [mobile] › tests/e2e/design.spec.ts:80:3 › R2-T3 键盘操作 › 展示页全部可操作元素都能用 Tab 到达，且焦点可见 (764ms)
+  ✓  16 [desktop] › tests/e2e/design.spec.ts:80:3 › R2-T3 键盘操作 › 展示页全部可操作元素都能用 Tab 到达，且焦点可见 (832ms)
+  ✓  17 [mobile] › tests/e2e/design.spec.ts:119:3 › R2-T3 键盘操作 › 各类组件的键盘操作有效 (1.2s)
+  ✓  18 [desktop] › tests/e2e/design.spec.ts:119:3 › R2-T3 键盘操作 › 各类组件的键盘操作有效 (1.2s)
+  ✓  20 [desktop] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › / (1.3s)
+  ✓  19 [mobile] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › / (1.4s)
+  ✓  21 [desktop] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /design-system (1.7s)
+  ✓  22 [mobile] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /design-system (1.8s)
+  ✓  23 [desktop] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /design-system/portal (911ms)
+  ✓  24 [mobile] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /design-system/portal (917ms)
+  ✓  25 [desktop] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /design-system/admin (914ms)
+  ✓  26 [mobile] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /design-system/admin (897ms)
+  ✓  27 [desktop] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /no-such-page (872ms)
+  ✓  28 [mobile] › tests/e2e/design.spec.ts:179:5 › R2-T4 无障碍自动检查 › /no-such-page (863ms)
+  ✓  29 [desktop] › tests/e2e/design.spec.ts:188:3 › R2-T4 无障碍自动检查 › 弹窗、抽屉和下拉打开时 (1.2s)
+  ✓  30 [mobile] › tests/e2e/design.spec.ts:188:3 › R2-T4 无障碍自动检查 › 弹窗、抽屉和下拉打开时 (1.2s)
+  ✓  31 [desktop] › tests/e2e/design.spec.ts:210:1 › R2-T6 首页和展示页滚动到底，没有任何外部请求 (2.0s)
+  ✓  33 [desktop] › tests/e2e/design.spec.ts:223:1 › 首页在各宽度下始终能看到“提交需求”，窄屏菜单可用 (228ms)
+  ✓  32 [mobile] › tests/e2e/design.spec.ts:210:1 › R2-T6 首页和展示页滚动到底，没有任何外部请求 (2.2s)
+  ✓  34 [desktop] › tests/e2e/design.spec.ts:233:1 › 首页不出现作品类型标注和未填写的联系方式 (168ms)
+  -  36 [desktop] › tests/e2e/design.spec.ts:240:1 › 手指横向拖动移动滑块，竖向滑动只滚动页面
+  ✓  35 [mobile] › tests/e2e/design.spec.ts:223:1 › 首页在各宽度下始终能看到“提交需求”，窄屏菜单可用 (306ms)
+  ✓  38 [mobile] › tests/e2e/design.spec.ts:233:1 › 首页不出现作品类型标注和未填写的联系方式 (196ms)
+  ✓  37 [desktop] › tests/e2e/design.spec.ts:288:1 › 鼠标拖动滑块不会触发作品链接 (365ms)
+  ✓  39 [mobile] › tests/e2e/design.spec.ts:240:1 › 手指横向拖动移动滑块，竖向滑动只滚动页面 (1.7s)
+  -  41 [mobile] › tests/e2e/design.spec.ts:288:1 › 鼠标拖动滑块不会触发作品链接
+  ✓  40 [desktop] › tests/e2e/design.spec.ts:303:1 › 表单出错时保留内容并定位第一个错误，提交中禁用，成功与失败都有反馈 (3.3s)
+  ✓  42 [mobile] › tests/e2e/design.spec.ts:303:1 › 表单出错时保留内容并定位第一个错误，提交中禁用，成功与失败都有反馈 (3.2s)
+  ✓  43 [desktop] › tests/e2e/design.spec.ts:328:1 › 确认弹窗：处理中不能关闭，失败后留在弹窗内 (1.8s)
+  ✓  45 [desktop] › tests/e2e/design.spec.ts:340:1 › 后台侧栏可以折叠，窄屏改为抽屉 (294ms)
+  ✓  46 [desktop] › tests/e2e/design.spec.ts:355:1 › 分享图、图标和标题齐全 (181ms)
+  ✓  44 [mobile] › tests/e2e/design.spec.ts:328:1 › 确认弹窗：处理中不能关闭，失败后留在弹窗内 (1.9s)
+  ✓  47 [mobile] › tests/e2e/design.spec.ts:340:1 › 后台侧栏可以折叠，窄屏改为抽屉 (269ms)
+  ✓  48 [mobile] › tests/e2e/design.spec.ts:355:1 › 分享图、图标和标题齐全 (171ms)
+
+  2 skipped
+  46 passed (23.3s)
+退出码：0

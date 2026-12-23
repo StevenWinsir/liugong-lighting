@@ -126,6 +126,11 @@ export function getLogLevel(): Env["LOG_LEVEL"] {
   return result.success ? result.data : "info";
 }
 
+/** 网站地址，用于生成分享图等绝对地址。构建检查不强制要求它，发布脚本会加载完整配置。 */
+export function getAppBaseUrl(): string | undefined {
+  return envShape.shape.APP_BASE_URL.safeParse(process.env.APP_BASE_URL).data;
+}
+
 export function assertBuildEnv(): void {
   parseBuildEnv(process.env);
 }

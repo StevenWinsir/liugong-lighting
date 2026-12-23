@@ -1,6 +1,8 @@
 "use client";
 
 import { messages } from "@/config/messages";
+import { Logo } from "./brand/logo";
+import { Button } from "./ui/button";
 
 /** 只显示追踪编号，不显示技术细节。编号对应服务端日志中的 digest。 */
 export function ErrorNotice({ error, retry }: { error: unknown; retry: () => void }) {
@@ -9,18 +11,19 @@ export function ErrorNotice({ error, retry }: { error: unknown; retry: () => voi
       ? String(error.digest)
       : undefined;
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24" role="alert">
-      <h1 className="text-3xl font-semibold">{messages.errorTitle}</h1>
+    <main className="mx-auto max-w-prose px-4 py-24 sm:px-6" role="alert">
+      <Logo className="h-9" />
+      <h1 className="mt-12 text-h1">{messages.errorTitle}</h1>
       <p className="mt-4">{messages.unexpectedError}</p>
       {digest ? (
-        <p className="mt-2">
+        <p className="mt-2 text-sm">
           {messages.trackingIdHint}
-          <code>{digest}</code>
+          <code className="font-mono text-heading">{digest}</code>
         </p>
       ) : null}
-      <button className="mt-8 min-h-11 underline" type="button" onClick={() => retry()}>
+      <Button className="mt-8" onClick={() => retry()}>
         {messages.retry}
-      </button>
+      </Button>
     </main>
   );
 }

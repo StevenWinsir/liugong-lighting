@@ -1,8 +1,234 @@
 @import "tailwindcss";
 
-/* 系统字体，不请求任何在线字体（handoff K1、7.3）。设计变量在 R2 建立。 */
+/*
+ * 设计变量（handoff 第 7 章），全站唯一定义处。
+ * 先清空 Tailwind 自带的颜色、字号、圆角、阴影，组件只能使用下面的语义变量。
+ * 对比度由 tests/unit/design-tokens.test.ts 计算校验。
+ */
 @theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-2xl: initial;
+
+  /* 背景 */
+  --color-background: #ffffff;
+  --color-surface: #fafaf9;
+  --color-hover: #f2f4f7;
+  --color-inverse: #0e1320;
+  --color-inverse-raised: #1b2232;
+
+  /* 文字 */
+  --color-heading: #0e1320;
+  --color-body: #475467;
+  --color-muted: #667085;
+  --color-link: #b45309;
+  --color-on-inverse: #ffffff;
+  --color-on-inverse-muted: #c3c9d4;
+
+  /* 操作 */
+  --color-primary: #0e1320;
+  --color-primary-hover: #2a3347;
+  --color-on-primary: #ffffff;
+  --color-accent: #f5a524;
+  --color-accent-hover: #ffba45;
+  --color-on-accent: #0e1320;
+
+  /* 边框与焦点：control 用于输入框，需达到 3:1 */
+  --color-border: #e4e7ec;
+  --color-control: #7d879a;
+  --color-inverse-border: #394257;
+  --color-ring: #b45309;
+
+  /* 状态：文字色与对应浅底 */
+  --color-success: #067647;
+  --color-success-soft: #ecfdf3;
+  --color-info: #175cd3;
+  --color-info-soft: #eff8ff;
+  --color-danger: #b42318;
+  --color-danger-hover: #912018;
+  --color-danger-soft: #fef3f2;
+  --color-warning: #b45309;
+  --color-warning-soft: #fff8eb;
+  --color-neutral-soft: #f2f4f7;
+
+  /* 图片与弹窗上的遮罩 */
+  --color-scrim: rgb(14 19 32 / 0.6);
+
+  /* 字体：Inter 只负责数字和英文，中文用系统字体，不请求任何在线字体（K1、7.3） */
   --font-sans:
-    "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", system-ui,
-    sans-serif;
+    var(--font-inter, system-ui), "PingFang SC", "Microsoft YaHei", "Source Han Sans SC",
+    "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+
+  /* 字号：标题在手机上更小，见下方 :root */
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.25;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 1.3;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.4;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.75;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.6;
+
+  --spacing: 0.25rem;
+  --container-site: 75rem;
+  --container-prose: 45rem;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+
+  --shadow-overlay: 0 12px 32px -8px rgb(14 19 32 / 0.28);
+
+  /* 动效 150 到 250 毫秒 */
+  --default-transition-duration: 180ms;
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-fade-out: fade-out 150ms ease-in;
+  --animate-pop-in: pop-in 180ms ease-out;
+  --animate-pop-out: fade-out 150ms ease-in;
+  --animate-slide-in-right: slide-in-right 220ms ease-out;
+  --animate-slide-out-right: slide-out-right 180ms ease-in;
+  --animate-slide-in-left: slide-in-left 220ms ease-out;
+  --animate-slide-out-left: slide-out-left 180ms ease-in;
+  --animate-expand: expand 200ms ease-out;
+  --animate-collapse: collapse 180ms ease-in;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-out-right {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-out-left {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes expand {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes collapse {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --text-display: 3.5rem;
+    --text-h1: 2.5rem;
+    --text-h2: 1.75rem;
+    --text-h3: 1.25rem;
+  }
+}
+
+@layer base {
+  html {
+    /* 锚点跳转时不被固定页头挡住 */
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-body);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-heading);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  p {
+    /* 避免最后一行只剩一个字 */
+    text-wrap: pretty;
+  }
+
+  a,
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* 全站统一的键盘焦点样式，组件内不再各自定义 */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* 深色区块：焦点框改用琥珀，标题改为反白 */
+@utility surface-inverse {
+  --color-ring: var(--color-accent);
+  --color-heading: var(--color-on-inverse);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse-muted);
+}
+
+/* 中文只在词与词之间换行，配合 Phrase 组件使用 */
+@utility phrase {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

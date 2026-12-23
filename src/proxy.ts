@@ -1,4 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getEnv } from "@/config/env";
+import { messages } from "@/config/messages";
+import { routes } from "@/config/routes";
 import { getLogger } from "@/server/logger";
 import { REQUEST_ID_HEADER, resolveRequestId } from "@/server/request-id";
 
@@ -13,9 +16,20 @@ export function proxy(request: NextRequest): NextResponse {
     "收到请求",
   );
 
-  const response = NextResponse.next({ request: { headers } });
+  // 组件展示页只供开发和验收使用，生产环境一律按不存在处理（R2-07）
+  const hidden = isDesignSystem(request.nextUrl.pathname) && getEnv().APP_ENV === "production";
+  const response = hidden
+    ? new NextResponse(messages.notFoundTitle, {
+        status: 404,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      })
+    : NextResponse.next({ request: { headers } });
   response.headers.set(REQUEST_ID_HEADER, requestId);
   return response;
+}
+
+function isDesignSystem(pathname: string): boolean {
+  return pathname === routes.designSystem || pathname.startsWith(`${routes.designSystem}/`);
 }
 
 export const config = {

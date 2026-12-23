@@ -1,0 +1,11 @@
+== R2-T6 打开首页并滚动到底，全部网络请求按域名统计
+{ '127.0.0.1:52888': 48 }
+按类型： {
+  document: 1,
+  font: 1,
+  image: 11,
+  stylesheet: 1,
+  script: 14,
+  other: 1,
+  fetch: 19
+}

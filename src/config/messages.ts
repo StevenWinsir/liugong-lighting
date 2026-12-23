@@ -6,5 +6,6 @@ export const messages = {
   notFoundTitle: "没有找到这个页面",
   notFoundHint: "链接可能已失效，或网址输入有误。",
   backHome: "返回首页",
+  actionFailed: "操作没有成功",
   errorTitle: "页面没能打开",
 } as const;

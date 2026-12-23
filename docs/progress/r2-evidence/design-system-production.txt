@@ -1,0 +1,34 @@
+说明：手工带 RSC 头但缺少校验参数时，框架对所有页面（含首页）都返回 400；完整请求见文末。
+== 组件展示页在 APP_ENV=production 下的访问结果（模拟 Nginx 转发 https），提交 23dc4e1
+200  正文含展示页内容：0  / 
+400  正文含展示页内容：0  / （RSC: 1）
+404  正文含展示页内容：0  /design-system 
+400  正文含展示页内容：0  /design-system （RSC: 1）
+308  正文含展示页内容：0  /design-system/ 
+400  正文含展示页内容：0  /design-system/ （RSC: 1）
+404  正文含展示页内容：0  /design-system/portal 
+400  正文含展示页内容：0  /design-system/portal （RSC: 1）
+404  正文含展示页内容：0  /design-system/admin 
+400  正文含展示页内容：0  /design-system/admin （RSC: 1）
+404  正文含展示页内容：0  /design-system.rsc 
+400  正文含展示页内容：0  /design-system.rsc （RSC: 1）
+404  正文含展示页内容：0  /design-system.txt 
+400  正文含展示页内容：0  /design-system.txt （RSC: 1）
+404  正文含展示页内容：0  /design%2Dsystem 
+400  正文含展示页内容：0  /design%2Dsystem （RSC: 1）
+404  正文含展示页内容：0  /design-system/portal.rsc 
+400  正文含展示页内容：0  /design-system/portal.rsc （RSC: 1）
+404  正文含展示页内容：0  /design-system?_rsc=1 
+400  正文含展示页内容：0  /design-system?_rsc=1 （RSC: 1）
+404  正文含展示页内容：0  /design-system.segments/_tree.segment.rsc 
+400  正文含展示页内容：0  /design-system.segments/_tree.segment.rsc （RSC: 1）
+404  正文含展示页内容：0  /_next/data/x/design-system.json 
+400  正文含展示页内容：0  /_next/data/x/design-system.json （RSC: 1）
+
+对照：非正式环境 /design-system 返回 200
+
+== 重放真实浏览器的站内跳转请求（参数与请求头完整）
+非正式 200（403 字符）→ 正式 404（没有找到这个页面）  /design-system/portal
+非正式 200（402 字符）→ 正式 404（没有找到这个页面）  /design-system/admin
+非正式 200（13222 字符）→ 正式 404（没有找到这个页面）  /design-system/portal
+非正式 200（11155 字符）→ 正式 404（没有找到这个页面）  /design-system/admin
