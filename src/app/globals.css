@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* 系统字体，不请求任何在线字体（handoff K1、7.3）。设计变量在 R2 建立。 */
+@theme {
+  --font-sans:
+    "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC", system-ui,
+    sans-serif;
+}

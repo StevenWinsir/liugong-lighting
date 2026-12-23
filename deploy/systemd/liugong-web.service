@@ -1,0 +1,29 @@
+[Unit]
+Description=刘工照明工作室 Web
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=liugong
+Group=liugong
+WorkingDirectory=/srv/liugong/current
+EnvironmentFile=/etc/liugong/app.env
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/srv/liugong
+# 端口与监听地址定义在 package.json 的 start 脚本中。
+# 测试与生产同机时，用 systemctl edit 改为 npm run start -- -p 52889
+ExecStart=/usr/bin/env npm run start
+Restart=always
+RestartSec=2
+TimeoutStopSec=30
+SuccessExitStatus=143
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/liugong
+
+[Install]
+WantedBy=multi-user.target

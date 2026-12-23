@@ -1,0 +1,28 @@
+[Unit]
+Description=刘工照明工作室 Worker
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=liugong
+Group=liugong
+WorkingDirectory=/srv/liugong/current
+EnvironmentFile=/etc/liugong/app.env
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/srv/liugong
+ExecStart=/usr/bin/env npm run worker
+Restart=always
+RestartSec=2
+# 程序自身最多等 60 秒，这里多留 5 秒
+TimeoutStopSec=65
+SuccessExitStatus=143
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/liugong
+
+[Install]
+WantedBy=multi-user.target

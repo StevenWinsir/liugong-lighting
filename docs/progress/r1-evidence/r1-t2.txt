@@ -1,0 +1,37 @@
+== R1-T2 禁止一切外网连接（只允许本机地址），清空构建缓存后执行生产构建
+确认外网已断开：curl 无法连接外网
+
+> liugong-lighting@0.1.0 build
+> node --env-file-if-exists=.env.local --import tsx scripts/check-build-env.ts && next build && node scripts/build-worker.mjs
+
+▲ Next.js 16.5.3 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 11ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 911ms
+  Running TypeScript ...
+  Finished TypeScript in 1130ms ...
+  Collecting page data using 6 workers ...
+  Finalizing page optimization ...
+
+Route (app)            Revalidate  Expire
+┌ ○ /                          1h      1d
+├ ○ /_not-found
+├ ƒ /api/health/live
+└ ƒ /api/health/ready
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+  dist/worker/index.mjs      10.3kb
+  dist/worker/index.mjs.map  25.3kb
+
+⚡ Done in 2ms
+退出码：0

@@ -1,0 +1,56 @@
+{
+  "name": "liugong-lighting",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=26.15.0 <27",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "dev": "next dev -p 52888",
+    "build": "node --env-file-if-exists=.env.local --import tsx scripts/check-build-env.ts && next build && node scripts/build-worker.mjs",
+    "start": "next start -H 127.0.0.1 -p 52888",
+    "worker": "node --env-file-if-exists=.env.local --enable-source-maps dist/worker/index.mjs",
+    "worker:dev": "node --env-file-if-exists=.env.local --import tsx --watch src/worker/index.ts",
+    "check": "npm run check:types && npm run check:lint",
+    "check:types": "next typegen && tsc --noEmit",
+    "check:lint": "eslint . --max-warnings 0",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.ts",
+    "db:seed:demo": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed-demo.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "eslint-import-resolver-typescript": "4.4.6",
+    "eslint-plugin-boundaries": "7.4.5",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "type": "module"
+}

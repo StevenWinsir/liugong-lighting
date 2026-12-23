@@ -1,0 +1,25 @@
+== R1-T5 违规代码（与 CI 拦截验证使用的内容相同，CI 结果见 ci-blocked.png）
+import { getLogger } from "@/server/logger";
+export const broken = { logger: getLogger, url: process.env.DATABASE_URL };
+
+src/config/example.ts
+  1:27  error  There is no policy allowing dependencies from elements of type "config" to elements of type "server"  boundaries/dependencies
+  2:49  error  'process.env' is restricted from being used. 不能直接读取环境变量，请从 @/config/env 导入（handoff 5.2）。              no-restricted-properties
+
+✖ 2 problems (2 errors, 0 warnings)
+
+
+== 长期保护：tests/unit/lint-rules.test.ts
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 业务代码直接读取环境变量会报错：process.env.X 435ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 业务代码直接读取环境变量会报错：解构 3ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 业务代码直接读取环境变量会报错：导入 node:process 6ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：业务层引用页面层 18ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：基础设施层引用业务层 8ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：配置层引用基础设施层 2ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：相对路径同样拦截 2ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：组件访问数据库 2ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：页面层直接引用表结构 3ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：页面层直接连接数据库 3ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 反向或越层引用会报错：绕过业务模块的公开入口 2ms
+ ✓ |unit| tests/unit/lint-rules.test.ts > 代码检查规则 > 允许的方向不报错 2ms
+      Tests  12 passed (12)
