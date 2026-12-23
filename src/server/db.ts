@@ -7,6 +7,9 @@ import { getLogger } from "./logger";
 
 export type Database = NodePgDatabase<typeof schema>;
 
+/** 只有事务内部才能拿到的对象。审计、状态历史、编号生成都要求传入它，以保证与业务数据同事务。 */
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
 type Connection = { pool: Pool; db: Database };
 
 // 开发时热更新会重新执行模块，挂在 globalThis 上才能保证只有一个连接池

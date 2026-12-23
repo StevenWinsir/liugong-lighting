@@ -7,6 +7,8 @@
 import { z } from "zod";
 
 const EXAMPLE_MARKER = "请替换";
+/** 只把邮件写入日志，不真正发送。生产环境禁止使用。 */
+export const LOG_MAIL_URL = "log://";
 
 const encryptionKey = z.string().refine(
   (value) => {
@@ -14,6 +16,16 @@ const encryptionKey = z.string().refine(
     return [16, 24, 32].includes(Buffer.from(value, "base64").length);
   },
   { error: "必须是 16、24 或 32 字节随机数的 Base64，可用 openssl rand -base64 32 生成" },
+);
+
+/** 邮件通道：log:// 只写日志；smtps:// 为 465 加密端口；smtp:// 只用于本机测试。 */
+const mailUrl = z.string().refine(
+  (value) => {
+    if (value === LOG_MAIL_URL) return true;
+    const url = URL.parse(value);
+    return url !== null && /^smtps?:$/.test(url.protocol) && url.hostname !== "";
+  },
+  { error: `必须是 ${LOG_MAIL_URL} 或 smtps://账号:密码@主机:465` },
 );
 
 const envShape = z.object({
@@ -32,6 +44,12 @@ const envShape = z.object({
     error: "必须是 postgresql:// 开头的连接地址",
   }),
   NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: encryptionKey,
+  BETTER_AUTH_SECRET: z.string().min(32, {
+    error: "至少 32 个字符，可用 openssl rand -base64 32 生成",
+  }),
+  MAIL_PRIMARY_URL: mailUrl,
+  MAIL_BACKUP_URL: mailUrl.optional(),
+  MAIL_FROM: z.email({ error: "必须是邮箱地址，例如 no-reply@mail.example.com" }),
 });
 
 export type Env = z.infer<typeof envShape>;
@@ -40,18 +58,28 @@ type EnvName = keyof Env;
 const SECRET_NAMES = [
   "DATABASE_URL",
   "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY",
+  "BETTER_AUTH_SECRET",
+  "MAIL_PRIMARY_URL",
+  "MAIL_BACKUP_URL",
 ] as const satisfies readonly EnvName[];
 
-/** 生产环境的额外检查。邮件通道相关检查在 R3 引入邮件时加入。 */
+/** 生产环境的额外检查（handoff 5.6、13.4）。 */
 const productionShape = envShape.superRefine((env, ctx) => {
   if (env.APP_ENV !== "production") return;
   if (!env.APP_BASE_URL.startsWith("https://")) {
     ctx.addIssue({ code: "custom", path: ["APP_BASE_URL"], message: "生产环境必须使用 https://" });
   }
   for (const name of SECRET_NAMES) {
-    const value = decodeURIComponentSafe(env[name]);
+    const value = decodeURIComponentSafe(env[name] ?? "");
     if (value.includes(EXAMPLE_MARKER) || value.includes("liugong-local")) {
       ctx.addIssue({ code: "custom", path: [name], message: "生产环境不能使用示例值" });
+    }
+  }
+  for (const name of ["MAIL_PRIMARY_URL", "MAIL_BACKUP_URL"] as const) {
+    if (env[name] === LOG_MAIL_URL) {
+      ctx.addIssue({ code: "custom", path: [name], message: "生产环境不能使用日志通道" });
+    } else if (env[name] && !env[name].startsWith("smtps://")) {
+      ctx.addIssue({ code: "custom", path: [name], message: "生产环境必须使用 smtps:// 加密连接" });
     }
   }
 });

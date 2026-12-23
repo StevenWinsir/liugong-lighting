@@ -7,5 +7,7 @@ export const messages = {
   notFoundHint: "链接可能已失效，或网址输入有误。",
   backHome: "返回首页",
   actionFailed: "操作没有成功",
+  targetNotFound: "没有找到对应的内容，可能已被删除，或您没有查看权限。",
+  checkForm: "请检查标出的内容后重新提交。",
   errorTitle: "页面没能打开",
 } as const;

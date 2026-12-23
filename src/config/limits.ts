@@ -11,9 +11,20 @@ export const loginLimits = {
   staffMaxFailures: 5,
   staffLockMinutes: 15,
   staffSessionHours: 12,
+  /** 有效期用掉这么多天后才续期，避免每次访问都写库 */
+  customerSessionRenewDays: 1,
+  /** 设置密码链接的有效时长 */
+  staffInviteHours: 24,
+  /** 输入密码后，多久内要完成两步验证 */
+  twoFactorStepMinutes: 10,
 } as const;
 
-export const mailLimits = { sendTimeoutMs: 10_000 } as const;
+export const mailLimits = {
+  sendTimeoutMs: 10_000,
+  /** 主通道连续失败达到次数后，在冷却时间内直接使用备用通道 */
+  primaryMaxFailures: 3,
+  primaryCooldownMs: 5 * 60_000,
+} as const;
 
 export const databaseLimits = {
   poolMax: 10,

@@ -1,3 +1,4 @@
+import type { Ability } from "./permissions";
 import { routes } from "./routes";
 
 export type NavItem = {
@@ -28,7 +29,7 @@ export const portalNavigation: readonly NavItem[] = [
   { label: "报价", href: `${routes.portal}/quotes` },
   { label: "项目", href: `${routes.portal}/projects` },
   { label: "消息", href: `${routes.portal}/messages` },
-  { label: "账户", href: `${routes.portal}/account` },
+  { label: "账户", href: routes.portalAccount },
 ];
 
 export type AdminNavIcon =
@@ -43,19 +44,23 @@ export type AdminNavIcon =
   | "members"
   | "settings"
   | "audit";
-export type AdminNavItem = NavItem & { icon: AdminNavIcon };
+export type AdminNavItem = NavItem & {
+  icon: AdminNavIcon;
+  /** 需要的权限；没有权限的人看不到该栏目，直接访问也会被拒绝 */
+  ability?: Ability;
+};
 
 /** 工作室后台导航，见 handoff 8.1。图标用于侧栏折叠后辨认。 */
 export const adminNavigation: readonly AdminNavItem[] = [
   { label: "工作台", href: routes.admin, exact: true, icon: "dashboard" },
-  { label: "询单", href: `${routes.admin}/inquiries`, icon: "inquiries" },
-  { label: "客户", href: `${routes.admin}/customers`, icon: "customers" },
-  { label: "报价", href: `${routes.admin}/quotes`, icon: "quotes" },
-  { label: "项目", href: `${routes.admin}/projects`, icon: "projects" },
-  { label: "内容", href: `${routes.admin}/content`, icon: "content" },
-  { label: "文件", href: `${routes.admin}/files`, icon: "files" },
-  { label: "收款", href: `${routes.admin}/payments`, icon: "payments" },
-  { label: "成员", href: `${routes.admin}/members`, icon: "members" },
-  { label: "设置", href: `${routes.admin}/settings`, icon: "settings" },
-  { label: "审计", href: `${routes.admin}/audit`, icon: "audit" },
+  { label: "询单", href: `${routes.admin}/inquiries`, icon: "inquiries", ability: "inquiry.view" },
+  { label: "客户", href: `${routes.admin}/customers`, icon: "customers", ability: "profile.manage" },
+  { label: "报价", href: `${routes.admin}/quotes`, icon: "quotes", ability: "quote.draft" },
+  { label: "项目", href: `${routes.admin}/projects`, icon: "projects", ability: "project.view" },
+  { label: "内容", href: `${routes.admin}/content`, icon: "content", ability: "content.manage" },
+  { label: "文件", href: `${routes.admin}/files`, icon: "files", ability: "content.manage" },
+  { label: "收款", href: `${routes.admin}/payments`, icon: "payments", ability: "finance.manage" },
+  { label: "成员", href: routes.adminMembers, icon: "members", ability: "member.manage" },
+  { label: "设置", href: `${routes.admin}/settings`, icon: "settings", ability: "content.manage" },
+  { label: "审计", href: `${routes.admin}/audit`, icon: "audit", ability: "audit.view" },
 ];
