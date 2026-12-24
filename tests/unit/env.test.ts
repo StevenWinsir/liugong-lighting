@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EnvError, parseBuildEnv, parseEnv } from "@/config/env";
-import { testEnv } from "../support/env";
+import { productionEnv, testEnv } from "../support/env";
 
 const valid = testEnv;
-const production = {
-  ...valid,
-  APP_ENV: "production",
-  APP_BASE_URL: "https://example.com",
-  MAIL_PRIMARY_URL: "smtps://user:pw@smtp.example.com:465",
-};
+const production = productionEnv;
+const namesOf = (source: Record<string, string | undefined>) =>
+  problemsOf(source).problems.map((problem) => problem.name);
 
 function problemsOf(source: Record<string, string | undefined>) {
   try {
@@ -78,6 +75,47 @@ describe("环境变量校验", () => {
     const error = problemsOf({ ...valid, BETTER_AUTH_SECRET: "short-one" });
     expect(error.problems.map((problem) => problem.name)).toEqual(["BETTER_AUTH_SECRET"]);
     expect(error.message).not.toContain("short-one");
+  });
+
+  it("两个存储桶不能相同，也不能一个用真实域名一个用本机替身", () => {
+    expect(namesOf({ ...valid, COS_PRIVATE_BUCKET: valid.COS_PUBLIC_BUCKET })).toEqual([
+      "COS_PRIVATE_BUCKET",
+    ]);
+    expect(namesOf({ ...valid, COS_PUBLIC_DOMAIN: "https://static.example.com" })).toEqual([
+      "COS_PRIVATE_DOMAIN",
+    ]);
+  });
+
+  it.each(["http://files.example.com", "https://files.example.com/", "files.example.com"])(
+    "存储桶域名写成 %s 时拒绝",
+    (domain) => {
+      expect(namesOf({ ...valid, COS_PRIVATE_DOMAIN: domain })).toEqual(["COS_PRIVATE_DOMAIN"]);
+    },
+  );
+
+  it("生产环境不能使用存储替身和日志群消息，也不能省略内部接口地址", () => {
+    expect(
+      namesOf({
+        ...production,
+        INTERNAL_API_URL: undefined,
+        COS_PUBLIC_DOMAIN: valid.COS_PUBLIC_DOMAIN,
+        COS_PRIVATE_DOMAIN: valid.COS_PRIVATE_DOMAIN,
+        WECOM_WEBHOOK_URL: "log://",
+        WECOM_OPS_WEBHOOK_URL: valid.WECOM_WEBHOOK_URL,
+      }).sort(),
+    ).toEqual([
+      "COS_PRIVATE_DOMAIN",
+      "COS_PUBLIC_DOMAIN",
+      "INTERNAL_API_URL",
+      "WECOM_OPS_WEBHOOK_URL",
+      "WECOM_WEBHOOK_URL",
+    ]);
+  });
+
+  it("内部接口地址只能是本机", () => {
+    expect(namesOf({ ...valid, INTERNAL_API_URL: "http://example.com" })).toEqual([
+      "INTERNAL_API_URL",
+    ]);
   });
 
   it("构建阶段只要求数据库连接和加密密钥", () => {

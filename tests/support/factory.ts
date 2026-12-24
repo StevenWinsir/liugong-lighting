@@ -1,18 +1,20 @@
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import type { Role } from "@/config/routes";
-import { accounts, customerProfiles, users } from "@/db/schema";
+import { accounts, customerProfiles, notificationDeliveries, users } from "@/db/schema";
 import { getActor, type Actor } from "@/modules/identity";
 import { getAuth } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { enqueue } from "@/server/jobs";
 import { TEST_PASSWORD } from "./credentials";
 
 /** 清空全部业务数据。只会在名称以 _test 结尾的库中执行，见 integration-setup。 */
 export async function resetDatabase(): Promise<void> {
-  // 审计日志和状态历史禁止改删，触发器只拦截逐行操作，测试库可以整表清空
+  // 用户表级联清空文件、通知等引用它的表，作品表级联清空素材。审计日志和状态历史禁止改删，触发器只拦截逐行操作，测试库可以整表清空
   await getDb().execute(
-    sql`truncate table users, verifications, rate_limits, document_counters, audit_logs, status_history cascade`,
+    sql`truncate table users, works, verifications, rate_limits, document_counters, audit_logs, status_history cascade`,
   );
+  await getDb().execute(sql`delete from pgboss.job`);
 }
 
 let passwordHash: Promise<string> | undefined;
@@ -83,4 +85,32 @@ export async function createStudio() {
       twoFactorEnabled: true,
     }),
   };
+}
+
+/** 一封重试用完仍没有送达的邮件，以及对应的失败任务。真实等待要几十分钟，直接写成结果。 */
+export async function createFailedDelivery(recipient: string): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    const [delivery] = await tx
+      .insert(notificationDeliveries)
+      .values({
+        channel: "email",
+        recipient,
+        template: "quoteReceived",
+        params: { number: "BJ20270101-009", summary: "测试" },
+        idempotencyKey: `failed:${recipient}`,
+        status: "failed",
+        attempts: 6,
+        errorReason: "收件服务器拒收",
+      })
+      .returning();
+    const jobId = await enqueue(
+      tx,
+      "notificationDeliver",
+      { deliveryId: delivery!.id },
+      { startAfter: new Date(Date.now() + 3_600_000) },
+    );
+    await tx.execute(sql`
+      update pgboss.job set state = 'failed', retry_count = 5, completed_on = now(),
+        output = '{"message": "收件服务器拒收"}' where id = ${jobId}`);
+  });
 }

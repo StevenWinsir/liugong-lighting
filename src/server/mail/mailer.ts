@@ -5,13 +5,21 @@ import { site } from "@/config/site";
 import { getLogger } from "../logger";
 import { renderMail, type MailContent } from "./templates";
 
-type Channel = { send: (to: string, content: MailContent) => Promise<void> };
+export type SendOptions = {
+  /** 业务方的投递编号，写进邮件的 Message-ID，便于向邮件服务商查询 */
+  reference?: string;
+};
+/** 返回邮件服务给出的回执 */
+type Channel = {
+  send: (to: string, content: MailContent, options?: SendOptions) => Promise<string>;
+};
 
 /** 日志通道：只用于本机和测试环境，环境变量校验保证生产环境用不了它。 */
 const logChannel: Channel = {
   async send(to, content) {
     const { subject, text } = renderMail(content);
     getLogger().info({ to }, `【日志通道，未真正发送】${subject}\n${text}`);
+    return "日志通道，未真正发送";
   },
 };
 
@@ -33,15 +41,22 @@ function smtpChannel(url: string, from: string): Channel {
     disableUrlAccess: true,
   });
   return {
-    async send(to, content) {
+    async send(to, content, { reference } = {}) {
       let timer: NodeJS.Timeout | undefined;
       try {
-        await Promise.race([
-          transport.sendMail({ from: { name: site.name, address: from }, to, ...renderMail(content) }),
+        const message = {
+          from: { name: site.name, address: from },
+          to,
+          ...(reference && { messageId: `<${reference}@${from.slice(from.indexOf("@") + 1)}>` }),
+          ...renderMail(content),
+        };
+        const { response } = await Promise.race([
+          transport.sendMail(message),
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => reject(new Error("邮件发送超时")), timeout);
           }),
         ]);
+        return response;
       } finally {
         clearTimeout(timer);
       }
@@ -62,13 +77,17 @@ export function createMailer({ primaryUrl, backupUrl, from }: MailerOptions) {
   let failures = 0;
   let skipPrimaryUntil = 0;
 
-  return async function send(to: string, content: MailContent): Promise<void> {
+  return async function send(
+    to: string,
+    content: MailContent,
+    options?: SendOptions,
+  ): Promise<string> {
     const { subject } = content;
     if (!backup || Date.now() >= skipPrimaryUntil) {
       try {
-        await primary.send(to, content);
+        const receipt = await primary.send(to, content, options);
         failures = 0;
-        return;
+        return receipt;
       } catch (error) {
         failures += 1;
         if (failures >= mailLimits.primaryMaxFailures) {
@@ -82,7 +101,7 @@ export function createMailer({ primaryUrl, backupUrl, from }: MailerOptions) {
       }
     }
     try {
-      await backup.send(to, content);
+      return await backup.send(to, content, options);
     } catch (error) {
       getLogger().error({ err: error, alert: "mail_backup_failed", subject }, "备用邮件服务也发送失败");
       throw error;

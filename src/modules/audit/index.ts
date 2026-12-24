@@ -13,13 +13,16 @@ export type AuditAction =
   | "staff.password_set"
   | "staff.two_factor_enabled"
   | "customer.email_changed"
-  | "customer.profile_updated";
+  | "customer.profile_updated"
+  | "file.deleted"
+  | "job.retried"
+  | "delivery.resent";
 
 export type AuditEntry = {
   /** 操作人；命令行脚本等系统操作传 null */
   actorId: string | null;
   action: AuditAction;
-  objectType: "user" | "customer_profile";
+  objectType: "user" | "customer_profile" | "file" | "job" | "notification_delivery";
   objectId: string;
   /** 变更摘要。写入前自动遮盖手机号、邮箱，并隐藏密码、令牌类字段 */
   changes?: Record<string, unknown>;

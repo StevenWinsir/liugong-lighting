@@ -12,6 +12,7 @@ describe("日志脱敏", () => {
     ["postgresql://app:p@ss@db:5432/x", "postgresql://[已隐藏]@db:5432/x"],
     ["Authorization: Bearer abc.def", "Authorization: Bearer [已隐藏]"],
     ["/verify?code=123456&next=/", "/verify?code=[已隐藏]&next=/"],
+    ["GET /a.pdf?q-ak=AKID1&q-signature=ab12&q-url-param-list=", "GET /a.pdf?q-ak=[已隐藏]&q-signature=[已隐藏]&q-url-param-list="],
   ])("%s", (input, expected) => {
     expect(redactText(input)).toBe(expected);
   });

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   deliverableWorkflow,
+  fileWorkflow,
   inquiryWorkflow,
   projectWorkflow,
   quoteWorkflow,
@@ -33,6 +34,7 @@ const workflows = {
   quote: quoteWorkflow,
   project: projectWorkflow,
   deliverable: deliverableWorkflow,
+  file: fileWorkflow,
 };
 
 type Workflows = typeof workflows;
@@ -70,6 +72,13 @@ const stateLooks: { [K in keyof Workflows]: Record<keyof Workflows[K], Look> } =
     in_review: "waiting",
     changes_requested: "rejected",
     approved: "done",
+  },
+  file: {
+    pending: "idle",
+    verifying: "active",
+    available: "done",
+    rejected: "rejected",
+    discarded: "ended",
   },
 };
 

@@ -3,12 +3,19 @@ import { businessDefaults } from "@/config/business";
 import {
   canTransition,
   deliverableWorkflow,
+  fileWorkflow,
   inquiryWorkflow,
   projectWorkflow,
   quoteWorkflow,
 } from "@/config/workflow";
 
-const workflows = { inquiryWorkflow, quoteWorkflow, projectWorkflow, deliverableWorkflow };
+const workflows = {
+  inquiryWorkflow,
+  quoteWorkflow,
+  projectWorkflow,
+  deliverableWorkflow,
+  fileWorkflow,
+};
 
 describe("状态流转表", () => {
   it.each(Object.entries(workflows))("%s 的每个目标状态都已声明", (_name, workflow) => {

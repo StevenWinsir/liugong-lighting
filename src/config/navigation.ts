@@ -28,7 +28,7 @@ export const portalNavigation: readonly NavItem[] = [
   { label: "我的需求", href: `${routes.portal}/inquiries` },
   { label: "报价", href: `${routes.portal}/quotes` },
   { label: "项目", href: `${routes.portal}/projects` },
-  { label: "消息", href: `${routes.portal}/messages` },
+  { label: "消息", href: routes.portalMessages },
   { label: "账户", href: routes.portalAccount },
 ];
 
@@ -43,6 +43,7 @@ export type AdminNavIcon =
   | "payments"
   | "members"
   | "settings"
+  | "jobs"
   | "audit";
 export type AdminNavItem = NavItem & {
   icon: AdminNavIcon;
@@ -58,9 +59,10 @@ export const adminNavigation: readonly AdminNavItem[] = [
   { label: "报价", href: `${routes.admin}/quotes`, icon: "quotes", ability: "quote.draft" },
   { label: "项目", href: `${routes.admin}/projects`, icon: "projects", ability: "project.view" },
   { label: "内容", href: `${routes.admin}/content`, icon: "content", ability: "content.manage" },
-  { label: "文件", href: `${routes.admin}/files`, icon: "files", ability: "content.manage" },
+  { label: "文件", href: routes.adminFiles, icon: "files", ability: "content.manage" },
   { label: "收款", href: `${routes.admin}/payments`, icon: "payments", ability: "finance.manage" },
   { label: "成员", href: routes.adminMembers, icon: "members", ability: "member.manage" },
   { label: "设置", href: `${routes.admin}/settings`, icon: "settings", ability: "content.manage" },
+  { label: "任务", href: routes.adminJobs, icon: "jobs", ability: "content.manage" },
   { label: "审计", href: `${routes.admin}/audit`, icon: "audit", ability: "audit.view" },
 ];

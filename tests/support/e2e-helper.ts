@@ -2,12 +2,14 @@ import { createServer } from "node:http";
 import { z } from "zod";
 import { getDatabaseUrl } from "@/config/env";
 import { closeDb } from "@/server/db";
-import { testHelperPort, testMailPort } from "./env";
-import { createUser, resetDatabase } from "./factory";
+import { createCosServer } from "./cos";
+import { testHelperPort, testMailPort, testWebhookPort } from "./env";
+import { createFailedDelivery, createUser, resetDatabase } from "./factory";
 import { TestMailServer } from "./mail-server";
+import { TestWebhook } from "./webhook";
 
 /**
- * 端到端测试的辅助服务：收下网站发出的邮件，并按测试的要求写入用户。
+ * 端到端测试的辅助服务：代替邮件服务、COS 和企业微信，并按测试的要求写入数据。
  * 启动时清空业务数据，因此只允许连接名称以 _test 结尾的数据库。
  */
 const database = new URL(getDatabaseUrl()).pathname.slice(1);
@@ -25,8 +27,12 @@ const newUser = z.object({
 });
 
 const mail = new TestMailServer();
-await resetDatabase();
-await mail.start(testMailPort);
+const cos = createCosServer("e2e");
+const webhook = new TestWebhook();
+await Promise.all([resetDatabase(), cos.reset()]);
+// 本机传输太快，来不及测暂停和断网，每个上传请求固定慢一点
+cos.delayMs = 400;
+await Promise.all([mail.start(testMailPort), cos.start(), webhook.start(testWebhookPort)]);
 
 const server = createServer((request, response) => {
   const reply = (body: unknown) => {
@@ -35,6 +41,14 @@ const server = createServer((request, response) => {
   };
   const { pathname, searchParams } = new URL(request.url ?? "/", "http://helper");
   if (pathname === "/mail") return reply(mail.latest(searchParams.get("to") ?? ""));
+  if (pathname === "/wecom") return reply(webhook.received);
+  if (pathname === "/parts") {
+    const key = searchParams.get("key");
+    return reply(cos.parts.filter((part) => part.key === key).map(({ partNumber }) => partNumber));
+  }
+  if (pathname === "/failed-delivery") {
+    return void createFailedDelivery(searchParams.get("to") ?? "").then(() => reply("ok"));
+  }
   if (pathname !== "/users") return reply("ok");
   let body = "";
   request.on("data", (chunk) => (body += chunk));
@@ -52,6 +66,6 @@ const server = createServer((request, response) => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     server.close();
-    void mail.stop().then(closeDb);
+    void Promise.all([mail.stop(), cos.stop(), webhook.stop()]).then(closeDb);
   });
 }

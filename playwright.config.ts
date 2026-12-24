@@ -3,16 +3,15 @@ import { testEnv, testHelperPort } from "./tests/support/env";
 
 const baseURL = "http://127.0.0.1:52888";
 
-const { BETTER_AUTH_SECRET, MAIL_PRIMARY_URL, MAIL_FROM } = testEnv;
-/** 邮件发给测试用的收件服务，其余变量沿用构建时的值 */
+/** 这两项沿用构建时的值 */
+const fromBuild = ["DATABASE_URL", "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY"];
+/** 邮件、COS、企业微信都换成测试用的替身 */
 const env = {
-  APP_ENV: "development",
+  ...Object.fromEntries(Object.entries(testEnv).filter(([name]) => !fromBuild.includes(name))),
   APP_BASE_URL: baseURL,
-  LOG_LEVEL: "info",
-  BETTER_AUTH_SECRET,
-  MAIL_PRIMARY_URL,
+  INTERNAL_API_URL: baseURL,
   MAIL_BACKUP_URL: "",
-  MAIL_FROM,
+  WECOM_OPS_WEBHOOK_URL: "",
 };
 
 /** 对生产构建结果测试，先执行 npm run build。桌面和手机尺寸各跑一次（handoff 17.1）。 */

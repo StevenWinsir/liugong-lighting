@@ -33,3 +33,11 @@ export const databaseLimits = {
   /** 就绪检查里单次查询的上限，数据库卡住时也要尽快给出结论 */
   healthQueryTimeoutMs: 2_000,
 } as const;
+
+/** 申请上传的限流（handoff 16.1）。续签凭证不计数，见 14.2 第 4 步。 */
+export const uploadLimits = {
+  filesPerUserPerHour: 300,
+} as const;
+
+/** 列表一律服务端分页（handoff 4.4）。 */
+export const listLimits = { pageSize: 20 } as const;

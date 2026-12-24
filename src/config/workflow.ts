@@ -1,5 +1,5 @@
 /**
- * 询单、报价、项目、成果的状态与流转（handoff 第 10 章）。
+ * 询单、报价、项目、成果的状态与流转（handoff 第 10 章），以及文件的状态（14.2）。
  * 这里只声明“从哪可以到哪”；操作人、前置条件和连带动作由业务层的状态变更入口负责。
  */
 type Workflow = Record<string, { label: string; next: readonly string[] }>;
@@ -46,6 +46,16 @@ export const deliverableWorkflow = defineWorkflow({
   changes_requested: { label: "需修改", next: ["in_review"] },
   approved: { label: "已确认", next: ["changes_requested"] },
 });
+
+/** 被拒绝的文件只保留记录和原因，对象已删除。待清理是彻底删除前的最后一步，不能恢复。 */
+export const fileWorkflow = defineWorkflow({
+  pending: { label: "待上传", next: ["verifying", "discarded"] },
+  verifying: { label: "校验中", next: ["available", "rejected", "discarded"] },
+  available: { label: "可用", next: ["discarded"] },
+  rejected: { label: "已拒绝", next: ["discarded"] },
+  discarded: { label: "待清理", next: [] },
+});
+export type FileStatus = keyof typeof fileWorkflow;
 
 export function canTransition<T extends Workflow>(
   workflow: T,

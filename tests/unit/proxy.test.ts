@@ -1,13 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { testEnv } from "../support/env";
+import { productionEnv } from "../support/env";
 
-const base = {
-  ...testEnv,
-  APP_BASE_URL: "https://example.com",
-  LOG_LEVEL: "fatal",
-  MAIL_PRIMARY_URL: "smtps://user:pw@smtp.example.com:465",
-};
+const base = { ...productionEnv, LOG_LEVEL: "fatal" };
 
 async function statusOf(appEnv: string, path: string): Promise<number> {
   vi.stubEnv("APP_ENV", appEnv);

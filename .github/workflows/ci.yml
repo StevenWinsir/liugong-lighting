@@ -21,6 +21,16 @@ env:
   # 日志通道，不会真正发送邮件；端到端测试另用本机的收件替身
   MAIL_PRIMARY_URL: log://
   MAIL_FROM: no-reply@mail.example.com
+  # COS 与企业微信用测试自带的替身，以下都是假值，与 tests/support/env.ts 一致
+  INTERNAL_API_TOKEN: test-only-internal-token-0123456789
+  COS_SECRET_ID: test-only-cos-id
+  COS_SECRET_KEY: test-only-cos-key
+  COS_REGION: ap-guangzhou
+  COS_PUBLIC_BUCKET: liugong-public-1250000000
+  COS_PRIVATE_BUCKET: liugong-private-1250000000
+  COS_PUBLIC_DOMAIN: http://127.0.0.1:52893
+  COS_PRIVATE_DOMAIN: http://127.0.0.1:52892
+  WECOM_WEBHOOK_URL: log://
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:

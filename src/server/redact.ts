@@ -10,7 +10,7 @@ const MOBILE = /(?<!\d)(1[3-9]\d)[ -]?\d{4}[ -]?(\d{4})(?!\d)/g;
 const BEARER = /(bearer\s+)[\w.~+/=-]+/gi;
 /** 数据库报错会附带查询参数，其中可能有会话令牌、客户资料，整段隐藏 */
 const QUERY_PARAMS = /^params: [\s\S]*?(?=\n\s+at |$(?![\s\S]))/gm;
-const SENSITIVE_QUERY = /([?&](?:token|code|key|secret|password|signature)=)[^&\s#]+/gi;
+const SENSITIVE_QUERY = /([?&](?:token|code|key|secret|password|signature|q-signature|q-ak|x-cos-security-token)=)[^&\s#]+/gi;
 
 export function redactText(text: string): string {
   return text
