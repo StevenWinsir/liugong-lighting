@@ -1,52 +1,58 @@
 2026-12-24，本机：PostgreSQL 16.15，Chromium（Playwright 1.66 自带，1260）；PostgreSQL 18 由 CI 覆盖
 
 单元测试
- Test Files  19 passed (19)
-      Tests  897 passed (897)
+ Test Files  20 passed (20)
+      Tests  906 passed (906)
 
 规则模块的单元测试覆盖率（状态流转、权限、金额、校验）
  Statements 99.54% (435/437)，Branches 95.54% (193/202)，Functions 100% (128/128)，Lines 99.73% (378/379)
 
 集成测试（14 个文件，分五组同时运行）
-      Tests  30 + 29 + 75 + 64 + 61 = 259 passed
+      Tests  32 + 55 + 68 + 71 + 36 = 262 passed
 
-端到端测试（正式构建，分五组同时运行，全部用例）
+端到端测试（正式构建，分五组同时运行，全部用例，共 183 条通过）
   desktop：design site foundation quotes
   2 skipped
   49 passed (1.5m)
   desktop：files identity inquiry projects
-  37 passed (2.9m)
+  37 passed (3.1m)
   mobile：design site foundation quotes
   2 skipped
-  49 passed (1.6m)
+  49 passed (1.5m)
   mobile：files identity inquiry projects
   37 passed (2.9m)
   content-changes
-  11 passed (1.6m)
+  11 passed (2.0m)
   跳过的 4 条只适用于另一种尺寸：鼠标拖动、键盘与滚轮不在手机上测，触屏手势不在桌面上测
-  content-changes 第一次运行时 R7-T14 失败 1 条：测试在页面脚本就绪前填写，内容被还原。改为等按钮可用后再填，重跑 11 条全部通过
+
+大文件加审核稿水印的用时和内存峰值（本机，每种单独一个进程）
+  JPG 10000×8000，19 MB     1.1 秒  427 MB
+  PNG 10000×8000，59 MB     3.0 秒  436 MB
+  WebP 10000×8000，18 MB    20.2 秒 1842 MB
+  PDF 65 页扫描图，125 MB   0.2 秒  520 MB
+  PDF 100 页线条图，2 MB    0.1 秒  155 MB
 
 本轮新增的端到端用例和要求的关键路径
-✓ [desktop] › quotes.spec.ts:26:1 › E4 编制报价、发送、客户接受、自动立项 (19.9s)
-✓ [desktop] › quotes.spec.ts:138:1 › R7-T4 客户停在旧版页面，管理员发出新版后点接受被拒绝，按提示看到新版和不同之处 (6.6s)
-✓ [desktop] › quotes.spec.ts:182:1 › R7-T5 连续多次点击接受，只产生一个项目 (3.4s)
-✓ [desktop] › quotes.spec.ts:203:1 › R7-T6 管理员不能代客户接受，只能上传凭证登记为线下确认 (7.5s)
-✓ [desktop] › inquiry-admin.spec.ts:26:1 › E3 询单从提交到关闭：客服分派、请客户补资料、客户登录补充、跟进、发作品说明、关闭 (18.1s)
-✓ [desktop] › inquiry-admin.spec.ts:143:1 › E7 设计师看不到别人负责的询单的联系方式；客户打不开别人的需求和附件 (11.3s)
-✓ [desktop] › projects.spec.ts:53:1 › E5 上传成果、客户要求修改、上传新版、客户确认 (14.9s)
-✓ [desktop] › projects.spec.ts:134:1 › R7-T8 修改次数用完后提示另行报价，管理员放行后可以继续提 (6.2s)
-✓ [desktop] › projects.spec.ts:159:1 › R7-10 项目留言：内部留言标记明显不同，客户看不到 (4.6s)
-✓ [desktop] › projects.spec.ts:196:1 › 项目计划：里程碑、成员、暂停与恢复，必交成果没确认不能交付 (7.4s)
-✓ [desktop] › projects.spec.ts:239:1 › E7 客户甲看不到客户乙的报价、项目、成果和文件 (6.6s)
-✓ [mobile] › quotes.spec.ts:26:1 › E4 编制报价、发送、客户接受、自动立项 (17.3s)
+✓ [desktop] › quotes.spec.ts:26:1 › E4 编制报价、发送、客户接受、自动立项 (16.3s)
+✓ [desktop] › quotes.spec.ts:138:1 › R7-T4 客户停在旧版页面，管理员发出新版后点接受被拒绝，按提示看到新版和不同之处 (7.1s)
+✓ [desktop] › quotes.spec.ts:182:1 › R7-T5 连续多次点击接受，只产生一个项目 (3.0s)
+✓ [desktop] › quotes.spec.ts:203:1 › R7-T6 管理员不能代客户接受，只能上传凭证登记为线下确认 (8.2s)
+✓ [desktop] › inquiry-admin.spec.ts:26:1 › E3 询单从提交到关闭：客服分派、请客户补资料、客户登录补充、跟进、发作品说明、关闭 (17.8s)
+✓ [desktop] › inquiry-admin.spec.ts:143:1 › E7 设计师看不到别人负责的询单的联系方式；客户打不开别人的需求和附件 (11.1s)
+✓ [desktop] › projects.spec.ts:53:1 › E5 上传成果、客户要求修改、上传新版、客户确认 (21.0s)
+✓ [desktop] › projects.spec.ts:144:1 › R7-T8 修改次数用完后提示另行报价，管理员放行后可以继续提 (8.1s)
+✓ [desktop] › projects.spec.ts:169:1 › R7-10 项目留言：内部留言标记明显不同，客户看不到 (4.1s)
+✓ [desktop] › projects.spec.ts:206:1 › 项目计划：里程碑、成员、暂停与恢复，必交成果没确认不能交付 (8.5s)
+✓ [desktop] › projects.spec.ts:249:1 › E7 客户甲看不到客户乙的报价、项目、成果和文件 (9.4s)
+✓ [mobile] › quotes.spec.ts:26:1 › E4 编制报价、发送、客户接受、自动立项 (16.2s)
 ✓ [mobile] › quotes.spec.ts:138:1 › R7-T4 客户停在旧版页面，管理员发出新版后点接受被拒绝，按提示看到新版和不同之处 (6.9s)
-✓ [mobile] › quotes.spec.ts:182:1 › R7-T5 连续多次点击接受，只产生一个项目 (2.6s)
-✓ [mobile] › quotes.spec.ts:203:1 › R7-T6 管理员不能代客户接受，只能上传凭证登记为线下确认 (7.9s)
-✓ [mobile] › inquiry-admin.spec.ts:26:1 › E3 询单从提交到关闭：客服分派、请客户补资料、客户登录补充、跟进、发作品说明、关闭 (17.8s)
-✓ [mobile] › inquiry-admin.spec.ts:143:1 › E7 设计师看不到别人负责的询单的联系方式；客户打不开别人的需求和附件 (11.9s)
-✓ [mobile] › projects.spec.ts:53:1 › E5 上传成果、客户要求修改、上传新版、客户确认 (12.7s)
-✓ [mobile] › projects.spec.ts:134:1 › R7-T8 修改次数用完后提示另行报价，管理员放行后可以继续提 (7.1s)
-✓ [mobile] › projects.spec.ts:159:1 › R7-10 项目留言：内部留言标记明显不同，客户看不到 (5.4s)
-✓ [mobile] › projects.spec.ts:196:1 › 项目计划：里程碑、成员、暂停与恢复，必交成果没确认不能交付 (7.2s)
-✓ [mobile] › projects.spec.ts:239:1 › E7 客户甲看不到客户乙的报价、项目、成果和文件 (9.0s)
-✓ [content-changes] › admin-changes.spec.ts:266:1 › R7-T14 作品说明清空后不能发送报价，补上后可以发送 (5.5s)
+✓ [mobile] › quotes.spec.ts:182:1 › R7-T5 连续多次点击接受，只产生一个项目 (2.7s)
+✓ [mobile] › quotes.spec.ts:203:1 › R7-T6 管理员不能代客户接受，只能上传凭证登记为线下确认 (9.9s)
+✓ [mobile] › inquiry-admin.spec.ts:26:1 › E3 询单从提交到关闭：客服分派、请客户补资料、客户登录补充、跟进、发作品说明、关闭 (17.7s)
+✓ [mobile] › inquiry-admin.spec.ts:143:1 › E7 设计师看不到别人负责的询单的联系方式；客户打不开别人的需求和附件 (10.9s)
+✓ [mobile] › projects.spec.ts:53:1 › E5 上传成果、客户要求修改、上传新版、客户确认 (18.9s)
+✓ [mobile] › projects.spec.ts:144:1 › R7-T8 修改次数用完后提示另行报价，管理员放行后可以继续提 (9.3s)
+✓ [mobile] › projects.spec.ts:169:1 › R7-10 项目留言：内部留言标记明显不同，客户看不到 (5.2s)
+✓ [mobile] › projects.spec.ts:206:1 › 项目计划：里程碑、成员、暂停与恢复，必交成果没确认不能交付 (8.9s)
+✓ [mobile] › projects.spec.ts:249:1 › E7 客户甲看不到客户乙的报价、项目、成果和文件 (8.5s)
+✓ [content-changes] › admin-changes.spec.ts:266:1 › R7-T14 作品说明清空后不能发送报价，补上后可以发送 (4.3s)
