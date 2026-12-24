@@ -1,0 +1,19 @@
+[Unit]
+Description=刘工照明工作室 监控检查
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=liugong
+Group=liugong
+# 要读两个服务的日志，统计错误次数
+SupplementaryGroups=systemd-journal
+EnvironmentFile=/etc/liugong/app.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/srv/liugong/current/deploy/bin/monitor.sh
+StateDirectory=liugong-monitor
+TimeoutStartSec=55
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict

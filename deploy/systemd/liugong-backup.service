@@ -1,0 +1,22 @@
+[Unit]
+Description=刘工照明工作室 每日数据库备份
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=liugong
+Group=liugong
+WorkingDirectory=/srv/liugong/current
+EnvironmentFile=/etc/liugong/app.env
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/srv/liugong
+ExecStart=/usr/bin/env npm run backup:daily
+TimeoutStartSec=2h
+Nice=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/liugong

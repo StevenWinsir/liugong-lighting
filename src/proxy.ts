@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getEnv } from "@/config/env";
+import { contentSecurityPolicy } from "@/config/content-security";
+import { getEnv, isDevServer } from "@/config/env";
 import { messages } from "@/config/messages";
 import { loginHref, routeRoles, routes, workHref } from "@/config/routes";
 import { lookUpWork, serviceExists, type PageLookup } from "@/modules/content";
@@ -8,8 +9,10 @@ import { getLogger } from "@/server/logger";
 import { CURRENT_PATH_HEADER, REQUEST_ID_HEADER, resolveRequestId } from "@/server/request-id";
 import { readSessionCookie, renewedSessionCookie } from "@/server/session-cookie";
 
+let securityPolicy: string | undefined;
+
 /**
- * 给每个请求分配编号并记录一行日志；没有登录的人访问门户或后台时跳到登录页；
+ * 给每个请求分配编号并记录一行日志，加上内容安全策略；没有登录的人访问门户或后台时跳到登录页；
  * 作品和服务的网址不存在时返回 404，作品改过网址的跳到新网址。
  * 登录检查这里只看有没有登录 Cookie，是三道检查里的第一道，不能代替页面和业务函数里的检查（handoff 12.3）。
  */
@@ -24,6 +27,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const response = await respond(request, requestId);
   response.headers.set(REQUEST_ID_HEADER, requestId);
+  securityPolicy ??= contentSecurityPolicy(getEnv(), { devServer: isDevServer() });
+  response.headers.set("Content-Security-Policy", securityPolicy);
   return response;
 }
 

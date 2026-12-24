@@ -23,6 +23,8 @@
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.ts",
     "db:seed:demo": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed-demo.ts",
     "works:import": "node --env-file-if-exists=.env.local --import tsx scripts/works-import.ts",
+    "backup:daily": "node --env-file-if-exists=.env.local --import tsx scripts/backup-daily.ts",
+    "backup:restore": "node --env-file-if-exists=.env.local --import tsx scripts/backup-restore.ts",
     "files:cleanup": "node --env-file-if-exists=.env.local --import tsx scripts/files-cleanup.ts",
     "cos:check": "node --env-file-if-exists=.env.local --import tsx scripts/cos-check.ts",
     "cos:local": "node --env-file-if-exists=.env.local --import tsx scripts/cos-local.ts",

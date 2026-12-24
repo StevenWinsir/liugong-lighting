@@ -76,6 +76,9 @@ export function createMailer({ primaryUrl, backupUrl, from }: MailerOptions) {
   const backup = backupUrl ? open(backupUrl) : undefined;
   let failures = 0;
   let skipPrimaryUntil = 0;
+  // 监控脚本按这行统计发送成功率（handoff 20.7），改动时同步 deploy/bin/monitor.sh
+  const sent = (channel: "primary" | "backup", subject: string) =>
+    getLogger().info({ mail: "sent", channel, subject }, "邮件已交给邮件服务");
 
   return async function send(
     to: string,
@@ -87,6 +90,7 @@ export function createMailer({ primaryUrl, backupUrl, from }: MailerOptions) {
       try {
         const receipt = await primary.send(to, content, options);
         failures = 0;
+        sent("primary", subject);
         return receipt;
       } catch (error) {
         failures += 1;
@@ -101,7 +105,9 @@ export function createMailer({ primaryUrl, backupUrl, from }: MailerOptions) {
       }
     }
     try {
-      return await backup.send(to, content, options);
+      const receipt = await backup.send(to, content, options);
+      sent("backup", subject);
+      return receipt;
     } catch (error) {
       getLogger().error({ err: error, alert: "mail_backup_failed", subject }, "备用邮件服务也发送失败");
       throw error;

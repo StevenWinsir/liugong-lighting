@@ -15,6 +15,15 @@ export const randomIp = () =>
 /** 每个用例使用不同的来源 IP，互不占用发送次数。真实环境中该请求头由 Nginx 覆盖。 */
 export const test = base.extend({
   extraHTTPHeaders: async ({}, provide) => provide({ "x-real-ip": randomIp() }),
+  /** 每个用例都顺带检查：页面上没有内容被安全策略拦截（handoff 16.1） */
+  page: async ({ page }, provide) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+    });
+    await provide(page);
+    expect(blocked, "被内容安全策略拦截").toEqual([]);
+  },
 });
 
 type Role = "customer" | "designer" | "admin";

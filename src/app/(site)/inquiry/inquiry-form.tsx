@@ -395,7 +395,7 @@ function Steps({ ready, building, email = "" }: InquiryFormProps & { ready: bool
       ) : null}
 
       {/* 真人看不到的字段，填了的就是程序（R6-04）。读屏和键盘都跳过 */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <div aria-hidden className="sr-only">
         <label>
           网站
           <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" />

@@ -1,0 +1,10 @@
+[Unit]
+Description=每天凌晨备份数据库
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+# 到点时服务器没开机，开机后补做
+Persistent=true
+
+[Install]
+WantedBy=timers.target

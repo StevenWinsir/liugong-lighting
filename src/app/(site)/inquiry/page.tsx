@@ -6,6 +6,7 @@ import { telHref } from "@/components/tel-href";
 import { Button } from "@/components/ui/button";
 import { buildingTypes, businessDefaults } from "@/config/business";
 import { inquiryPreparation } from "@/config/page-content";
+import { routes } from "@/config/routes";
 import { readSearchParams } from "../../_data/search-params";
 import { getCurrentActor } from "../../_data/session";
 import { getCachedSiteSettings } from "../../_data/site-settings";
@@ -18,7 +19,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: "提交需求",
   description: "告诉我们建筑类型、所在城市和希望的效果，我们会联系您确认范围并报价。",
-  robots: { index: false },
+  alternates: { canonical: routes.inquiry },
 };
 
 const querySchema = z.object({
