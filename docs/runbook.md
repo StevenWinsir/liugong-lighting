@@ -1,6 +1,6 @@
 # 运维手册
 
-R1 初稿，R6、R8 完善。**本手册的首次安装步骤尚未在真实测试服务器上执行过**，只在 GitHub Actions 的临时 Linux 机器上用 `deploy/rehearsal.sh` 演练过主要流程。第一次在测试服务器上执行时，发现出入请直接修正本文件。
+R1 初稿，R6 补充备份、监控和上线检查，R8 完善。**本手册的首次安装步骤尚未在真实测试服务器上执行过**，只在 GitHub Actions 的临时 Linux 机器上用 `deploy/rehearsal.sh` 演练过主要流程。第一次在测试服务器上执行时，发现出入请直接修正本文件。
 
 ## 1. 目录与账号
 
@@ -9,9 +9,12 @@ R1 初稿，R6、R8 完善。**本手册的首次安装步骤尚未在真实测�
 | `/srv/liugong/repo` | 代码仓库，只用来拉取 | liugong |
 | `/srv/liugong/releases/<时间>-<提交号>` | 每次发布一个文件夹，保留最近 5 个 | liugong |
 | `/srv/liugong/current` | 指向正在运行的版本 | root |
-| `/srv/liugong/backups` | 结构变更前的数据库备份 | liugong，700 |
+| `/srv/liugong/backups` | 结构变更前的数据库备份，30 天后清理 | liugong，700 |
+| `/srv/liugong/backups/daily` | 每日加密备份，保留 30 天 | liugong，700 |
 | `/srv/liugong/releases.log` | 发布与回滚记录 | root |
-| `/etc/liugong/app.env` | 环境变量，Web 与 Worker 共用 | liugong，400 |
+| `/etc/liugong/app.env` | 环境变量，Web、Worker、备份和监控共用 | liugong，400 |
+| `/etc/liugong/backup.crt` | 加密备份用的证书，不是密钥 | liugong，400 |
+| `/var/lib/liugong-monitor` | 监控的状态，删掉后重新计数 | liugong |
 
 程序以 `liugong` 账号运行，该账号不能登录。
 
@@ -23,12 +26,15 @@ R1 初稿，R6、R8 完善。**本手册的首次安装步骤尚未在真实测�
 4. 创建运行账号：`useradd --system --home-dir /srv/liugong --create-home --shell /usr/sbin/nologin liugong`。
 5. 为该账号生成只读的 GitHub 部署密钥（仓库 Settings → Deploy keys，不勾选写权限），再以该账号把仓库克隆到 `/srv/liugong/repo`，并建立 `/srv/liugong/releases`。
 6. 按 `.env.example` 填写 `/etc/liugong/app.env`，所有者设为 liugong，权限设为 400。测试环境 `APP_ENV=staging`。
-7. 把 `deploy/systemd/*.service` 复制到 `/etc/systemd/system/`，`journald-liugong.conf` 复制到 `/etc/systemd/journald.conf.d/`。然后执行 `systemctl daemon-reload`、`systemctl restart systemd-journald`、`systemctl enable liugong-web liugong-worker`。
+7. 把 `deploy/systemd/` 里的 `*.service` 和 `*.timer` 复制到 `/etc/systemd/system/`，`journald-liugong.conf` 复制到 `/etc/systemd/journald.conf.d/`。然后执行 `systemctl daemon-reload`、`systemctl restart systemd-journald`、`systemctl enable liugong-web liugong-worker`。
 8. 建立 `/etc/nginx/certs`、`/etc/nginx/liugong.d`、`/etc/nginx/liugong-html`，放入证书和 `deploy/nginx/maintenance.html`；把 `deploy/nginx/liugong.conf` 中的 `example.com` 换成真实域名后放到 `/etc/nginx/conf.d/`，并删除系统自带的默认站点。
 9. **仅测试环境**：把 `deploy/nginx/staging.conf` 放到 `/etc/nginx/liugong.d/`，用 `htpasswd` 设置访问密码。
 10. `nginx -t` 通过后重启 Nginx。把 `/etc/logrotate.d/nginx` 的保留时长改为不少于 6 个月。
 11. 首次发布完成后创建第一个管理员（见第 8 节）。
-12. 防火墙与云安全组只开放 80 和 443；22 端口只允许密钥登录并限制来源 IP。5432 和 52888 不开放。
+12. 按第 5 节配置每日备份，按第 14 节启用监控。**两项都做完并各自测试过，才能对外开放。**
+13. 防火墙与云安全组只开放 80 和 443；22 端口只允许密钥登录并限制来源 IP。5432 和 52888 不开放。
+
+从 R6 起，迁移会启用数据库自带的 `pg_trgm` 扩展，用于后台搜索。数据库的所有者就能启用；云数据库提示没有权限时，先用管理账号在该库执行 `create extension pg_trgm`，再发布。
 
 ## 3. 发布
 
@@ -60,13 +66,68 @@ sudo /srv/liugong/repo/deploy/bin/rollback.sh
 
 回到上一个版本；也可以指定 `releases` 下的文件夹名。**数据库不回退**，因此迁移必须兼容旧版本（handoff 11.5）。
 
-## 5. 恢复数据库
+## 5. 备份与恢复
 
-备份为 `pg_dump` 自定义格式。先恢复到新库核对，不要直接覆盖正在使用的库：
+**没有演练过的备份等于没有备份。** 上线前按本节恢复一次，以后每季度一次，结果填进本节末尾的表。
 
-```bash
-pg_restore --no-owner --dbname=新库名 /srv/liugong/backups/文件名.dump
-```
+| 对象 | 做法 | 保留 |
+|---|---|---|
+| 数据库，误操作时回到某个时间点 | 使用腾讯云数据库自带的每日备份和时间点恢复，在控制台开启 | 30 天 |
+| 数据库，异地 | 每天凌晨 2 点由 `liugong-backup.timer` 导出、加密，存本机一份，再传到另一地域的桶 | 本机 30 天，异地 90 天 |
+| 客户文件 | 私有桶开启版本控制和跨地域复制 | 历史版本 30 天 |
+| `app.env` | 每次修改后，由负责人加密离线保存一份 | 长期 |
+
+数据库装在自己的服务器上时，没有时间点恢复，最多会丢一天的数据。程序没有做持续归档，因此建议用云数据库。
+
+### 第一次配置
+
+1. **负责人在自己的电脑上**生成一对证书和私钥，提示时设置私钥密码：
+
+   ```bash
+   openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -subj "/CN=liugong-backup" -keyout backup.key -out backup.crt
+   ```
+
+2. `backup.crt` 放到服务器的 `/etc/liugong/backup.crt`。它只能加密，不能解密。
+3. **`backup.key` 和密码离线保存两份，不放服务器、不放代码仓库、不通过聊天工具发送。丢了它，所有备份都打不开。**
+4. 在与正式桶**不同的地域**新建一个私有桶，用来放备份。设置生命周期：90 天后删除。
+5. 新建一个只能编程访问的子账号，只授权 `name/cos:PutObject`，资源为备份桶。这样服务器被入侵时，对方也删不掉已有的备份。
+6. 在 `app.env` 填写 `BACKUP_` 开头的五项，然后立即执行一次并启用定时：
+
+   ```bash
+   sudo systemctl start liugong-backup && sudo systemctl enable --now liugong-backup.timer
+   ```
+
+7. 到备份桶确认多了两个文件：`.dump.cms` 是加密的备份，`.dump.cms.json` 是说明，写有每张表的行数，不含客户资料。
+
+**备份没有成功时**：看 `journalctl -u liugong-backup -n 50`。常见原因是 `pg_dump` 版本低于数据库、备份桶名称或子账号权限不对、磁盘满了。处理后重新执行第 6 步的命令。
+
+### 恢复
+
+恢复到一个新库，核对后再切换，不碰正在使用的库。
+
+1. 从备份桶下载 `.dump.cms` 和同名的 `.dump.cms.json`，放进服务器的同一个文件夹，所有者设为 liugong。本机还有备份时，直接用 `/srv/liugong/backups/daily` 里的。
+2. 把私钥临时放到服务器，例如 `/dev/shm/backup.key`，所有者 liugong、权限 400。这个位置在内存里，不会写进磁盘。先去掉密码：`openssl pkey -in backup.key -out /dev/shm/backup.key`。
+3. 新建一个空库，所有者与原库相同。
+4. 恢复并核对：
+
+   ```bash
+   sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong npm run backup:restore -- --file 备份文件.dump.cms --key /dev/shm/backup.key --database 新库名
+   ```
+
+   程序会逐表核对行数，并显示用时。有一张表不一致就会报错。
+5. 需要切换时，把 `app.env` 里 `DATABASE_URL` 的库名换成新库，重启 `liugong-web` 和 `liugong-worker`，再抽查首页、登录和询单。
+6. **删掉服务器上的私钥**：`sudo rm /dev/shm/backup.key`。
+
+发布前自动做的备份没有加密，只留在服务器上，用 `pg_restore --no-owner --dbname=新库名 文件名.dump` 恢复。
+
+### 恢复演练记录
+
+| 日期 | 环境 | 数据量 | 恢复用时 | 结果 |
+|---|---|---|---|---|
+| 2026-12-24 | GitHub 临时 Linux 机器，部署演练 | 39 张表、97 行 | 0.3 秒 | 行数一致，切换到新库后网站正常 |
+| 2026-12-24 | 开发电脑，脚本生成的数据 | 2 万条询单，共 14.5 万行，备份文件 7.5 MB | 0.9 秒 | 行数一致 |
+
+恢复用时不含下载备份和人工操作。**真实服务器上还没有演练过**，上线前必须补一次。
 
 ## 6. 密钥轮换
 
@@ -92,13 +153,16 @@ pg_restore --no-owner --dbname=新库名 /srv/liugong/backups/文件名.dump
 | 用户报来追踪编号 | `journalctl -u liugong-web \| grep 编号` | 同一行有请求编号，可再查该请求的其他日志 |
 | 网站一直显示“正在更新” | `systemctl status liugong-web` | Web 没有启动，按第一行处理 |
 | 客户收不到验证码 | `journalctl -u liugong-web \| grep mail_` | 有 `mail_primary_failed`：主服务故障，已自动改用备用，到服务商后台查原因；同时有 `mail_backup_failed`：两个都失败，客户会看到“邮件暂时发不出去”。没有报错时，让客户查垃圾箱，并核对第 9 节的域名认证 |
-| 大量 429 | Nginx 访问日志 | 同一 IP 提交过于频繁。确属正常使用（如多人共用一个出口）时，调大 `liugong.conf` 的 `rate` 或 `burst` |
+| 大量 429 | Nginx 访问日志 | 同一 IP 提交过于频繁，其中提交需求单独限为每分钟 6 次。确属正常使用（如多人共用一个出口）时，调大 `liugong.conf` 的 `rate` 或 `burst` |
 | 有人尝试越权 | `journalctl -u liugong-web \| grep access_denied` | 日志含用户编号和所做的操作，按编号在“成员”页面或数据库中核对 |
-
 | 企业微信收到“系统异常” | 后台“任务”页，或 `journalctl -u liugong-worker \| grep job_failed` | 看失败原因，处理后在页面上点“重试”。邮件失败时改用电话联系客户 |
 | 通知标为“结果不明” | 后台“任务”页 | 发送途中程序被中断。先问对方是否收到，没有再点“重发” |
 | 上传到最后一步失败，小文件正常 | 浏览器控制台 | 跨域规则没有暴露 ETag，见第 10 节 |
 | 上传提示“存储服务拒绝了这次上传” | `journalctl -u liugong-web \| grep 存储服务` | 按错误码核对子账号权限和存储桶名称，运行第 10 节的检查 |
+| 客户说提交不了需求 | 问清客户看到的提示 | 同一邮箱每天 5 次、同一 IP 每小时 10 次是上限。确属正常客户时，由客服在后台代为录入 |
+| 收到很多垃圾询单 | 后台“询单” | 在“设置”里打开“提交需求须先验证邮箱”，立即生效；过后再关闭 |
+| 在后台改了内容，官网没变 | 浏览器强制刷新；`journalctl -u liugong-web \| grep -i error` | 保存后应立即更新。仍然不变时重新发布一次，并把操作步骤告诉开发人员 |
+| 页面缺少图片，浏览器控制台提示 Content Security Policy | `app.env` 的 COS 域名 | 页面只允许加载本站和两个存储桶。换了域名要重新发布 |
 | 文件清理停止 | 告警中写明“超过 200 个” | 见第 11 节 |
 
 就绪检查只能在服务器本机访问：
@@ -230,3 +294,69 @@ sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directo
 | 录入成功但页面没变 | Worker 没有运行，或刷新任务失败。看后台“任务”页，或 `journalctl -u liugong-worker` |
 | 图片打不开 | 公开桶的自定义域名、防盗链是否按第 10 节配置 |
 | 换了公开桶的域名 | 修改 `COS_PUBLIC_DOMAIN` 后要**重新发布**，图片地址在构建时写进了页面 |
+
+## 14. 监控与告警
+
+`liugong-monitor.timer` 每分钟检查一次，异常发到企业微信运维群。它不依赖网站和 Worker，两者都停了照样能告警。启用并发一条测试消息：
+
+```bash
+sudo systemctl enable --now liugong-monitor.timer
+```
+
+```bash
+sudo systemd-run --quiet --wait --pipe --collect --uid=liugong -p EnvironmentFile=/etc/liugong/app.env -p StateDirectory=liugong-monitor /srv/liugong/current/deploy/bin/monitor.sh --test
+```
+
+| 检查 | 什么时候告警 | 怎么处理 |
+|---|---|---|
+| 就绪检查、网站首页 | 连续 3 分钟不正常 | 第 7 节 |
+| Worker | 停止超过 5 分钟 | 第 7 节 |
+| 服务端错误 | 5 分钟内超过 10 次 | `journalctl -u liugong-web -u liugong-worker -p err --since -10min` |
+| 任务失败、通知结果不明 | 出现就告警，由 Worker 发出 | 后台“任务”页 |
+| 邮件 | 1 小时内有一次失败或切换到备用 | 第 7 节“客户收不到验证码” |
+| CPU、内存、磁盘 | 连续 10 分钟超过 85% | 见下 |
+| HTTPS 证书 | 剩 30 天提醒一次，剩 7 天起反复提醒 | 见下 |
+| 数据库备份 | 超过 26 小时没有新备份，或当次失败 | 第 5 节 |
+
+同一个问题持续存在时，每 6 小时再提醒一次；恢复后发一条“已恢复”。邮件的规则比 handoff 20.7 更严：首发时邮件量小，成功率没有参考意义，所以有一次失败就提醒。
+
+**占用过高**：先看是谁占的，`top` 看 CPU 和内存，`sudo du -xh --max-depth=2 /srv /var | sort -h | tail` 看磁盘。旧版本和旧备份会自动清理，磁盘仍然不够时扩容，不要手工删除 `/srv/liugong/releases` 里正在使用的版本。
+
+**证书**：在腾讯云申请新证书，覆盖 `/etc/nginx/certs` 里的两个文件，执行 `sudo nginx -t && sudo systemctl reload nginx`。两个存储桶的自定义域名和 CDN 各有自己的证书，监控查不到，要在腾讯云控制台开启自动续期或到期提醒。
+
+### 要在控制台配置的
+
+下面几项服务器自己查不到，上线前配置好，并各自触发一次：
+
+| 事项 | 在哪里配置 |
+|---|---|
+| 从外部每分钟访问 `https://域名/api/health/live`，连续 3 次失败就通知 | 腾讯云“云拨测”或同类服务。服务器整机宕机、断网、域名解析出错，只有它能发现 |
+| 域名到期、云服务器和数据库到期，提前 30 天和 7 天 | 腾讯云消息中心，接收人至少两位；同时开启自动续费 |
+| 费用告警：COS、CDN、邮件 | 腾讯云费用中心的预算告警；公开桶另设流量告警 |
+
+## 15. 上线检查（handoff 第 21 章）
+
+上线前由负责人和开发人员一起逐项执行，结果填进当轮的交接记录。
+
+| 检查项 | 怎么做 |
+|---|---|
+| 占位内容已清除 | 正式环境拒绝录入占位素材。再逐页看一遍，搜索“占位”“演示”“待补充” |
+| 作品合格 | 后台“内容”页逐套打开，核对评分、授权、类型；每套都有[终审签字表](works/README.md) |
+| 作品说明 | 后台“设置”填好定稿文本；客服给自己的邮箱发一次，确认收到 |
+| 电话、微信、地址 | 用手机点一次拨号，用微信扫一次二维码 |
+| 隐私政策、用户协议 | 填写生效日期后，页面不再显示“这是草稿” |
+| 备案号 | 页脚显示，点击能打开工信部网站 |
+| 没有默认账号和调试页 | “成员”页核对每个人；访问 `/design-system` 应为 404 |
+| 管理员已开启两步验证 | 没有开启时进不了后台，程序强制 |
+| 只开放 80 和 443 | 从另一台电脑执行 `nmap -Pn -p- 服务器IP` |
+| 安全响应头和 HTTPS 评级 | `curl -sI https://域名/`；再用 SSL Labs 评级，应为 A 以上 |
+| 仓库历史没有密钥 | CI 的 gitleaks 每次扫描全部历史 |
+| 依赖漏洞 | `npm audit --omit=dev`，结果登记在交接记录 |
+| 端到端走一遍 | 用测试邮箱走：看官网 → 提交需求并传附件 → 后台分派、请客户补充 → 客户登录补充 → 关闭。完成后标为“无效” |
+| 邮件和企业微信 | 按第 9 节逐个邮箱测试；把 `MAIL_PRIMARY_URL` 的密码故意改错，重启后确认备用邮件能收到，再改回 |
+| 大文件 | 用客户账号上传并下载一个 400 MB 以上的文件；点开一张图片和一份 PDF 能直接预览 |
+| 备份和恢复 | 第 5 节 |
+| 每项告警都触发过 | 停 Web、停 Worker、备份桶名故意写错、拨测填一个错误地址，各一次。其余由部署演练覆盖 |
+| 回滚 | 发布两次，再按第 4 节回滚 |
+| 费用告警 | 第 14 节 |
+| 性能 | Lighthouse 手机模式测首页 5 次取中位数，不超过 2.5 秒 |
