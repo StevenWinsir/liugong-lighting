@@ -9,7 +9,7 @@ export {
   type UploadedFiles,
 } from "./import-work";
 export { listFaqs, listServices, serviceExists, type Service } from "./services";
-export { getSiteSettings } from "./site-settings";
+export { getSiteSettings, getWorksStatement } from "./site-settings";
 export { publishProblems, workManifestSchema, type WorkManifest } from "./work-rules";
 export {
   getHomeWorks,

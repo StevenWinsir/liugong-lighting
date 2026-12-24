@@ -48,20 +48,32 @@ const fileName = z
 
 const sceneNames = Object.keys(uploadScenes) as [UploadScene, ...UploadScene[]];
 
+/** 描述一个待上传文件的字段。业务模块直接把文件传到业务对象名下时，用它组成自己的规则。 */
+export const uploadFileFields = {
+  name: fileName,
+  size: z.number().int().nonnegative(),
+  /** 文件修改时间，毫秒 */
+  modifiedAt: z.number().int().min(0).max(8.64e15),
+};
+export type UploadFileInput = { name: string; size: number; modifiedAt: number };
+
+const checkLimits = (scene: UploadScene, input: UploadFileInput, context: z.RefinementCtx) => {
+  const reason = rejectionOf(scene, input);
+  if (reason) context.addIssue({ code: "custom", path: ["name"], message: reason });
+};
+
+/** 给业务模块的上传规则加上该用途的格式和大小限制。 */
+export const withUploadLimits = <S extends z.ZodType<UploadFileInput>>(scene: UploadScene, schema: S) =>
+  schema.superRefine((input, context) => checkLimits(scene, input, context));
+
 export const createUploadSchema = z
   .object({
     scene: z.enum(sceneNames),
     /** 表单编号，由页面生成。同一张表单里的文件一起计数 */
     draftId: z.uuid(),
-    name: fileName,
-    size: z.number().int().nonnegative(),
-    /** 文件修改时间，毫秒 */
-    modifiedAt: z.number().int().min(0).max(8.64e15),
+    ...uploadFileFields,
   })
-  .superRefine((input, context) => {
-    const reason = rejectionOf(input.scene, input);
-    if (reason) context.addIssue({ code: "custom", path: ["name"], message: reason });
-  });
+  .superRefine((input, context) => checkLimits(input.scene, input, context));
 export type CreateUploadInput = z.output<typeof createUploadSchema>;
 
 export const fileIdSchema = z.uuid();

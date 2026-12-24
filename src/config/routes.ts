@@ -16,9 +16,15 @@ export const routes = {
   staffTwoFactor: "/staff/two-factor",
   staffPassword: "/staff/set-password",
   portal: "/portal",
+  portalInquiries: "/portal/inquiries",
   portalMessages: "/portal/messages",
   portalAccount: "/portal/account",
   admin: "/admin",
+  adminInquiries: "/admin/inquiries",
+  adminInquiryNew: "/admin/inquiries/new",
+  adminCustomers: "/admin/customers",
+  adminContent: "/admin/content",
+  adminSettings: "/admin/settings",
   adminMembers: "/admin/members",
   adminFiles: "/admin/files",
   adminJobs: "/admin/jobs",
@@ -60,3 +66,6 @@ export const serviceHref = (slug: string) => `${routes.services}/${slug}`;
 /** 从作品进入需求表单，带上建筑类型（handoff 9.8）。 */
 export const inquiryHref = (buildingType: string) =>
   `${routes.inquiry}?${new URLSearchParams({ building: buildingType })}`;
+export const adminInquiryHref = (id: string) => `${routes.adminInquiries}/${id}`;
+export const portalInquiryHref = (id: string) => `${routes.portalInquiries}/${id}`;
+export const adminCustomerHref = (id: string) => `${routes.adminCustomers}/${id}`;

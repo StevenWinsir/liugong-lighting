@@ -25,7 +25,7 @@ export const legalNavigation: readonly NavItem[] = [
 /** 客户门户导航，见 handoff 8.1。 */
 export const portalNavigation: readonly NavItem[] = [
   { label: "概览", href: routes.portal, exact: true },
-  { label: "我的需求", href: `${routes.portal}/inquiries` },
+  { label: "我的需求", href: routes.portalInquiries },
   { label: "报价", href: `${routes.portal}/quotes` },
   { label: "项目", href: `${routes.portal}/projects` },
   { label: "消息", href: routes.portalMessages },
@@ -54,15 +54,15 @@ export type AdminNavItem = NavItem & {
 /** 工作室后台导航，见 handoff 8.1。图标用于侧栏折叠后辨认。 */
 export const adminNavigation: readonly AdminNavItem[] = [
   { label: "工作台", href: routes.admin, exact: true, icon: "dashboard" },
-  { label: "询单", href: `${routes.admin}/inquiries`, icon: "inquiries", ability: "inquiry.view" },
-  { label: "客户", href: `${routes.admin}/customers`, icon: "customers", ability: "profile.manage" },
+  { label: "询单", href: routes.adminInquiries, icon: "inquiries", ability: "inquiry.view" },
+  { label: "客户", href: routes.adminCustomers, icon: "customers", ability: "profile.manage" },
   { label: "报价", href: `${routes.admin}/quotes`, icon: "quotes", ability: "quote.draft" },
   { label: "项目", href: `${routes.admin}/projects`, icon: "projects", ability: "project.view" },
-  { label: "内容", href: `${routes.admin}/content`, icon: "content", ability: "content.manage" },
+  { label: "内容", href: routes.adminContent, icon: "content", ability: "content.manage" },
   { label: "文件", href: routes.adminFiles, icon: "files", ability: "content.manage" },
   { label: "收款", href: `${routes.admin}/payments`, icon: "payments", ability: "finance.manage" },
   { label: "成员", href: routes.adminMembers, icon: "members", ability: "member.manage" },
-  { label: "设置", href: `${routes.admin}/settings`, icon: "settings", ability: "content.manage" },
+  { label: "设置", href: routes.adminSettings, icon: "settings", ability: "content.manage" },
   { label: "任务", href: routes.adminJobs, icon: "jobs", ability: "content.manage" },
   { label: "审计", href: `${routes.admin}/audit`, icon: "audit", ability: "audit.view" },
 ];

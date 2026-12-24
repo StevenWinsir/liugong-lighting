@@ -39,5 +39,19 @@ export const uploadLimits = {
   filesPerUserPerHour: 300,
 } as const;
 
+/** 提交需求的防刷与防重（handoff 16.1、R6-04）。handoff 没有给出次数，为默认值。 */
+export const inquiryLimits = {
+  perEmailPerDay: 5,
+  perIpPerHour: 10,
+  /** 打开表单到提交的最短时间，更快的按程序提交处理 */
+  minFillSeconds: 3,
+  /** 同一邮箱、内容完全相同的提交，多久内视为重复 */
+  duplicateWindowMinutes: 30,
+  /** 未登录时的附件上传许可有效期 */
+  uploadPermitHours: 24,
+  /** 待补充资料超过这么多天，提醒负责人（10.2） */
+  awaitingInfoReminderDays: 7,
+} as const;
+
 /** 列表一律服务端分页（handoff 4.4）。 */
 export const listLimits = { pageSize: 20 } as const;

@@ -9,7 +9,7 @@ import { recordAudit } from "@/modules/audit";
 import { authorize, type Actor } from "@/modules/identity";
 import { getDb, type Transaction } from "@/server/db";
 import { AppError } from "@/server/errors";
-import { isThumbnail, visibleTo } from "./access";
+import { isThumbnail, uploadedByMe, visibleTo, type Uploader } from "./access";
 import { isReferenced } from "./cleanup";
 import { isPreviewable } from "./signature";
 import { DRAFT_OWNER } from "./upload";
@@ -31,7 +31,7 @@ export type FileState = {
 };
 
 /** 上传人查询自己几个文件的校验结果。 */
-export async function getFileStates(actor: Actor, ids: string[]): Promise<FileState[]> {
+export async function getFileStates(uploader: Uploader, ids: string[]): Promise<FileState[]> {
   return getDb()
     .select({
       id: files.id,
@@ -40,7 +40,7 @@ export async function getFileStates(actor: Actor, ids: string[]): Promise<FileSt
       hasThumbnail: sql<boolean>`${hasThumbnail()}`,
     })
     .from(files)
-    .where(and(inArray(files.id, ids), eq(files.uploadedBy, actor.userId), isNull(files.deletedAt)));
+    .where(and(inArray(files.id, ids), uploadedByMe(uploader), isNull(files.deletedAt)));
 }
 
 export type FileListItem = {
@@ -130,6 +130,14 @@ export async function deleteFile(actor: Actor, fileId: string, ip: string): Prom
       ip,
     });
   });
+}
+
+/** 业务模块移除自己引用的文件：标记删除，保留期过后由清理任务彻底删除。权限由调用方检查。 */
+export async function discardFile(tx: Transaction, fileId: string): Promise<void> {
+  await tx
+    .update(files)
+    .set({ deletedAt: sql`now()` })
+    .where(and(eq(files.id, fileId), isNull(files.deletedAt)));
 }
 
 /**

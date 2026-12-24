@@ -1,6 +1,7 @@
 import { refreshAuthorizedWorks } from "@/modules/content";
 import { processFile, runScheduledCleanup } from "@/modules/file";
 import { purgeExpiredCredentials } from "@/modules/identity";
+import { remindInquiries } from "@/modules/inquiry";
 import { deliverNotification } from "@/modules/notification";
 import { reportJobFailure } from "@/modules/operation";
 import { refreshWebCache } from "@/server/internal-api";
@@ -19,5 +20,6 @@ export const handlers: JobHandlers = {
     getLogger().info(removed, "过期数据清理完成");
   },
   worksRefresh: refreshAuthorizedWorks,
+  dueReminder: remindInquiries,
   jobFailure: reportJobFailure,
 };

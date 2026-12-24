@@ -30,6 +30,15 @@ const optionalText = (max: number, label: string) =>
     .max(max, `${label}最多 ${max} 个字`)
     .transform((value) => value || null);
 
+const PHONE = /^\+?[\d ()-]{7,30}$/;
+const PHONE_HINT = "请输入正确的电话，例如 13800138000 或 010-88886666";
+/** 必填的联系电话，供需求表单使用。只供回访，与登录手机号无关（handoff 13.5） */
+export const contactPhoneSchema = z
+  .string({ error: "请填写手机号" })
+  .trim()
+  .min(1, "请填写手机号")
+  .regex(PHONE, PHONE_HINT);
+
 const newPassword = z
   .string({ error: "请填写密码" })
   .min(loginLimits.staffPasswordMinLength, `密码至少 ${loginLimits.staffPasswordMinLength} 位`)
@@ -68,8 +77,8 @@ export const profileSchema = z.object({
   contactName: optionalText(50, "联系人"),
   company: optionalText(100, "单位名称"),
   contactPhone: optionalText(30, "联系电话").refine(
-    (value) => value === null || /^\+?[\d ()-]{7,30}$/.test(value),
-    "请输入正确的电话，例如 13800138000 或 010-88886666",
+    (value) => value === null || PHONE.test(value),
+    PHONE_HINT,
   ),
   customerType: z
     .union([z.literal(""), z.enum(Object.keys(customerTypes) as [keyof typeof customerTypes])], {

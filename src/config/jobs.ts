@@ -76,6 +76,14 @@ export const jobs = {
     /** 授权以日期为准，过了零点就要生效（handoff R5-T4） */
     schedules: { daily: "1 0 * * *" },
   },
+  dueReminder: {
+    label: "到期与逾期提醒",
+    retries: 1,
+    retryDelaySeconds: 5 * MINUTE,
+    timeoutSeconds: 5 * MINUTE,
+    /** 早上九点提醒当天要跟进的询单。R7、R8 的报价、收款提醒加在这里 */
+    schedules: { inquiries: "0 9 * * *" },
+  },
   /** 其他任务用完重试次数后进入这里，只负责告警 */
   jobFailure: {
     label: "任务失败告警",
@@ -92,7 +100,6 @@ export const plannedJobs = {
   reviewWatermark: { label: "审核稿水印", retries: 3 },
   quotePdf: { label: "报价单 PDF", retries: 3 },
   quoteExpire: { label: "报价过期", retries: 1, cron: "0 * * * *" },
-  dueReminder: { label: "到期与逾期提醒", retries: 1, cron: "0 9 * * *" },
 } as const;
 
 export const jobPolicy = {

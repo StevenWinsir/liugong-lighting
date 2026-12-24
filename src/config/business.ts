@@ -96,16 +96,63 @@ export const inquiryAttachmentTypes = {
   other: "其他",
 } as const;
 
-/**
- * 预算区间。handoff 没有给出分档，下面是待业主确认的默认值，
- * 询单功能在 R6 才使用，届时以业主确认的为准。
- */
+/** 预算、高度、面积的分档。handoff 没有给出，为待业主确认的默认值。都提供“不确定”，客户不清楚时不必乱填。 */
 export const budgetRanges = {
   under_10k: "1 万元以下",
   from_10k_to_50k: "1 万至 5 万元",
   from_50k_to_200k: "5 万至 20 万元",
   over_200k: "20 万元以上",
   undecided: "暂不确定",
+} as const;
+export const buildingHeights = {
+  under_24m: "24 米以下",
+  from_24m_to_50m: "24 至 50 米",
+  from_50m_to_100m: "50 至 100 米",
+  over_100m: "100 米以上",
+  unknown: "不确定",
+} as const;
+export const projectAreas = {
+  under_5k: "5 千平方米以下",
+  from_5k_to_20k: "5 千至 2 万平方米",
+  from_20k_to_50k: "2 万至 5 万平方米",
+  over_50k: "5 万平方米以上",
+  unknown: "不确定",
+} as const;
+
+/** 跟进方式。statement 只由系统在发送作品说明时写入，不能手选。 */
+export const followUpMethods = {
+  phone: "电话",
+  wechat: "微信",
+  email: "邮件",
+  meeting: "见面或现场",
+  other: "其他",
+  statement: "发送作品说明",
+} as const;
+
+/**
+ * 关闭、判为无效、重新打开询单时选择的原因，用于统计流失（handoff 10.2）。
+ * 选项没有给出，为待业主确认的默认值。
+ */
+export const inquiryCloseReasons = {
+  price: "价格没谈拢",
+  schedule: "时间不合适",
+  competitor: "客户选了别家",
+  cancelled: "项目取消或搁置",
+  out_of_scope: "不在承办范围",
+  unreachable: "联系不上客户",
+  other: "其他",
+} as const;
+export const inquiryInvalidReasons = {
+  spam: "垃圾信息",
+  duplicate: "重复提交",
+  wrong_contact: "联系方式无效",
+  not_a_request: "不是设计需求",
+  other: "其他",
+} as const;
+export const inquiryReopenReasons = {
+  customer_returned: "客户重新联系",
+  closed_by_mistake: "之前关错了",
+  other: "其他",
 } as const;
 
 /** 业务编号前缀，见 handoff 4.7。 */

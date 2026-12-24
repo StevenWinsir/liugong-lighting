@@ -32,6 +32,12 @@ type EventRule = {
 export const notificationEvents = {
   inquirySubmitted: { inApp: ["staff"], external: ["email", "wecom"] },
   inquiryNeedsInfo: { inApp: ["customer"], external: ["email"] },
+  /** 以下三项只在站内提醒负责人；没有负责人时提醒全部管理员 */
+  inquiryAssigned: { inApp: ["staff"], external: [] },
+  inquirySupplemented: { inApp: ["staff"], external: [] },
+  inquiryReminder: { inApp: ["staff"], external: [] },
+  /** 客服在询单页发送的作品说明标准文本（R6-13） */
+  worksStatement: { inApp: [], external: ["email"] },
   quoteReceived: { inApp: ["customer"], external: ["email"] },
   quoteAnswered: { inApp: ["staff"], external: ["wecom"] },
   deliverableReview: { inApp: ["customer"], external: ["email"] },
@@ -48,6 +54,8 @@ export type NotificationParams = {
   /** 业务编号，例如 XD20260101-001 */
   number: string;
   summary: string;
+  /** 只用于作品说明：发送时的标准文本全文 */
+  text?: string;
   /** 合并发送时累计的条数 */
   count?: number;
 };

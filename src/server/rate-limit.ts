@@ -51,11 +51,14 @@ function assertWithin(rule: RateLimitRule, hit: { count: number; retryAfterSecon
 /**
  * 同时检查多条限制，全部通过才计数。任何一条超限时整体回滚，被拒绝的请求不占用其他限额。
  * rules 的顺序要固定，先写范围小的（邮箱），再写范围大的（IP），避免互相等待。
+ * 传入事务时与业务数据一起提交：业务没有保存成功就不计数。
  */
-export async function enforceRateLimits(rules: readonly RateLimitRule[]): Promise<void> {
-  await getDb().transaction(async (tx) => {
-    for (const rule of rules) assertWithin(rule, await hit(tx, rule));
-  });
+export async function enforceRateLimits(
+  rules: readonly RateLimitRule[],
+  tx?: Transaction,
+): Promise<void> {
+  if (!tx) return getDb().transaction((own) => enforceRateLimits(rules, own));
+  for (const rule of rules) assertWithin(rule, await hit(tx, rule));
 }
 
 /**
