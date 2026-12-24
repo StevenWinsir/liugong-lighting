@@ -35,7 +35,7 @@ export async function prepareProject(body: unknown) {
   const quoteId = await draftQuote(studio, inquiry.id, { title: `项目${id}`, ...quote });
   await send(studio, quoteId);
   const { number } = await quoteRow(quoteId);
-  const base = { quoteId, quoteNumber: number, title: `项目${id}`, designer: `designer-${id}@example.com` };
+  const base = { inquiryId: inquiry.id, quoteId, quoteNumber: number, title: `项目${id}`, designer: `designer-${id}@example.com` };
   if (stage === "quoted") return base;
   const { version } = await quoteRow(quoteId);
   const { projectId } = await acceptQuote(studio.customerA.actor, { quoteId, version }, ip);
