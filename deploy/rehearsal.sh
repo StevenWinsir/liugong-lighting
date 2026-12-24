@@ -27,6 +27,7 @@ cp -r "$node_dir" /opt/node && chmod -R a+rX /opt/node
 for bin in node npm npx; do ln -sf "/opt/node/bin/$bin" "/usr/local/bin/$bin"; done
 useradd --system --home-dir /srv/liugong --create-home --shell /usr/sbin/nologin liugong
 password=$(openssl rand -hex 16)
+internal_token=$(openssl rand -hex 24)
 sudo -u postgres psql -qc "create role liugong login password '$password'" -c "create database liugong owner liugong"
 
 check "数据库主版本为 18" bash -c "sudo -u postgres psql -Atc 'show server_version' | grep -q '^18\.'"
@@ -57,6 +58,16 @@ NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$(openssl rand -base64 32)
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 MAIL_PRIMARY_URL=log://
 MAIL_FROM=no-reply@mail.example.com
+INTERNAL_API_TOKEN=$internal_token
+INTERNAL_API_URL=http://127.0.0.1:52888
+COS_SECRET_ID=rehearsal-only
+COS_SECRET_KEY=rehearsal-only
+COS_REGION=ap-guangzhou
+COS_PUBLIC_BUCKET=liugong-public-1250000000
+COS_PRIVATE_BUCKET=liugong-private-1250000000
+COS_PUBLIC_DOMAIN=https://static.example.com
+COS_PRIVATE_DOMAIN=https://files.example.com
+WECOM_WEBHOOK_URL=log://
 ENV
 )
 chown liugong /etc/liugong/app.env && chmod 400 /etc/liugong/app.env
@@ -103,12 +114,32 @@ flood() { for _ in $(seq 40); do curl -sk -o /dev/null -m 5 -w '%{http_code}\n' 
 check "短时间大量提交时 Nginx 返回 429" bash -c "grep -q 429 <<<'$(flood)'"
 check "未登录访问后台时跳到登录页，地址为正式域名" bash -c "curl -skI --resolve example.com:443:127.0.0.1 https://example.com/admin | tr -d '\r' | grep -iqE '^location: (https://example.com)?/staff/login\?next=%2Fadmin$'"
 check "登录页响应不允许共享缓存" bash -c "! curl -skI --resolve example.com:443:127.0.0.1 https://example.com/login | grep -i '^cache-control' | grep -q 'public'"
-admin_create() {
+as_app() { # 用运行账号和正式环境变量执行一条命令
   systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current \
-    -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong \
-    npm run admin:create -- --email admin@example.com --name 负责人
+    -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong "$@"
 }
+admin_create() { as_app npm run admin:create -- --email admin@example.com --name 负责人; }
 check "在服务器上创建首个管理员" bash -c "grep -q 'https://example.com/staff/set-password#token=' <<<'$(admin_create)'"
+
+section "内部刷新接口：外网不可达，Worker 可以调用"
+refresh=(-X POST -H "Authorization: Bearer $internal_token" -H "Content-Type: application/json" --data '{"tags":["site-settings"]}')
+internal=/api/internal/revalidate
+check "从外网访问被 Nginx 拒绝，带正确的令牌也一样" status_is 404 "${refresh[@]}" "${site[@]}$internal"
+for path in //api/internal/revalidate /api//internal/revalidate /api/./internal/revalidate /api/x/../internal/revalidate /%61pi/internal/revalidate; do
+  check "换一种写法 $path 同样被拒绝" status_is 404 --path-as-is "${refresh[@]}" "${site[@]}$path"
+done
+check "请求没有到达网站：日志中没有刷新记录" bash -c "! journalctl -u liugong-web --no-pager | grep -q 已按标签刷新缓存"
+check "本机直接访问、没有令牌时拒绝" status_is 404 -X POST http://127.0.0.1:52888$internal
+as_app npx tsx -e '
+  import { closeDb, getDb } from "./src/server/db";
+  import { closeBoss, enqueue } from "./src/server/jobs";
+  void (async () => {
+    await getDb().transaction((tx) => enqueue(tx, "cacheRefresh", { tags: ["site-settings"] }));
+    await closeBoss();
+    await closeDb();
+  })();'
+refreshed() { for _ in $(seq 20); do journalctl -u liugong-web --no-pager | grep -q 已按标签刷新缓存 && return 0; sleep 1; done; return 1; }
+check "Worker 执行任务，经本机端口刷新成功" refreshed
 
 # 每 0.1 秒访问一次首页，计算最长连续失败时间
 probe() {
