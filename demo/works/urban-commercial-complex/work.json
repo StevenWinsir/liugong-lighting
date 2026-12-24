@@ -1,0 +1,140 @@
+{
+  "slug": "urban-commercial-complex",
+  "title": "城市商业综合体",
+  "type": "design_work",
+  "buildingType": "commercial",
+  "summary": "塔楼克制，裙房活跃，入口重点照明。",
+  "body": "业主希望吸引人流，节日和促销时能换画面，又不与店招冲突。\n\n塔楼只做安静的轮廓光，把视线留给裙房。沿街主立面用点光源组成低像素画面，点距按马路对面的观看距离确定。入口单独加亮，方便辨认。\n\n每家店招的位置预留了统一的照明界面和用电容量，管线走在幕墙龙骨内，白天看不到。",
+  "designPoints": [
+    "点光源间距按观看距离确定",
+    "预留店招照明界面",
+    "管线走在幕墙龙骨内"
+  ],
+  "scale": "裙房 5 层加塔楼，沿街主立面长约 120 米",
+  "facadeMaterials": "铝板、玻璃幕墙",
+  "designScope": "塔楼与裙房外立面、主要入口",
+  "colorTemperature": "3000K 至 5000K，节日场景可变色",
+  "scenes": [
+    "平日",
+    "周末",
+    "重大节日",
+    "活动演绎"
+  ],
+  "featured": true,
+  "sortOrder": 50,
+  "publish": true,
+  "deliverables": [
+    {
+      "name": "夜景效果图",
+      "count": 7
+    },
+    {
+      "name": "建筑模型",
+      "count": 1,
+      "unit": "套"
+    },
+    {
+      "name": "平面灯位图",
+      "count": 5
+    },
+    {
+      "name": "立面灯位图",
+      "count": 4
+    },
+    {
+      "name": "安装节点大样",
+      "count": 6
+    },
+    {
+      "name": "配电系统图与管线平面图",
+      "count": 9
+    },
+    {
+      "name": "控制系统图",
+      "count": 4
+    },
+    {
+      "name": "照度计算书",
+      "count": 1,
+      "unit": "份"
+    }
+  ],
+  "assets": [
+    {
+      "file": "../_files/commercial-night.jpg",
+      "type": "rendering",
+      "placement": "cover",
+      "title": "沿街视角夜景",
+      "alt": "城市商业综合体夜景，裙房明亮，塔楼只有轮廓光",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-model.jpg",
+      "type": "model",
+      "title": "建筑白模",
+      "caption": "没有材质的白模，用来核对体块、灯位和投光角度。",
+      "alt": "城市商业综合体的建筑白模",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-fixture-layout.png",
+      "type": "fixture_layout",
+      "drawingNumber": "ZM-201",
+      "title": "正立面灯具布置图",
+      "alt": "城市商业综合体的正立面灯具布置图，标有灯具编号、标高和间距",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-detail.png",
+      "type": "detail",
+      "drawingNumber": "ZM-401",
+      "title": "投光灯安装节点大样",
+      "alt": "城市商业综合体的投光灯安装节点大样图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-power-control.png",
+      "type": "power_control",
+      "drawingNumber": "ZM-501",
+      "title": "配电与控制系统图",
+      "alt": "城市商业综合体的配电与控制系统图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-calculation.jpg",
+      "type": "calculation",
+      "title": "墙面照度分布图",
+      "caption": "颜色越暖表示照度越高。",
+      "alt": "城市商业综合体的墙面照度分布图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    }
+  ],
+  "score": {
+    "rendering": 4,
+    "logic": 4,
+    "drawings": 4,
+    "consistency": 4,
+    "standards": 4,
+    "layout": 4,
+    "legal": 4,
+    "comment": "演示数据，不是真实评分"
+  }
+}

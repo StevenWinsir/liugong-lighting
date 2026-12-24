@@ -1,0 +1,162 @@
+{
+  "slug": "waterfront-resort-hotel",
+  "title": "滨水度假酒店",
+  "type": "design_work",
+  "buildingType": "hotel",
+  "summary": "低色温为主，竖向石材洗墙，檐口线性勾勒，水面倒影作为第二立面。",
+  "body": "业主关心三件事：夜间要有高级感，灯光不能照进客房，水边的设备要耐用。\n\n立面以低色温为主，用投光灯自下而上洗亮竖向石材，檐口以线条灯勾勒，大堂和雨棚适当加亮，平静的水面自然形成第二个立面。\n\n客房一侧的灯具加遮光件并控制投射角度，阳台附近的灯具可以从室内检修，临水灯具按更高的防护等级选用。",
+  "designPoints": [
+    "客房侧灯具加装遮光件，光线不进窗",
+    "临水灯具防护等级不低于 IP67",
+    "阳台灯具可从室内检修"
+  ],
+  "scale": "地上 12 层，高约 50 米",
+  "facadeMaterials": "石材、玻璃幕墙",
+  "designScope": "建筑外立面、大堂入口与雨棚",
+  "colorTemperature": "2700K 至 3000K",
+  "scenes": [
+    "平日",
+    "周末及节假日",
+    "深夜节能"
+  ],
+  "featured": true,
+  "sortOrder": 10,
+  "publish": true,
+  "deliverables": [
+    {
+      "name": "夜景效果图",
+      "count": 6
+    },
+    {
+      "name": "建筑模型",
+      "count": 1,
+      "unit": "套"
+    },
+    {
+      "name": "平面灯位图",
+      "count": 4
+    },
+    {
+      "name": "立面灯位图",
+      "count": 4
+    },
+    {
+      "name": "安装节点大样",
+      "count": 5
+    },
+    {
+      "name": "配电系统图与管线平面图",
+      "count": 6
+    },
+    {
+      "name": "控制系统图",
+      "count": 2
+    },
+    {
+      "name": "照度计算书",
+      "count": 1,
+      "unit": "份"
+    }
+  ],
+  "brochure": "../_files/brochure.pdf",
+  "assets": [
+    {
+      "file": "../_files/hotel-night.jpg",
+      "type": "rendering",
+      "placement": "cover",
+      "title": "临水主立面夜景",
+      "alt": "滨水度假酒店夜景，石材立面被暖光洗亮，倒映在水面上",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/hotel-day.jpg",
+      "type": "rendering",
+      "placement": "cover_day",
+      "title": "临水主立面白天",
+      "alt": "滨水度假酒店白天的外观，与夜景同一机位",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/hero.jpg",
+      "type": "rendering",
+      "placement": "home_hero",
+      "title": "首屏夜景",
+      "alt": "临水建筑群夜景",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-model.jpg",
+      "type": "model",
+      "title": "建筑白模",
+      "caption": "没有材质的白模，用来核对体块、灯位和投光角度。",
+      "alt": "滨水度假酒店的建筑白模",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-fixture-layout.png",
+      "type": "fixture_layout",
+      "drawingNumber": "ZM-201",
+      "title": "正立面灯具布置图",
+      "alt": "滨水度假酒店的正立面灯具布置图，标有灯具编号、标高和间距",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-detail.png",
+      "type": "detail",
+      "drawingNumber": "ZM-401",
+      "title": "投光灯安装节点大样",
+      "alt": "滨水度假酒店的投光灯安装节点大样图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-power-control.png",
+      "type": "power_control",
+      "drawingNumber": "ZM-501",
+      "title": "配电与控制系统图",
+      "alt": "滨水度假酒店的配电与控制系统图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-calculation.jpg",
+      "type": "calculation",
+      "title": "墙面照度分布图",
+      "caption": "颜色越暖表示照度越高。",
+      "alt": "滨水度假酒店的墙面照度分布图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    }
+  ],
+  "score": {
+    "rendering": 4,
+    "logic": 4,
+    "drawings": 4,
+    "consistency": 4,
+    "standards": 4,
+    "layout": 4,
+    "legal": 4,
+    "comment": "演示数据，不是真实评分"
+  }
+}
