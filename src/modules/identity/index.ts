@@ -1,4 +1,6 @@
 export { getActor, signOut } from "./actor";
+export { purgeExpiredCredentials } from "./purge";
+export { listAdminIds, notificationEmailOf } from "./recipients";
 export { requestLoginCode, signInWithCode } from "./customer-login";
 export {
   createMember,
@@ -10,7 +12,7 @@ export {
   restoreMember,
   type Member,
 } from "./members";
-export { authorize, can, needsTwoFactorSetup, scopeOf, type Actor } from "./permissions";
+export { authorize, can, deny, needsTwoFactorSetup, scopeOf, type Actor } from "./permissions";
 export {
   confirmEmailChange,
   getCustomerProfile,

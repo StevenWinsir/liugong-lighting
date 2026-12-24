@@ -2,7 +2,7 @@ import { loginLimits } from "@/config/limits";
 import { mails } from "@/config/mail";
 import { site } from "@/config/site";
 
-/** 登录相关邮件：只有纯文字和最简单的版式，不放营销内容（handoff 13.4）。 */
+/** 只有纯文字和最简单的版式，不放营销内容（handoff 13.4）。这里是登录相关的邮件，业务通知的在 notification 模块。 */
 export type MailContent = {
   subject: string;
   paragraphs: readonly string[];
