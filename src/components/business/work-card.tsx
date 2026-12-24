@@ -1,42 +1,48 @@
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "../cn";
+import { Picture, type ResponsiveImage } from "../picture";
+import { Badge } from "../ui/badge";
 
-/** 作品卡片。首页和列表共用，不显示作品类型（handoff 9.1、R5-05）。 */
-export function WorkCard({
-  href,
-  name,
-  category,
-  summary,
-  image,
-  sizes,
-  className,
-}: {
+type CaptionProps = {
   href: string;
   name: string;
   category: string;
   summary: string;
-  image: string;
+  /** 真实项目标“已交付”。设计作品不标注任何类型（handoff 9.1、9.3、R5-05） */
+  delivered?: boolean;
+  headingLevel?: "h2" | "h3";
+};
+
+export const workCardStyles =
+  "group relative flex flex-col overflow-hidden rounded-card border border-border bg-background transition-colors hover:border-control";
+
+/** 作品卡片。首页和列表共用。 */
+export function WorkCard({
+  image,
+  sizes,
+  priority,
+  className,
+  imageClassName,
+  ...caption
+}: CaptionProps & {
+  image: ResponsiveImage;
   sizes: string;
+  priority?: boolean;
   className?: string;
+  imageClassName?: string;
 }) {
   return (
-    <article
-      className={cn(
-        "group relative flex flex-col overflow-hidden rounded-card border border-border bg-background transition-colors hover:border-control",
-        className,
-      )}
-    >
-      <div className="relative aspect-3/2 overflow-hidden bg-inverse">
-        <Image
-          src={image}
-          alt={`${name}夜景效果图`}
-          fill
+    <article className={cn(workCardStyles, className)}>
+      <div className={cn("relative aspect-3/2 overflow-hidden bg-inverse", imageClassName)}>
+        <Picture
+          image={image}
+          alt={`${caption.name}夜景效果图`}
           sizes={sizes}
-          className="object-cover transition-transform group-hover:scale-102"
+          priority={priority}
+          className="absolute inset-0 size-full object-cover transition-transform group-hover:scale-102"
         />
       </div>
-      <WorkCaption href={href} name={name} category={category} summary={summary} />
+      <WorkCaption {...caption} />
     </article>
   );
 }
@@ -47,23 +53,23 @@ export function WorkCaption({
   name,
   category,
   summary,
-}: {
-  href: string;
-  name: string;
-  category: string;
-  summary: string;
-}) {
+  delivered = false,
+  headingLevel: Heading = "h3",
+}: CaptionProps) {
   return (
     <div className="p-5">
-      <p className="text-sm text-muted">{category}</p>
-      <h3 className="mt-1 text-h3">
+      <p className="flex min-h-6 items-center gap-2 text-sm text-muted">
+        {category}
+        {delivered ? <Badge tone="success">已交付</Badge> : null}
+      </p>
+      <Heading className="mt-1 text-h3">
         <Link
           href={href}
           className="underline-offset-4 after:absolute after:inset-0 after:rounded-card hover:underline"
         >
           {name}
         </Link>
-      </h3>
+      </Heading>
       <p className="mt-2 text-sm">{summary}</p>
     </div>
   );

@@ -1,9 +1,9 @@
 "use client";
 
 import { MoveHorizontal } from "lucide-react";
-import Image from "next/image";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { cn } from "../cn";
+import { Picture, type ResponsiveImage } from "../picture";
 import { positionFromKey, positionFromPointer } from "./compare-position";
 
 /**
@@ -19,8 +19,8 @@ export function DayNightCompare({
   sizes,
   className,
 }: {
-  day: string;
-  night: string;
+  day: ResponsiveImage;
+  night: ResponsiveImage;
   /** 描述画面内容，例如“滨水度假酒店” */
   alt: string;
   sizes: string;
@@ -54,21 +54,19 @@ export function DayNightCompare({
       }}
       onClick={moveTo}
     >
-      <Image
-        src={night}
+      <Picture
+        image={night}
         alt={`${alt}，夜景`}
-        fill
         sizes={sizes}
         draggable={false}
-        className="object-cover"
+        className="absolute inset-0 size-full object-cover"
       />
-      <Image
-        src={day}
+      <Picture
+        image={day}
         alt={`${alt}，白天`}
-        fill
         sizes={sizes}
         draggable={false}
-        className="object-cover [clip-path:inset(0_calc(100%-var(--position))_0_0)]"
+        className="absolute inset-0 size-full object-cover [clip-path:inset(0_calc(100%-var(--position))_0_0)]"
       />
       <span aria-hidden className={cn(captionStyles, "left-3", position < 15 && "opacity-0")}>
         白天
