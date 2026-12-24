@@ -17,7 +17,9 @@ type Sent = { email: string; sender: string };
 
 export function CustomerLoginForm({ next }: { next: string }) {
   const [sent, setSent] = useState<Sent>();
-  if (!sent) return <EmailStep onSent={setSent} />;
+  /** 主动勾选过一次后，换邮箱重填时保留 */
+  const [agreed, setAgreed] = useState(false);
+  if (!sent) return <EmailStep agreed={agreed} onAgreedChange={setAgreed} onSent={setSent} />;
   return (
     <CodeStep
       {...sent}
@@ -31,7 +33,15 @@ export function CustomerLoginForm({ next }: { next: string }) {
   );
 }
 
-function EmailStep({ onSent }: { onSent: (sent: Sent) => void }) {
+function EmailStep({
+  agreed,
+  onAgreedChange,
+  onSent,
+}: {
+  agreed: boolean;
+  onAgreedChange: (agreed: boolean) => void;
+  onSent: (sent: Sent) => void;
+}) {
   const { failure, errors, formProps, submitProps } = useActionForm({
     schema: loginRequestSchema,
     action: requestCodeAction,
@@ -53,6 +63,8 @@ function EmailStep({ onSent }: { onSent: (sent: Sent) => void }) {
       <div>
         <Checkbox
           name="consent"
+          checked={agreed}
+          onCheckedChange={(checked) => onAgreedChange(checked === true)}
           label={
             <>
               我已阅读并同意

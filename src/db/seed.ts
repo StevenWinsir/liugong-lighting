@@ -73,7 +73,7 @@ async function fillServiceDetails(db: SeedDatabase): Promise<number> {
 /** 演示用的站点设置。号码与地址均为虚构。 */
 const demoSettings = [
   { group: "contact", key: "phone", value: "400-000-0000" },
-  { group: "contact", key: "address", value: "演示地址：示例市示例路 1 号" },
+  { group: "contact", key: "address", value: "演示地址：某市某区某路 1 号" },
 ];
 
 /** 演示数据：只用于本机和测试环境，会覆盖同名设置。演示作品在 demo/works，由 db:seed:demo 录入。 */

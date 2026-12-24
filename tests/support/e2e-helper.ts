@@ -2,8 +2,10 @@ import { createServer } from "node:http";
 import { z } from "zod";
 import { getDatabaseUrl } from "@/config/env";
 import { closeDb } from "@/server/db";
+import { closeBoss } from "@/server/jobs";
 import { createCosServer } from "./cos";
 import { testHelperPort, testMailPort, testWebhookPort } from "./env";
+import { contentActions, prepareSite } from "./e2e-content";
 import { createFailedDelivery, createUser, resetDatabase } from "./factory";
 import { TestMailServer } from "./mail-server";
 import { TestWebhook } from "./webhook";
@@ -30,9 +32,10 @@ const mail = new TestMailServer();
 const cos = createCosServer("e2e");
 const webhook = new TestWebhook();
 await Promise.all([resetDatabase(), cos.reset()]);
+await Promise.all([mail.start(testMailPort), cos.start(), webhook.start(testWebhookPort)]);
+await prepareSite();
 // 本机传输太快，来不及测暂停和断网，每个上传请求固定慢一点
 cos.delayMs = 400;
-await Promise.all([mail.start(testMailPort), cos.start(), webhook.start(testWebhookPort)]);
 
 const server = createServer((request, response) => {
   const reply = (body: unknown) => {
@@ -49,10 +52,17 @@ const server = createServer((request, response) => {
   if (pathname === "/failed-delivery") {
     return void createFailedDelivery(searchParams.get("to") ?? "").then(() => reply("ok"));
   }
-  if (pathname !== "/users") return reply("ok");
+  const contentAction = contentActions[pathname.replace("/content/", "")];
+  if (pathname !== "/users" && !contentAction) return reply("ok");
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
+    if (contentAction) {
+      return void contentAction(JSON.parse(body)).then(reply, (error: unknown) => {
+        response.statusCode = 500;
+        reply({ error: String(error) });
+      });
+    }
     createUser(newUser.parse(JSON.parse(body))).then(
       ({ id }) => reply({ id }),
       () => {
@@ -66,6 +76,8 @@ const server = createServer((request, response) => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     server.close();
-    void Promise.all([mail.stop(), cos.stop(), webhook.stop()]).then(closeDb);
+    void Promise.all([mail.stop(), cos.stop(), webhook.stop()])
+      .then(closeBoss)
+      .then(closeDb);
   });
 }

@@ -2,10 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { createOTP } from "@better-auth/utils/otp";
 import { base32 } from "@better-auth/utils/base32";
 import { expect, test as base, type Page } from "@playwright/test";
-import { testHelperPort } from "./env";
+import { testEnv, testHelperPort } from "./env";
 import { TEST_PASSWORD } from "./credentials";
 
 export const helper = `http://127.0.0.1:${testHelperPort}`;
+export { expect };
 export const unique = () => Math.random().toString(36).slice(2, 10);
 export const newEmail = (name: string) => `${name}-${unique()}@example.com`;
 export const randomIp = () =>
@@ -41,6 +42,8 @@ export const codeFor = async (email: string) => (await mailFor(email)).text.matc
 
 export async function requestCode(page: Page, email: string) {
   await page.getByLabel("邮箱").fill(email);
+  // 登录页要主动勾选同意协议（R5），默认不勾
+  await page.getByRole("checkbox", { name: /同意/ }).check();
   await page.getByRole("button", { name: "获取验证码" }).click();
   await expect(page.getByText(`验证码已发送到 ${email}`)).toBeVisible();
 }
@@ -83,4 +86,28 @@ export async function expectAccessible(page: Page) {
   expect(overflow, "页面不应出现横向滚动").toBe(0);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
+}
+
+/** 让辅助服务改动作品和服务内容，见 e2e-helper 的 contentActions */
+export async function changeContent(action: string, body: unknown = {}): Promise<void> {
+  const response = await fetch(`${helper}/content/${action}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  expect(response.ok, `${action}：${await response.text()}`).toBe(true);
+}
+
+/** 官网图片所在的公开桶。首页除了它不能请求任何其他域名（K1） */
+export const imageOrigin = testEnv.COS_PUBLIC_DOMAIN;
+
+/** 滚动到底，触发延迟加载的图片。 */
+export async function loadWholePage(page: Page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+      window.scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForLoadState("networkidle");
 }
