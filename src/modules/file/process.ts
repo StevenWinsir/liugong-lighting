@@ -116,7 +116,11 @@ async function inspect(file: FileRow): Promise<Outcome> {
  * 处理一个刚上传完的文件。可以重复执行：已经有结论的直接返回；
  * 中途被打断的从头再做，衍生图覆盖同一路径，结果只在最后一次性写入。
  */
-export async function processFile(fileId: string): Promise<void> {
+export async function processFile(
+  fileId: string,
+  /** 服务器本机导入时关闭：录入完成后统一刷新一次，不必每张图排一个任务 */
+  { refreshCache = true } = {},
+): Promise<void> {
   const db = getDb();
   const [file] = await db.select().from(files).where(eq(files.id, fileId));
   if (file?.status === "rejected") return deleteObject("private", file.objectKey);
@@ -145,7 +149,7 @@ export async function processFile(fileId: string): Promise<void> {
     if (derivatives.length > 0) {
       await tx.insert(fileDerivatives).values(derivatives.map((item) => ({ ...item, fileId })));
     }
-    if (isPublicScene(file.scene)) {
+    if (refreshCache && isPublicScene(file.scene)) {
       await enqueue(tx, "cacheRefresh", { tags: [cacheTags.works] });
     }
   });

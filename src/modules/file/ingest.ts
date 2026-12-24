@@ -48,7 +48,7 @@ export async function ingestFile({ path, scene, owner, uploadedBy }: {
     .returning({ id: files.id });
   await putObject("private", objectKey, await readFile(path), contentTypeOf(extension));
   await db.update(files).set({ status: "verifying" }).where(eq(files.id, file!.id));
-  await processFile(file!.id);
+  await processFile(file!.id, { refreshCache: false });
 
   const [result] = await db
     .select({ status: files.status, rejectReason: files.rejectReason })
