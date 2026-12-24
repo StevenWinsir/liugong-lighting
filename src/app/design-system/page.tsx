@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { routes } from "@/config/routes";
 import {
   deliverableWorkflow,
+  fileWorkflow,
   inquiryWorkflow,
   projectWorkflow,
   quoteWorkflow,
@@ -36,6 +37,7 @@ import {
 } from "./_components/demos";
 import { previews } from "./_components/preview-navigation";
 import { TokenValue } from "./_components/token-value";
+import { UploadPanelDemo } from "./_components/upload-demo";
 
 /** 类名写全，Tailwind 才能识别。 */
 const colorGroups = [
@@ -389,7 +391,15 @@ export default function DesignSystemPage() {
                   <StatusBadge key={state} kind="deliverable" state={state} />
                 ))}
               </BadgeRow>
+              <BadgeRow label="文件">
+                {keysOf(fileWorkflow).map((state) => (
+                  <StatusBadge key={state} kind="file" state={state} />
+                ))}
+              </BadgeRow>
             </div>
+          </Example>
+          <Example title="上传">
+            <UploadPanelDemo />
           </Example>
           <Example title="流程时间线">
             <Timeline
@@ -429,6 +439,9 @@ export default function DesignSystemPage() {
               </Button>
               <Button asChild variant="secondary">
                 <Link href={previews.admin}>工作室后台</Link>
+              </Button>
+              <Button asChild variant="secondary">
+                <Link href={routes.designServices}>公共能力调试页</Link>
               </Button>
             </div>
           </Example>
