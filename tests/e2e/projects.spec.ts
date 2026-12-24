@@ -80,7 +80,12 @@ test("E5 上传成果、客户要求修改、上传新版、客户确认", async
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("等您审核的成果");
   await expectAccessible(page);
   await page.getByRole("list", { name: "等您审核的成果" }).getByRole("link").click();
-  await expect(page.getByText("请审核第 1 版")).toBeVisible();
+  // 水印由后台生成，页面会自动显示
+  await expect(page.getByText("请审核第 1 版")).toBeVisible({ timeout: 30_000 });
+  const review = page.getByRole("img", { name: "南立面-1.jpg的审核稿" });
+  await expect(async () => {
+    expect(await review.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }).toPass();
   await expect(page.getByRole("main")).toContainText("剩余修改 3 次");
   await expect(panel(page, "第 1 版正式版文件")).toContainText("款项结清后，才能下载");
   await expectAccessible(page);
@@ -107,7 +112,12 @@ test("E5 上传成果、客户要求修改、上传新版、客户确认", async
     .getAttribute("href");
 
   await page.reload();
-  await expect(page.getByText("请审核第 2 版")).toBeVisible();
+  await expect(page.getByText("请审核第 2 版")).toBeVisible({ timeout: 30_000 });
+  // R7-T10：客户下载的是带水印的审核稿，和工作室下载的原文件不同
+  const previewHref = (await panel(page, "第 2 版").getByRole("link", { name: /^下载审核稿/ }).getAttribute("href"))!;
+  const [copy, original] = await Promise.all([page.request.get(previewHref), staff.request.get(previewHref)]);
+  expect(decodeURIComponent(copy.headers()["content-disposition"]!)).toContain("审核稿-南立面-2.jpg");
+  expect((await copy.body()).equals(await original.body())).toBe(false);
   await page.getByText("第 1 版", { exact: true }).click();
   await expect(panel(page, "之前的版本")).toContainText("处理：已从 100% 降到 60%");
   await expectAccessible(page);

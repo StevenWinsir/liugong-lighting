@@ -1,4 +1,10 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PDFDocument } from "@cantoo/pdf-lib";
+import { and, asc, eq, like, sql } from "drizzle-orm";
+import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NotificationEvent } from "@/config/notifications";
 import {
@@ -6,6 +12,7 @@ import {
   deliverableFiles,
   deliverableReviews,
   deliverableVersions,
+  fileDerivatives,
   files,
   notificationDeliveries,
   notifications,
@@ -21,6 +28,7 @@ import {
   createUploadSchema,
   removeUpload,
 } from "@/modules/file";
+import { markImage } from "@/modules/file/watermark";
 import {
   approveDeliverable,
   changeRequestSchema,
@@ -41,6 +49,7 @@ import {
   milestoneSchema,
   offlineReviewSchema,
   postMessage,
+  prepareReviewCopies,
   projectListSchema,
   projectPlanSchema,
   recordOfflineReview,
@@ -563,11 +572,11 @@ describe("文件的查看范围", () => {
     }
   });
 
-  it("审核稿生成之前，客户拿不到没有水印的预览版，包括缩略图", async () => {
+  it("审核稿生成之前，客户拿不到没有水印的预览版，包括缩略图，也不能先答复", async () => {
     const { projectId } = await acceptedProject(studio);
-    const { designerA, customerA } = studio;
+    const { designerA, customerA, customerB, admin } = studio;
     const deliverableId = await addDeliverable(designerA.actor, projectId);
-    const { previewId } = await submitVersion(designerA.actor, deliverableId);
+    const { previewId, versionId } = await submitVersion(designerA.actor, deliverableId, "第一稿", undefined, { copies: false });
     await expectAppError(createDownload(customerA.actor, previewId, { mode: "inline", ip }), "conflict", "正在生成");
     await expectAppError(createThumbnail(customerA.actor, previewId), "not_found");
     await expectAppError(createThumbnail(customerA.actor, previewId, "large"), "not_found");
@@ -576,6 +585,111 @@ describe("文件的查看范围", () => {
       { fileId: previewId, reviewReady: false },
       { kind: "final" },
     ]);
+    const target = { deliverableId, versionId };
+    await expectAppError(approveDeliverable(customerA.actor, target, ip), "conflict", "审核稿还在生成");
+    await expectAppError(requestChanges(customerA.actor, { ...target, comments: ["改"] }, ip), "conflict", "审核稿还在生成");
+    // 别人的成果，不能从提示里看出它存在
+    await expectAppError(approveDeliverable(customerB.actor, target, ip), "not_found");
+    // 客户在线下看过图的，不受影响
+    const fileIds = [await uploadVoucher(admin.actor)];
+    await recordOfflineReview(
+      admin.actor,
+      offlineReviewSchema.parse({ ...target, conclusion: "approved", note: "当面看过打印稿", fileIds }),
+      ip,
+    );
+    expect((await deliverableRow(deliverableId)).status).toBe("approved");
+  });
+
+  it("R7-T10 客户下载和查看的都是带水印的副本，员工拿到原文件；原文件不变，任务重做结果相同", async () => {
+    const { projectId } = await acceptedProject(studio);
+    const { designerA, customerA, customerB } = studio;
+    const deliverableId = await addDeliverable(designerA.actor, projectId);
+    const upload = (name: string, body: Buffer) =>
+      uploadDeliverableFile(designerA.actor, deliverableId, "preview", { name, body });
+    const document = await PDFDocument.create();
+    document.addPage([842, 595]);
+    const originals = {
+      pdf: Buffer.from(await document.save()),
+      mp4: Buffer.concat([samples.mp4!, Buffer.from("视频内容")]),
+      jpg: await picture(),
+    };
+    const pdfId = await upload("布置图.pdf", originals.pdf);
+    const videoId = await upload("漫游.mp4", originals.mp4);
+    const { previewId, versionId } = await submitVersion(designerA.actor, deliverableId);
+    await prepareReviewCopies(versionId);
+
+    const fetchAs = async (actor: typeof customerA.actor, fileId: string) => {
+      const response = await fetch(await createDownload(actor, fileId, { mode: "attachment", ip }));
+      const name = decodeURIComponent(response.headers.get("content-disposition") ?? "");
+      return { name, body: Buffer.from(await response.arrayBuffer()) };
+    };
+    for (const [fileId, original] of [[previewId, originals.jpg], [pdfId, originals.pdf]] as const) {
+      expect((await fetchAs(designerA.actor, fileId)).body.equals(original)).toBe(true);
+      const copy = await fetchAs(customerA.actor, fileId);
+      expect(copy.body.equals(original)).toBe(false);
+      expect(copy.name).toContain("审核稿-");
+      await expectAppError(createDownload(customerB.actor, fileId, { mode: "attachment", ip }), "not_found");
+    }
+    // 与直接加水印的结果一致：写的是这个项目的编号和提交日期
+    const { number } = await projectRow(projectId);
+    const text = `审核稿 ${number} ${await day()}`;
+    const path = join(tmpdir(), `liugong-test-${randomUUID()}.jpg`);
+    await writeFile(path, originals.jpg);
+    const expected = await markImage(path, "jpg", { width: 1600, height: 900 }, text);
+    await rm(path);
+    expect((await fetchAs(customerA.actor, previewId)).body.equals(expected.body)).toBe(true);
+    expect((await fetchAs(customerA.actor, videoId)).body.equals(originals.mp4)).toBe(true);
+
+    // 缩略图和大图同样带水印
+    const small = await createThumbnail(customerA.actor, previewId);
+    const large = await createThumbnail(customerA.actor, previewId, "large");
+    const plain = await createThumbnail(designerA.actor, previewId);
+    expect(small).not.toEqual(plain);
+    expect("body" in large && (await sharp(large.body).metadata()).width).toBe(1600);
+
+    const copies = await getDb().select().from(fileDerivatives).where(like(fileDerivatives.variant, "review%"));
+    expect(copies.map(({ variant, bucket }) => `${bucket}/${variant}`).sort()).toEqual([
+      "private/review",
+      "private/review",
+      "private/review-large",
+      "private/review-small",
+    ]);
+  });
+
+  it("存储里的预览版被动过时不生成审核稿，任务报错后可以重试", async () => {
+    const { projectId } = await acceptedProject(studio);
+    const { designerA } = studio;
+    const deliverableId = await addDeliverable(designerA.actor, projectId);
+    const { previewId, versionId } = await submitVersion(designerA.actor, deliverableId, "第一稿", undefined, { copies: false });
+    const [file] = await getDb().select().from(files).where(eq(files.id, previewId));
+    await putObject("private", file!.objectKey, await picture("#ff0000"), "image/jpeg");
+    await expect(prepareReviewCopies(versionId)).rejects.toThrow("不一致");
+    await putObject("private", file!.objectKey, await picture(), "image/jpeg");
+    await prepareReviewCopies(versionId);
+    expect((await getMyDeliverable(studio.customerA.actor, deliverableId)).versions[0]!.files[0]).toMatchObject({ reviewReady: true });
+  });
+
+  it("加不了水印的预览版在上传时就被拒绝，并说明原因；作为正式版不受限制", async () => {
+    const { projectId } = await acceptedProject(studio);
+    const { actor } = studio.designerA;
+    const deliverableId = await addDeliverable(actor, projectId);
+    vi.spyOn(getLogger(), "warn").mockImplementation(() => undefined);
+    const document = await PDFDocument.create();
+    document.addPage();
+    document.encrypt({ userPassword: "", ownerPassword: "secret" });
+    const locked = Buffer.from(await document.save());
+    const huge = await sharp({ create: { width: 10_000, height: 8_001, channels: 3, background: "#ffffff" } })
+      .png({ compressionLevel: 1 })
+      .toBuffer();
+    const stateOf = async (kind: "preview" | "final", name: string, body: Buffer) => {
+      const id = await uploadDeliverableFile(actor, deliverableId, kind, { name, body });
+      const [row] = await getDb().select().from(files).where(eq(files.id, id));
+      return `${row!.status} ${row!.rejectReason ?? ""}`;
+    };
+    expect(await stateOf("preview", "加密.pdf", locked)).toContain("rejected PDF 设了密码或限制编辑");
+    expect(await stateOf("preview", "残缺.pdf", samples.pdf!)).toContain("rejected PDF 内容不完整");
+    expect(await stateOf("preview", "超大.png", huge)).toContain("rejected 图片超过 8000 万像素");
+    expect(await stateOf("final", "加密.pdf", locked)).toBe("available ");
   });
 
   it("设计师和客户不能绕过成果上传；报价单谁都不能上传", async () => {

@@ -9,6 +9,7 @@ import {
   createDeliverableUpload,
   deliverableCreationSchema,
   deliverableUploadSchema,
+  prepareReviewCopies,
   submitDeliverable,
   transitionProject,
   type ProjectStatus,
@@ -135,15 +136,23 @@ export async function uploadDeliverableFile(
 export const picture = (color = "#1e3a5f", width = 1600, height = 900): Promise<Buffer> =>
   sharp({ create: { width, height, channels: 3, background: color } }).jpeg().toBuffer();
 
-/** 上传一张预览图和一个 CAD，并提交审核。 */
-export async function submitVersion(actor: Actor, deliverableId: string, note = "第一稿", color?: string) {
+/** 上传一张预览图和一个 CAD，并提交审核。copies 为 false 时停在审核稿还没有生成的时候。 */
+export async function submitVersion(
+  actor: Actor,
+  deliverableId: string,
+  note = "第一稿",
+  color?: string,
+  { copies = true } = {},
+) {
   const previewId = await uploadDeliverableFile(actor, deliverableId, "preview", { name: "东立面.jpg", body: await picture(color) });
   const finalId = await uploadDeliverableFile(actor, deliverableId, "final", {
     name: "东立面.dwg",
     body: Buffer.concat([samples.dwg!, Buffer.from(randomUUID())]),
   });
   await submitDeliverable(actor, { deliverableId, note }, ip);
-  return { previewId, finalId, versionId: await latestVersionId(deliverableId) };
+  const versionId = await latestVersionId(deliverableId);
+  if (copies) await prepareReviewCopies(versionId);
+  return { previewId, finalId, versionId };
 }
 
 export async function latestVersionId(deliverableId: string) {
