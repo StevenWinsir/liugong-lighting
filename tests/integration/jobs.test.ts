@@ -131,9 +131,12 @@ describe("任务框架", () => {
     );
     expect(rows).toEqual([
       { name: "dueReminder", key: "inquiries", cron: "0 9 * * *", timezone: "Asia/Shanghai" },
+      { name: "dueReminder", key: "projects", cron: "0 9 * * *", timezone: "Asia/Shanghai" },
+      { name: "dueReminder", key: "quotes", cron: "0 9 * * *", timezone: "Asia/Shanghai" },
       { name: "expiredDataCleanup", key: "all", cron: "0 4 * * *", timezone: "Asia/Shanghai" },
       { name: "fileCleanup", key: "expired", cron: "0 3 * * *", timezone: "Asia/Shanghai" },
       { name: "fileCleanup", key: "unfinished", cron: "0 * * * *", timezone: "Asia/Shanghai" },
+      { name: "quoteExpire", key: "hourly", cron: "0 * * * *", timezone: "Asia/Shanghai" },
       { name: "worksRefresh", key: "daily", cron: "1 0 * * *", timezone: "Asia/Shanghai" },
     ]);
   });
