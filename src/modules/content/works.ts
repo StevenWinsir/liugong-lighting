@@ -8,9 +8,12 @@ import {
   type workTypes,
 } from "@/config/business";
 import { listLimits } from "@/config/limits";
+import { messages } from "@/config/messages";
 import { files, workAssets, works, type DeliverableLine } from "@/db/schema";
-import { getPublicImages, type PublicImage } from "@/modules/file";
+import { getPublicImages, publicImageFile, type PublicImage } from "@/modules/file";
+import { authorize, type Actor } from "@/modules/identity";
 import { getDb } from "@/server/db";
+import { AppError } from "@/server/errors";
 import { assetFile, isPublicAsset, isPublicWork } from "./work-visibility";
 
 export type BuildingType = keyof typeof buildingTypes;
@@ -229,9 +232,21 @@ export type WorkDetail = Omit<WorkCardData, "delivered" | "image"> & {
   gallery: WorkAsset[];
 };
 
-export async function getWork(slug: string): Promise<WorkDetail | null> {
+export const getWork = (slug: string): Promise<WorkDetail | null> =>
+  loadWork(and(eq(works.slug, slug), isPublicWork())!, isPublicAsset());
+
+/** 发布前预览：包括没有发布的作品和没有审核的素材。结果不得缓存，只能在后台显示（R6-09）。 */
+export async function previewWork(actor: Actor, workId: string): Promise<WorkDetail | null> {
+  authorize(actor, "content.manage");
+  const target = and(eq(works.id, workId), isNull(works.deletedAt))!;
+  const [exists] = await getDb().select({ id: works.id }).from(works).where(target);
+  if (!exists) throw new AppError("not_found", messages.targetNotFound);
+  return loadWork(target, publicImageFile());
+}
+
+async function loadWork(condition: SQL, assetCondition: SQL): Promise<WorkDetail | null> {
   const db = getDb();
-  const [work] = await db.select().from(works).where(and(eq(works.slug, slug), isPublicWork()));
+  const [work] = await db.select().from(works).where(condition);
   if (!work) return null;
   const rows = await db
     .select({
@@ -247,7 +262,7 @@ export async function getWork(slug: string): Promise<WorkDetail | null> {
     })
     .from(workAssets)
     .innerJoin(files, assetFile)
-    .where(and(eq(workAssets.workId, work.id), isPublicAsset()))
+    .where(and(eq(workAssets.workId, work.id), assetCondition))
     .orderBy(asc(workAssets.sortOrder), asc(workAssets.id));
   const assets = (await withImages(rows)).map(({ placement, ...asset }) => ({ placement, asset }));
   const placed = (name: keyof typeof assetPlacements) =>

@@ -14,7 +14,7 @@ const env = {
   WECOM_OPS_WEBHOOK_URL: "",
 };
 
-const siteWide = "**/content-changes.spec.ts";
+const siteWide = "**/*-changes.spec.ts";
 
 /** 对生产构建结果测试，先执行 npm run build。桌面和手机尺寸各跑一次（handoff 17.1）。 */
 export default defineConfig({
@@ -32,6 +32,7 @@ export default defineConfig({
       name: "content-changes",
       testMatch: siteWide,
       dependencies: ["desktop", "mobile"],
+      workers: 1,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

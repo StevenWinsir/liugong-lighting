@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, like, notLike, sql } from "drizzle-orm";
 import { z } from "zod";
 import { cacheTags } from "@/config/cache";
 import { faqs, services, siteSettings, workAuthorizations, works } from "@/db/schema";
@@ -10,18 +10,22 @@ import { importWorks, realProject } from "./works";
 
 /** 端到端测试用的官网内容：基础数据、演示设置和仓库里的六套演示作品。 */
 export async function prepareSite(): Promise<void> {
-  // 上一次测试可能在后台改过设置和内容，先清掉再写入默认值
+  await resetSite();
+  const reviewerId = await seedDemoReviewer(getDb(), "development");
+  const uploaded = new Map();
+  for (const work of await prepareWorks("demo/works")) await importWork(work, { reviewerId, uploaded });
+  await dropPendingRefresh();
+}
+
+/** 服务项、常见问题和站点设置恢复为初始内容 */
+async function resetSite(): Promise<void> {
   for (const table of [siteSettings, services, faqs]) await getDb().delete(table);
   await seedBaseData(getDb());
   await seedDemoData(getDb(), "development");
-  const reviewerId = await seedDemoReviewer(getDb(), "development");
   await getDb()
     .update(siteSettings)
     .set({ value: "网站作品分为真实项目和设计作品两类。\n设计作品展示我们的设计深度，没有真实客户。" })
     .where(and(eq(siteSettings.group, "works"), eq(siteSettings.key, "statement")));
-  const uploaded = new Map();
-  for (const work of await prepareWorks("demo/works")) await importWork(work, { reviewerId, uploaded });
-  await dropPendingRefresh();
 }
 
 /** 录入会排一个刷新任务。测试自己决定什么时候刷新，去掉它，免得在别的用例中途执行。 */
@@ -76,9 +80,15 @@ export const contentActions: Record<string, (body: unknown) => Promise<unknown>>
   async "hide-all-works"() {
     await getDb().update(works).set({ isPublished: false });
   },
+  /** 撤掉在后台新增的作品，服务项、常见问题和设置恢复原样 */
+  async "restore-site"() {
+    await resetSite();
+    const demo = getDb().select({ id: works.id }).from(works).where(like(works.title, "后台新增%"));
+    await getDb().update(works).set({ isPublished: false }).where(inArray(works.id, demo));
+  },
   /** 恢复为六套演示作品 */
   async "restore-works"() {
-    await getDb().update(works).set({ isPublished: true }).where(eq(works.type, "design_work"));
+    await getDb().update(works).set({ isPublished: true }).where(and(eq(works.type, "design_work"), notLike(works.title, "后台新增%")));
     await getDb()
       .update(works)
       .set({ isPublished: false })

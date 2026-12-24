@@ -8,7 +8,12 @@ import { getLogger } from "@/server/logger";
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   const rows = await getDb()
-    .select({ group: siteSettings.group, key: siteSettings.key, value: siteSettings.value })
+    .select({
+      group: siteSettings.group,
+      key: siteSettings.key,
+      // 不用列自带的转换：它会把已经解析好的文字再解析一次，纯数字的电话会变成数字而被忽略
+      value: sql<unknown>`${siteSettings.value}`,
+    })
     .from(siteSettings);
   const { settings, ignored } = resolveSiteSettings(rows);
   if (ignored.length > 0) {

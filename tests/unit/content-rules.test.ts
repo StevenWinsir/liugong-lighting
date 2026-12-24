@@ -8,7 +8,18 @@ import { deliverableInfo, inquiryPreparation, processSteps } from "@/config/page
 import { site } from "@/config/site";
 import { siteSettingDefinitions } from "@/config/site-settings";
 import { absoluteTerms, deliveredTerms, sampleTerms } from "@/config/wording";
-import { groupHomeWorks, publishProblems, workManifestSchema, type WorkCardData } from "@/modules/content";
+import {
+  faqSchema,
+  groupHomeWorks,
+  publishProblems,
+  serviceSchema,
+  settingSchemas,
+  workAuthorizationsSchema,
+  workInfoSchema,
+  workManifestSchema,
+  workScoreFormSchema,
+  type WorkCardData,
+} from "@/modules/content";
 import { asset, designWork, passingScore, realProject } from "../support/works";
 
 const problemsOf = (value: unknown) =>
@@ -94,6 +105,77 @@ describe("作品填写规则（R5-05）", () => {
 
   it("录入说明里的模板可以直接使用", () => {
     expect(problemsOf(JSON.parse(readFileSync("docs/works/template/work.json", "utf8")))).toEqual([]);
+  });
+});
+
+describe("后台表单（R6-09、R6-10）", () => {
+  const id = "0198f0d2-0000-7000-8000-000000000001";
+  const form = {
+    work: null,
+    title: "临江酒店",
+    slug: "riverside-hotel",
+    type: "design_work",
+    buildingType: "hotel",
+    summary: "竖向石材洗墙。",
+    body: "灯光不能照进客房。",
+    designPoints: "",
+    scenes: "平日模式\r\n\r\n节日模式",
+    deliverables: "立面灯位图 4 张\n安装大样 2\n灯具表3份",
+    sortOrder: "10",
+    year: "",
+    location: "",
+    clientName: "",
+    featured: false,
+  };
+  const issues = (schema: { safeParse: (value: unknown) => { error?: { issues: { path: PropertyKey[]; message: string }[] } } }, value: unknown) =>
+    schema.safeParse(value).error?.issues.map(({ path, message }) => `${path.join(".")}: ${message}`) ?? [];
+
+  it("多行文字按行拆开，成果清单拆成名称、数量和单位，没填的不当作填错", () => {
+    expect(workInfoSchema.parse(form)).toMatchObject({
+      sortOrder: 10,
+      designPoints: [],
+      scenes: ["平日模式", "节日模式"],
+      deliverables: [
+        { name: "立面灯位图", count: 4, unit: "张" },
+        { name: "安装大样", count: 2, unit: "张" },
+        { name: "灯具表", count: 3, unit: "份" },
+      ],
+    });
+  });
+
+  it("与录入命令用同一套规则，写错时说清楚怎么改", () => {
+    expect(issues(workInfoSchema, { ...form, deliverables: "立面灯位图" }).join()).toContain("名称 数量 单位");
+    expect(issues(workInfoSchema, { ...form, body: "已竣工" }).join()).toContain("虚构业绩");
+    expect(issues(workInfoSchema, { ...form, slug: "临江" }).join()).toContain("小写字母");
+    expect(issues(workInfoSchema, { ...form, year: "二〇二五" }).join()).toContain("年份要填四位数字");
+    expect(issues(workInfoSchema, null)).not.toEqual([]);
+  });
+
+  it("评分表单按项指出漏填的分数", () => {
+    const scores = Object.fromEntries(Object.entries(passingScore).map(([key, value]) => [key, String(value)]));
+    const input = { workId: id, version: 1, comment: "", ...scores };
+    expect(workScoreFormSchema.parse(input).score).toEqual({ ...passingScore, comment: "" });
+    expect(issues(workScoreFormSchema, { ...input, legal: undefined })).toEqual([expect.stringMatching(/^legal: .*整数分/)]);
+    expect(issues(workScoreFormSchema, { ...input, legal: "6" }).join()).toContain("最高 5 分");
+  });
+
+  it("授权结束日期不能早于开始日期", () => {
+    const item = { licensor: "某酒店", scope: "官网展示", validFrom: "2026-01-02", fileId: null };
+    const check = (validUntil?: string) =>
+      issues(workAuthorizationsSchema, { workId: id, version: 1, authorizations: [{ ...item, validUntil }] });
+    expect(check()).toEqual([]);
+    expect(check("2026-01-02")).toEqual([]);
+    expect(check("2026-01-01").join()).toContain("不能早于开始日期");
+  });
+
+  it("服务项、常见问题、首页文案和关于页不能写绝对化用语", () => {
+    const service = { serviceId: id, revision: "x", name: "灯光方案", summary: "行业第一", sortOrder: "0", isPublished: true };
+    expect(issues(serviceSchema, service).join()).toContain("绝对化用语");
+    expect(issues(serviceSchema, { ...service, summary: "从效果图到图纸" })).toEqual([]);
+    const faq = { faqId: null, revision: null, question: "好吗", answer: "全国领先", sortOrder: "0", isPublished: true };
+    expect(issues(faqSchema, faq).join()).toContain("绝对化用语");
+    expect(issues(settingSchemas.home, { revision: "x", headline: "最好的照明设计", subheadline: "a" }).join()).toContain("headline: 不能使用");
+    expect(issues(settingSchemas.legal, { revision: "x", privacyPolicy: "a", terms: "b", effectiveDate: "明天" }).join()).toContain("正确的日期");
   });
 });
 
