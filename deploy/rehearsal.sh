@@ -4,14 +4,20 @@ set -Eeuo pipefail
 [[ ${GITHUB_ACTIONS:-} == true || ${SUDO_USER:-} == runner ]] || { echo "只允许在 GitHub Actions 中运行" >&2; exit 1; }
 
 export HOME=/root
-trap 'echo "出错，运维群的消息和最近的系统日志："; cat /tmp/group.log; ss -ltnp | grep -E ":(80|443|52888) "; journalctl -u nginx -u liugong-web -u liugong-worker -n 60 --no-pager' ERR
+diagnose() {
+  echo "出错，运维群的消息和最近的系统日志："
+  cat /tmp/group.log || true
+  ss -ltnp | grep -E ":(80|443|52888) " || true
+  journalctl -u nginx -u liugong-web -u liugong-worker -n 60 --no-pager || true
+}
+trap diagnose ERR
 
 src=$(pwd)
 node_dir=$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")
 section() { printf '\n===== %s\n' "$*"; }
 check() { # check 说明 命令...
   local label=$1; shift
-  if "$@"; then echo "通过：$label"; else echo "未通过：$label"; exit 1; fi
+  if "$@"; then echo "通过：$label"; else echo "未通过：$label"; diagnose; exit 1; fi
 }
 status_is() { [[ $(curl -sk -o /dev/null -m 5 -w '%{http_code}' "${@:2}") == "$1" ]]; }
 wait_status() { for _ in $(seq 90); do status_is "$@" && return 0; sleep 1; done; return 1; }
@@ -302,17 +308,18 @@ alerts_before=$(grep -c '异常：Worker 停止工作' /tmp/group.log)
 systemctl start liugong-monitor.timer
 systemctl stop liugong-worker
 stopped_at=$SECONDS
+# 标签必须是网站认识的一类，否则刷新接口返回 400，任务会一直重试
 as_app npx tsx -e '
   import { closeDb, getDb } from "./src/server/db";
   import { closeBoss, enqueue } from "./src/server/jobs";
   void (async () => {
     for (let index = 0; index < 20; index += 1) {
-      await getDb().transaction((tx) => enqueue(tx, "cacheRefresh", { tags: ["rehearsal"] }));
+      await getDb().transaction((tx) => enqueue(tx, "cacheRefresh", { tags: ["work:rehearsal"] }));
     }
     await closeBoss();
     await closeDb();
   })();'
-backlog() { db "select count(*) from pgboss.job where name = 'cacheRefresh' and data->'tags' ? 'rehearsal' and state = '$1'"; }
+backlog() { db "select count(*) from pgboss.job where name = 'cacheRefresh' and data->'tags' ? 'work:rehearsal' and state = '$1'"; }
 check "Worker 停止时照样可以提交，20 个任务排队等待" test "$(backlog created)" = 20
 while ((SECONDS - stopped_at < 600)); do
   if [[ -z ${alerted_after:-} ]] && (($(grep -c '异常：Worker 停止工作' /tmp/group.log) > alerts_before)); then
@@ -335,13 +342,14 @@ check "恢复后有通知" test "$(grep -c '已恢复：Worker 停止工作' /tm
 
 section "邮件中断：主服务不可用时自动改用备用，两个都不可用时如实提示"
 db "delete from rate_limits"
+mail_alerts_before=$(grep -c '异常：邮件发送失败或已切换到备用服务' /tmp/group.log)
 sed -i 's#^MAIL_PRIMARY_URL=.*#MAIL_PRIMARY_URL=smtp://127.0.0.1:1#' /etc/liugong/app.env
 echo "MAIL_BACKUP_URL=log://" >>/etc/liugong/app.env
 systemctl restart liugong-web liugong-worker
 wait_status 200 http://127.0.0.1:52888/api/health/ready
 check "主服务不可用，客户仍收到验证码" bash -c "grep -q '\"sender\"' <<<'$(request_code 31)'"
 monitor 1
-check "邮件切换到备用时告警" test "$(grep -c '异常：邮件发送失败或已切换到备用服务' /tmp/group.log)" -ge 1
+check "邮件切换到备用时告警" test "$(grep -c '异常：邮件发送失败或已切换到备用服务' /tmp/group.log)" -gt "$mail_alerts_before"
 sed -i '/^MAIL_BACKUP_URL=/d' /etc/liugong/app.env
 systemctl restart liugong-web liugong-worker
 wait_status 200 http://127.0.0.1:52888/api/health/ready
