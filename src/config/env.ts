@@ -123,7 +123,7 @@ const SECRET_NAMES = [
   "BACKUP_COS_SECRET_KEY",
 ] as const satisfies readonly EnvName[];
 
-/** 每日备份需要的全部变量，要么都填，要么都不填（handoff 20.6）。 */
+/** 数据库备份需要的全部变量，要么都填，要么都不填（handoff 20.6）。 */
 const BACKUP_NAMES = [
   "BACKUP_CERT_FILE",
   "BACKUP_COS_SECRET_ID",

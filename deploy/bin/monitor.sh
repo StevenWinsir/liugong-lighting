@@ -98,7 +98,8 @@ check_resources() {
   memory=$(awk '/^MemTotal/ { total = $2 } /^MemAvailable/ { free = $2 } END { printf "%d", 100 - 100 * free / total }' /proc/meminfo)
   report memory 10 "$(is test "$memory" -lt "${LIUGONG_MEMORY_LIMIT:-85}")" "内存占用持续 10 分钟超过 85%" "第 14 节"
   disk=0
-  for mount in / "$BASE"; do
+  for mount in / "$BASE" "$BASE/backups"; do
+    [[ -d $mount ]] || continue
     used=$(df --output=pcent "$mount" | tail -n 1 | tr -dc '0-9')
     ((used > disk)) && disk=$used
   done
@@ -125,9 +126,9 @@ check_certificate() {
 
 check_backup() {
   local fresh
-  # 每天一次，留 2 小时余地。备份失败时备份命令自己也会告警，这里防止它根本没有执行
-  fresh=$(find "$BASE/backups/daily" -name '*.dump.cms' -mmin -1560 2>/dev/null | head -n 1)
-  report backup 1 "$(is test -n "$fresh")" "超过 26 小时没有新的数据库备份" "第 5 节"
+  # 每半小时一次，连续漏掉两次就告警。备份失败时备份命令自己也会告警，这里防止它根本没有执行
+  fresh=$(find "$BASE/backups/daily" -name '*.dump.cms' -mmin -70 2>/dev/null | head -n 1)
+  report backup 1 "$(is test -n "$fresh")" "超过 70 分钟没有新的数据库备份" "第 5 节"
 }
 
 mkdir -p "$STATE"

@@ -13,7 +13,8 @@ permissions:
 jobs:
   rehearse:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 停止 Worker 的演练要等满 10 分钟（R8-T9）
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

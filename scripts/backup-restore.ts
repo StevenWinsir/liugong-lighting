@@ -4,7 +4,7 @@ import { restoreBackup } from "@/server/backup";
 
 const usage = `用法：npm run backup:restore -- --file 备份文件.dump.cms --key 私钥文件 --database 空的新库名
 
-把每日备份恢复到 DATABASE_URL 所在服务器上的一个空库，并逐表核对行数。备份的 .json 说明要放在同一个文件夹。
+把数据库备份恢复到 DATABASE_URL 所在服务器上的一个空库，并逐表核对行数。备份的 .json 说明要放在同一个文件夹。
 不会动正在使用的库。核对无误后，把 app.env 里的库名换成新库，再重启两个服务。`;
 
 const { values } = parseArgs({

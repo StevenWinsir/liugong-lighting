@@ -60,7 +60,7 @@ createServer((request, response) => {
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
-    appendFileSync("/tmp/group.log", `${JSON.parse(body).text.content.replaceAll("\n", " ")}\n`);
+    appendFileSync("/tmp/group.log", `${new Date().toISOString()} ${JSON.parse(body).text.content.replaceAll("\n", " ")}\n`);
     response.end('{"errcode":0,"errmsg":"ok"}');
   });
 }).listen(52999, "127.0.0.1");
@@ -208,7 +208,7 @@ monitor() { # monitor 次数 [变量=值...]：按正式服务的方式连续检
 }
 received() { grep -qF "$1" /tmp/group.log; }
 monitor 1
-check "没有备份时告警" received "异常：超过 26 小时没有新的数据库备份"
+check "没有备份时告警" received "异常：超过 70 分钟没有新的数据库备份"
 check "证书快到期时告警" received "HTTPS 证书 7 天内到期"
 check "消息写明手册章节" received "处理方法：运维手册第 5 节"
 monitor 1
@@ -243,7 +243,7 @@ check "资源占用高但不到 10 分钟时不告警" bash -c "! grep -q 磁盘
 monitor 1 "${limits[@]}"
 for name in CPU 内存 磁盘; do check "$name 占用持续过高时告警" received "异常：$name"; done
 
-section "每日备份，恢复到一个新库，并切换过去"
+section "数据库备份，恢复到一个新库，并切换过去"
 if systemctl start liugong-backup; then echo "未通过：没有配置备份却显示成功"; exit 1; fi
 check "备份失败时告警" received "【备份失败】没有配置 BACKUP_ 开头的变量"
 install -d -m 700 -o liugong /srv/liugong/backups
@@ -251,7 +251,7 @@ as_app npm run backup:daily -- --local-only /etc/liugong/backup.crt
 backup=$(find /srv/liugong/backups/daily -name '*.dump.cms')
 check "备份已加密，直接读不出内容" bash -c "! grep -aq -e PGDMP -e site_settings '$backup'"
 monitor 1
-check "有了备份后告警解除" received "已恢复：超过 26 小时没有新的数据库备份"
+check "有了备份后告警解除" received "已恢复：超过 70 分钟没有新的数据库备份"
 sudo -u postgres psql -qc "create database liugong_restored owner liugong"
 install -m 400 -o liugong /root/backup.key /tmp/backup.key
 as_app npm run backup:restore -- --file "$backup" --key /tmp/backup.key --database liugong_restored | tee /tmp/restore.log
@@ -270,8 +270,115 @@ rm -f /var/lib/liugong-monitor/last-run
 systemctl enable -q --now liugong-monitor.timer liugong-backup.timer
 ran() { for _ in $(seq 75); do [[ -e /var/lib/liugong-monitor/last-run ]] && return 0; sleep 1; done; return 1; }
 check "监控每分钟自动执行" ran
-check "下一次备份在凌晨 2 点" bash -c "systemctl show -p NextElapseUSecRealtime --value liugong-backup.timer | grep -q '02:00:00'"
+check "下一次备份在整点或半点" bash -c "systemctl show -p NextElapseUSecRealtime --value liugong-backup.timer | grep -qE ':(00|30):00'"
+systemctl stop liugong-monitor.timer liugong-backup.timer
+
+section "模拟数据库丢失：整个库被删掉，用最近一次备份恢复（R8-T8）"
+db() { sudo -u postgres psql -qAt -d liugong -c "$1"; }
+mark() { db "insert into site_settings (\"group\", key, value) values ('rehearsal', '$1', '\"$1\"')"; }
+find /srv/liugong/backups/daily -name '*.dump.cms*' -delete
+mark before-backup
+as_app npm run backup:daily -- --local-only /etc/liugong/backup.crt
+mark after-backup
+lost_at=$SECONDS
+sudo -u postgres psql -qc "drop database liugong with (force)"
+check "库没了，就绪检查失败" wait_status 503 http://127.0.0.1:52888/api/health/ready
+sudo -u postgres psql -qc "create database liugong owner liugong"
+install -m 400 -o liugong /root/backup.key /dev/shm/backup.key
+as_app npm run backup:restore -- --file "$(find /srv/liugong/backups/daily -name '*.dump.cms')" --key /dev/shm/backup.key --database liugong
+rm /dev/shm/backup.key
+systemctl restart liugong-web liugong-worker
+check "恢复后网站正常" wait_status 200 http://127.0.0.1:52888/api/health/ready
+echo "结果：从库丢失到恢复服务共 $((SECONDS - lost_at)) 秒（不含发现故障、取私钥和下载备份的时间）"
+check "备份之前写入的数据都在" test "$(db "select count(*) from site_settings where key = 'before-backup'")" = 1
+check "只丢失备份之后写入的数据，备份每半小时一次" test "$(db "select count(*) from site_settings where key = 'after-backup'")" = 0
+check "每半小时一次，不超过 1 小时" grep -qx 'OnCalendar=\*:00/30' /etc/systemd/system/liugong-backup.timer
+
+section "停止 Worker 10 分钟，监控按正式的定时器运行（R8-T9）"
+monitor 1
+refreshes() { journalctl -u liugong-web --no-pager | grep -c 已按标签刷新缓存; }
+refreshed_before=$(refreshes)
+alerts_before=$(grep -c '异常：Worker 停止工作' /tmp/group.log)
+systemctl start liugong-monitor.timer
+systemctl stop liugong-worker
+stopped_at=$SECONDS
+as_app npx tsx -e '
+  import { closeDb, getDb } from "./src/server/db";
+  import { closeBoss, enqueue } from "./src/server/jobs";
+  void (async () => {
+    for (let index = 0; index < 20; index += 1) {
+      await getDb().transaction((tx) => enqueue(tx, "cacheRefresh", { tags: ["rehearsal"] }));
+    }
+    await closeBoss();
+    await closeDb();
+  })();'
+backlog() { db "select count(*) from pgboss.job where name = 'cacheRefresh' and data->'tags' ? 'rehearsal' and state = '$1'"; }
+check "Worker 停止时照样可以提交，20 个任务排队等待" test "$(backlog created)" = 20
+while ((SECONDS - stopped_at < 600)); do
+  if [[ -z ${alerted_after:-} ]] && (($(grep -c '异常：Worker 停止工作' /tmp/group.log) > alerts_before)); then
+    alerted_after=$((SECONDS - stopped_at))
+  fi
+  sleep 2
+done
+check "10 分钟内有告警" test -n "${alerted_after:-}"
+echo "结果：停止后 $alerted_after 秒收到告警"
+check "网站没有受影响" status_is 200 "${site[@]}/"
+systemctl start liugong-worker
+started_at=$SECONDS
+finished() { for _ in $(seq 120); do [[ $(backlog completed) == 20 ]] && return 0; sleep 1; done; return 1; }
+check "恢复后 20 个任务自动执行完，没有丢失" finished
+echo "结果：恢复后 $((SECONDS - started_at)) 秒处理完积压任务"
+check "没有重复执行" test "$(($(refreshes) - refreshed_before))" = 20
 systemctl stop liugong-monitor.timer
+monitor 1
+check "恢复后有通知" test "$(grep -c '已恢复：Worker 停止工作' /tmp/group.log)" -ge 2
+
+section "邮件中断：主服务不可用时自动改用备用，两个都不可用时如实提示"
+db "delete from rate_limits"
+sed -i 's#^MAIL_PRIMARY_URL=.*#MAIL_PRIMARY_URL=smtp://127.0.0.1:1#' /etc/liugong/app.env
+echo "MAIL_BACKUP_URL=log://" >>/etc/liugong/app.env
+systemctl restart liugong-web liugong-worker
+wait_status 200 http://127.0.0.1:52888/api/health/ready
+check "主服务不可用，客户仍收到验证码" bash -c "grep -q '\"sender\"' <<<'$(request_code 31)'"
+monitor 1
+check "邮件切换到备用时告警" test "$(grep -c '异常：邮件发送失败或已切换到备用服务' /tmp/group.log)" -ge 1
+sed -i '/^MAIL_BACKUP_URL=/d' /etc/liugong/app.env
+systemctl restart liugong-web liugong-worker
+wait_status 200 http://127.0.0.1:52888/api/health/ready
+check "都不可用时提示邮件发不出去" bash -c "grep -q '发不出去' <<<'$(request_code 32)'"
+sed -i 's#^MAIL_PRIMARY_URL=.*#MAIL_PRIMARY_URL=log://#' /etc/liugong/app.env
+systemctl restart liugong-web liugong-worker
+check "改回后恢复正常" wait_status 200 http://127.0.0.1:52888/api/health/ready
+
+section "磁盘写满"
+# 用一个很小的盘代替备份所在的盘，真的写满
+mount -t tmpfs -o "size=2m,mode=700,uid=$(id -u liugong),gid=$(id -g liugong)" tmpfs /srv/liugong/backups
+dd if=/dev/zero of=/srv/liugong/backups/filler bs=1k 2>/dev/null || true
+failures_before=$(grep -c '【备份失败】' /tmp/group.log)
+if as_app npm run backup:daily -- --local-only /etc/liugong/backup.crt; then echo "未通过：磁盘满了却显示备份成功"; exit 1; fi
+check "备份写不下时告警" test "$(grep -c '【备份失败】' /tmp/group.log)" -gt "$failures_before"
+check "没有留下写了一半的备份" bash -c "! find /srv/liugong/backups -name '*.partial' -o -name '*.dump.cms' | grep -q ."
+disk_before=$(grep -c '异常：磁盘占用' /tmp/group.log)
+monitor 10 LIUGONG_DISK_LIMIT=99
+check "磁盘占用告警" test "$(grep -c '异常：磁盘占用' /tmp/group.log)" -gt "$disk_before"
+check "网站仍能访问" status_is 200 "${site[@]}/"
+umount /srv/liugong/backups
+as_app npm run backup:daily -- --local-only /etc/liugong/backup.crt
+check "腾出空间后备份恢复正常" bash -c "find /srv/liugong/backups/daily -name '*.dump.cms' -mmin -1 | grep -q ."
+
+section "证书到期"
+new_certificate() { # new_certificate 天数：换上新证书并让 Nginx 重新读取，不停止服务
+  openssl req -x509 -newkey rsa:2048 -nodes -days "$1" -subj /CN=example.com \
+    -keyout /etc/nginx/certs/liugong.key -out /etc/nginx/certs/liugong.crt 2>/dev/null
+  nginx -t 2>/dev/null && systemctl reload nginx && sleep 2
+}
+new_certificate 20
+monitor 1
+check "剩 30 天以内提醒" received "异常：HTTPS 证书 30 天内到期"
+new_certificate 365
+monitor 1
+check "换上新证书后提醒解除" received "已恢复：HTTPS 证书 30 天内到期"
+check "换证书后网站正常" status_is 200 "${site[@]}/"
 
 section "停止数据库"
 ready=http://127.0.0.1:52888/api/health/ready

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "pg";
@@ -146,5 +146,25 @@ describe("每日备份", () => {
     expect(await pruneBackups(directory, Date.parse("2027-02-10"))).toEqual([old.manifest.file]);
     expect(await pruneBackups(directory, Date.parse("2028-01-01"))).toEqual([]);
     expect((await readdir(directory)).sort()).toEqual([recent.manifest.file, `${recent.manifest.file}.json`]);
+  });
+
+  it("每半小时一份：近两天全留，更早每天只留第一份（R8-T8）", async () => {
+    const directory = join(folder, "half-hourly");
+    const now = Date.parse("2027-03-10T12:00:00Z");
+    await mkdir(directory);
+    const names: string[] = [];
+    for (let time = now - 40 * 86_400_000; time <= now; time += 1_800_000) {
+      const name = `x-${new Date(time).toISOString().replace(/\.\d+Z$/, "Z").replace(/[-:]/g, "")}.dump.cms`;
+      await writeFile(join(directory, name), "");
+      await utimes(join(directory, name), new Date(time), new Date(time));
+      names.push(name);
+    }
+    await pruneBackups(directory, now);
+    const kept = (await readdir(directory)).sort();
+    expect(kept.slice(-97)).toEqual(names.slice(-97)); // 48 小时，头尾各算一份
+    const daily = kept.slice(0, -97);
+    expect(daily).toHaveLength(28);
+    expect(daily.every((name) => name.endsWith("T000000Z.dump.cms"))).toBe(true);
+    expect(await pruneBackups(directory, now)).toEqual([]);
   });
 });

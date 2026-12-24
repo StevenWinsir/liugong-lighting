@@ -1,5 +1,5 @@
 [Unit]
-Description=刘工照明工作室 每日数据库备份
+Description=刘工照明工作室 数据库备份
 After=network-online.target postgresql.service
 Wants=network-online.target
 
