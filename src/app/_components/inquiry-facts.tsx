@@ -47,7 +47,7 @@ export function InquiryFacts({ inquiry }: { inquiry: Project }) {
 
 export function FactList({ facts }: { facts: readonly (readonly [string, React.ReactNode])[] }) {
   return (
-    <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-x-8 gap-y-4">
       {facts.map(([label, value]) => (
         <div key={label} className="min-w-0">
           <dt className="text-sm">{label}</dt>

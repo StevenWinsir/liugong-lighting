@@ -197,7 +197,8 @@ check "网站正常" status_is 200 "${site[@]}/"
 
 section "监控与告警：每一项都实际触发一次"
 monitor() { # monitor 次数 [变量=值...]：按正式服务的方式连续检查若干次
-  local times=$1 settings=() pair; shift
+  # 演练机器的磁盘本来就可能超过 85%，先放宽，后面专门测这一项
+  local times=$1 settings=(-E LIUGONG_DISK_LIMIT=101) pair; shift
   for pair in "$@"; do settings+=(-E "$pair"); done
   for _ in $(seq "$times"); do
     systemd-run --quiet --wait --pipe --collect --uid=liugong -p SupplementaryGroups=systemd-journal \

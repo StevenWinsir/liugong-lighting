@@ -71,7 +71,7 @@ test("E3 询单从提交到关闭：客服分派、请客户补资料、客户�
 
   // R6-T6：用提交时的邮箱登录，看到之前的询单并补充
   await expect(async () => {
-    expect((await mailFor(email)).subject + (await mailFor(email)).text).toContain("补充");
+    expect(await mailFor(email, "还需要补充")).toBeTruthy();
   }).toPass({ timeout: 30_000 });
   expect(permitUrl).toContain("/inquiry/success");
   await customerLogin(page, email);
@@ -108,7 +108,7 @@ test("E3 询单从提交到关闭：客服分派、请客户补资料、客户�
   await admin.getByRole("button", { name: "发送邮件" }).click();
   await expect(admin.getByRole("list", { name: "跟进记录" })).toContainText("发送作品说明");
   await expect(async () => {
-    expect((await mailFor(email)).subject).toContain("作品");
+    expect((await mailFor(email, "作品")).subject).toContain("作品");
   }).toPass({ timeout: 30_000 });
 
   await admin.getByRole("button", { name: "关闭询单" }).click();

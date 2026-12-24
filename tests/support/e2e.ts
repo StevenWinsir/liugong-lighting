@@ -37,17 +37,20 @@ export async function createUser(role: Role, name = "测试成员") {
   return email;
 }
 
-export async function mailFor(email: string): Promise<{ subject: string; text: string }> {
+/** 等到这个邮箱收到符合 match 的邮件，返回最近一封 */
+export async function mailFor(email: string, match = ""): Promise<{ subject: string; text: string }> {
+  const query = new URLSearchParams({ to: email, match });
   let mail: { subject: string; text: string } | null = null;
   await expect
     .poll(async () => {
-      mail = await (await fetch(`${helper}/mail?to=${encodeURIComponent(email)}`)).json();
+      mail = await (await fetch(`${helper}/mail?${query}`)).json();
       return mail;
     })
     .not.toBeNull();
   return mail!;
 }
-export const codeFor = async (email: string) => (await mailFor(email)).text.match(/^\d{6}$/m)![0];
+export const codeFor = async (email: string) =>
+  (await mailFor(email, "^\\d{6}$")).text.match(/^\d{6}$/m)![0];
 
 export async function requestCode(page: Page, email: string) {
   await page.getByLabel("邮箱").fill(email);

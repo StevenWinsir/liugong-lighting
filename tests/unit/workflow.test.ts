@@ -36,6 +36,8 @@ describe("状态流转表", () => {
     expect(canTransition(inquiryWorkflow, "quoted", "won")).toBe(true);
     expect(canTransition(inquiryWorkflow, "new", "won")).toBe(false);
     expect(canTransition(quoteWorkflow, "draft", "accepted")).toBe(false);
+    // 数据库里出现表中没有的状态时，一律不允许
+    expect(canTransition(inquiryWorkflow, "unknown" as "new", "won")).toBe(false);
   });
 
   it("默认付款节点合计 100%", () => {

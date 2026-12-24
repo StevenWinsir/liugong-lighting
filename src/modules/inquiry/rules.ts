@@ -38,7 +38,7 @@ const optionalText = (max: number, label: string) =>
     .default("")
     .transform((value) => value || null);
 const optionalDate = z
-  .union([z.literal(""), z.iso.date()], { error: "请选择正确的日期" })
+  .union([z.literal(""), z.iso.date("请选择正确的日期")], { error: "请选择正确的日期" })
   .default("")
   .transform((value) => value || null);
 

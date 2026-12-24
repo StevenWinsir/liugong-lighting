@@ -81,7 +81,7 @@ check_logs() {
   sent=$(journalctl -u "$WEB_UNIT" -u "$WORKER_UNIT" --since '-1h' -o cat --no-pager | grep -c '"mail":"sent"')
   failed=$(journalctl -u "$WEB_UNIT" -u "$WORKER_UNIT" --since '-1h' -o cat --no-pager | grep -cE '"alert":"mail_(primary|backup)_failed"')
   # 主服务失败一次就会切换到备用，所以有失败就告警；单个收件地址不存在也会算在内
-  report mail 1 "$(is test "$failed" = 0)" "邮件发送失败或已切换到备用服务（1 小时内有失败记录）" "第 7 节“客户收不到验证码”"
+  report mail 1 "$(is test "$failed" = 0)" "邮件发送失败或已切换到备用服务（1 小时内有失败记录）" "第 7 节，客户收不到验证码"
   if ((failed > 0)); then echo "邮件：1 小时内成功 $sent 次，失败 $failed 次"; fi
 }
 

@@ -1,11 +1,13 @@
 import { photo, samples } from "../support/samples";
 import {
   choose,
+  customerLogin,
   expect,
   expectAccessible,
   fillInquiry,
   mailFor,
   newEmail,
+  randomIp,
   submitInquiryForm,
   test,
 } from "../support/e2e";
@@ -115,6 +117,27 @@ test.describe("提交需求", () => {
     // 刷新成功页不会再提交
     await page.reload();
     await expect(page.getByText(number)).toBeVisible();
+  });
+
+  test("R6-T6 两条没登录时提交的需求，用同一邮箱登录后都能看到，换个邮箱看不到", async ({ page, browser }) => {
+    const email = newEmail("merge");
+    const first = await submitInquiryForm(page, email);
+    // 换一台设备再提交，邮箱大小写不同也算同一个
+    const other = await browser.newContext({ extraHTTPHeaders: { "x-real-ip": randomIp() } });
+    const second = await submitInquiryForm(await other.newPage(), email.toUpperCase(), { city: "宁波" });
+    await other.close();
+
+    await customerLogin(page, email, "/portal/inquiries");
+    for (const number of [first, second]) {
+      await expect(page.getByRole("link", { name: number })).toBeVisible();
+    }
+
+    const stranger = await browser.newContext({ extraHTTPHeaders: { "x-real-ip": randomIp() } });
+    const theirs = await stranger.newPage();
+    await customerLogin(theirs, newEmail("stranger"), "/portal/inquiries");
+    await expect(theirs.getByRole("heading", { level: 1, name: "我的需求" })).toBeVisible();
+    await expect(theirs.getByText(/XD\d{11}/)).toHaveCount(0);
+    await stranger.close();
   });
 
   test("没有许可时，成功页不显示任何询单，引导登录", async ({ page }) => {

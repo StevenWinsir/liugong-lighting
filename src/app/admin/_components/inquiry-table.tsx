@@ -37,7 +37,7 @@ export function InquiryTable({ label, items }: { label: string; items: readonly 
               <TableCell>
                 <StatusBadge kind="inquiry" state={item.status} />
               </TableCell>
-              <TableCell className="min-w-56 whitespace-normal">
+              <TableCell className="min-w-40 whitespace-normal">
                 <span className="text-heading">
                   {[item.contactName, item.projectName].filter(Boolean).join(" · ")}
                 </span>
@@ -45,7 +45,7 @@ export function InquiryTable({ label, items }: { label: string; items: readonly 
                   {item.city} · {buildingTypes[item.buildingType]}
                 </span>
               </TableCell>
-              <TableCell className="min-w-44 whitespace-normal">
+              <TableCell className="min-w-32 whitespace-normal">
                 {item.services.map((service) => serviceTypes[service]).join("、")}
               </TableCell>
               <TableCell>{item.assignee ?? "未分派"}</TableCell>
