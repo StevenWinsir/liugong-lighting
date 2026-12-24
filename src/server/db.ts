@@ -5,7 +5,7 @@ import { databaseLimits } from "@/config/limits";
 import * as schema from "@/db/schema";
 import { getLogger } from "./logger";
 
-export type Database = NodePgDatabase<typeof schema>;
+export type Database = NodePgDatabase<typeof schema> & { $client: Pool };
 
 /** 只有事务内部才能拿到的对象。审计、状态历史、编号生成都要求传入它，以保证与业务数据同事务。 */
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];

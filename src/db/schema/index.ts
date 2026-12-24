@@ -6,6 +6,7 @@ export {
   works,
   workScores,
 } from "./content";
+export { downloadLogs, fileDerivatives, files, type FileBucket } from "./files";
 export {
   accounts,
   customerProfiles,
@@ -14,6 +15,7 @@ export {
   users,
   verifications,
 } from "./identity";
+export { notificationDeliveries, notifications } from "./notifications";
 export { auditLogs, documentCounters, rateLimits, statusHistory } from "./records";
 export { siteSettings } from "./site-settings";
 export { workerHeartbeats } from "./worker-heartbeats";

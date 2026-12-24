@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { buildingTypes, deliverableTypes, workScoreRange, workTypes } from "@/config/business";
 import { oneOf, softDelete, timestamps } from "./columns";
+import { files } from "./files";
 import { users } from "./identity";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -99,8 +100,7 @@ const workId = () =>
   uuid("work_id")
     .notNull()
     .references(() => works.id);
-/** 文件表在 R4 建立，届时补外键。 */
-const fileId = () => uuid("file_id");
+const fileId = () => uuid("file_id").references(() => files.id);
 
 export const workAssets = pgTable(
   "work_assets",
@@ -133,6 +133,7 @@ export const workAssets = pgTable(
     ),
     index("work_assets_work_index").on(table.workId, table.deliverableType, table.sortOrder),
     index("work_assets_reviewer_index").on(table.reviewedBy),
+    index("work_assets_file_index").on(table.fileId),
   ],
 );
 
@@ -187,5 +188,6 @@ export const workAuthorizations = pgTable(
       sql`${table.validUntil} is null or ${table.validUntil} >= ${table.validFrom}`,
     ),
     index("work_authorizations_work_index").on(table.workId),
+    index("work_authorizations_file_index").on(table.fileId),
   ],
 );
