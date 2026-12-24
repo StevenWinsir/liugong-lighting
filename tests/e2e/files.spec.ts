@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
+import { uploadPolicy } from "../../src/config/upload";
 import { executable, photo, samples } from "../support/samples";
 import {
   adminLogin,
@@ -99,14 +100,22 @@ test.describe("上传与下载", () => {
     await loginToPlayground(page);
     const path = info.outputPath("大文件.zip");
     const body = await largeFile(path);
+    // 浏览器已经收到回执的分块
+    const confirmed = new Set<number>();
+    page.on("requestfinished", async (request) => {
+      const part = new URL(request.url()).searchParams.get("partNumber");
+      if (part && request.method() === "PUT" && (await request.response())?.ok()) confirmed.add(Number(part));
+    });
     const { key } = await pick(page, path);
     const item = row(page, "大文件.zip");
     await expect.poll(() => percentOf(page, "大文件.zip"), { intervals: [100] }).toBeGreaterThan(20);
 
+    const done = [...confirmed];
+    expect(done.length).toBeGreaterThan(0);
     await context.setOffline(true);
     await expect(item).toContainText("网络中断", { timeout: 20_000 });
-    const before = await partsOf(key!);
-    expect(before.length).toBeGreaterThan(0);
+    const received = await partsOf(key!);
+    expect(received).toEqual(expect.arrayContaining(done));
     await context.setOffline(false);
     await expect(item).toContainText("正在上传", { timeout: 20_000 });
 
@@ -118,7 +127,11 @@ test.describe("上传与下载", () => {
     const parts = await partsOf(key!);
     expect([...new Set(parts)].sort((a, b) => a - b)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1));
     // 断网前传完的分块，恢复后没有再传
-    for (const part of before) expect(parts.filter((number) => number === part)).toHaveLength(1);
+    const timesOf = (part: number) => parts.filter((number) => number === part).length;
+    for (const part of done) expect(timesOf(part), `第 ${part} 块`).toBe(1);
+    // 断网那一刻正在传的几块，即使服务器随后收完了，任务已经停下，恢复后会再传一次
+    const resent = received.filter((part) => timesOf(part) > 1);
+    expect(resent.length).toBeLessThanOrEqual(uploadPolicy.parallelChunks);
 
     const link = item.getByRole("link", { name: "下载" });
     const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
