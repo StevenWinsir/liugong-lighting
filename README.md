@@ -6,6 +6,7 @@
 - 每轮交接记录：[docs/progress/](docs/progress/)
 - 部署与运维：[docs/runbook.md](docs/runbook.md)
 - 后台使用说明（给工作室成员）：[docs/guide/](docs/guide/README.md)
+- 客户使用说明（给客户，一页）：[docs/guide/customer.md](docs/guide/customer.md)
 
 ## 在本机跑起来
 
