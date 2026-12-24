@@ -14,6 +14,7 @@ import {
   services,
   works,
 } from "@/db/schema";
+import { seedBaseData } from "@/db/seed";
 import * as content from "@/modules/content";
 import * as dashboard from "@/modules/dashboard";
 import * as file from "@/modules/file";
@@ -152,7 +153,7 @@ async function buildWorld() {
     sentId,
     quotedId: quoted.id,
     workId: work!.id,
-    serviceId: service?.id ?? randomUUID(),
+    serviceId: service!.id,
     faqId: faq!.id,
     deliveryId: delivery!.id,
     jobId: jobs[0]!.id,
@@ -483,6 +484,7 @@ beforeAll(async () => {
   await cosServer.start();
   await cosServer.reset();
   await resetDatabase();
+  await seedBaseData(getDb());
   world = await buildWorld();
 }, 60_000);
 afterAll(async () => {

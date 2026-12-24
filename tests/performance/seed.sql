@@ -8,7 +8,7 @@ insert into users (email, name, role, email_verified, created_at)
 select 'customer' || n || '@example.com', '客户' || n, 'customer', true, now() - random() * interval '1000 days'
 from generate_series(1, 10000) n;
 insert into customer_profiles (user_id, company, contact_name, contact_phone, customer_type, source, city, created_at)
-select id, '某某置业第' || substr(email, 9, 5) || '分公司', name, '138' || lpad((random() * 99999999)::int::text, 8, '0'),
+select id, '某某置业第' || regexp_replace(email, '\D', '', 'g') || '分公司', name, '138' || lpad((random() * 99999999)::int::text, 8, '0'),
   (array['owner', 'contractor', 'design_firm', 'other'])[1 + (random() * 3)::int],
   (array['website', 'referral', 'staff_entry'])[1 + (random() * 2)::int],
   (array['杭州', '绍兴', '宁波', '上海', '苏州', '南京'])[1 + (random() * 5)::int], created_at
