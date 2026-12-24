@@ -9,7 +9,7 @@
 
 集成测试
  Test Files  18 passed (18)
-      Tests  298 passed (298)
+      Tests  299 passed (299)
    Duration  87.97s (tests 95%, import 5%)
 
 端到端测试（正式构建，desktop、mobile、content-changes 全部用例）
@@ -74,6 +74,7 @@ finance.test.ts > 放行正式版（R8-04） > 管理员写明理由后提前放
 finance.test.ts > 放行正式版（R8-04） > 只提供最后确认的那一版；完结超过 12 个月后关闭，重新开放要写到哪天
 finance.test.ts > 发票（R8-03） > 客户维护自己的开票信息，登记发票时带入
 finance.test.ts > 发票（R8-03） > 开具后客户能下载，作废后不能；合计不能超过合同金额
+finance.test.ts > 发票（R8-03） > 修改合同时，金额不能小于已登记的发票；作废后可以
 finance.test.ts > 收款列表和汇总 > 待收、逾期、收齐分开，已终止的项目不计入，没登记合同的单独提示
 finance.test.ts > 收款列表和汇总 > 越权：设计师和客户不能登记、查看工作室的收款；客户只看得到自己的，且不含内部内容
 privacy.test.ts > 注销账号（R8-T10） > 个人信息从每一张表里消失，合同、报价、收款和项目仍可查

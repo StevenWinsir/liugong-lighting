@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { formatFen } from "@/config/money";
 import { canTransition, invoiceWorkflow } from "@/config/workflow";
 import { invoiceProfiles, invoices, projects } from "@/db/schema";
@@ -7,7 +7,7 @@ import { claimFiles } from "@/modules/file";
 import type { Actor } from "@/modules/identity";
 import { getDb, type Transaction } from "@/server/db";
 import { AppError } from "@/server/errors";
-import { assertCustomer, assertFinanceManager, contractOf, lockFinance, notFound } from "./access";
+import { assertCustomer, assertFinanceManager, contractOf, invoicedOf, lockFinance, notFound } from "./access";
 import type { InvoiceInput, InvoiceProfileInput, InvoiceStatus } from "./rules";
 
 /** 客户自己的开票信息，没有填过时为 null。 */
@@ -58,13 +58,9 @@ export async function createInvoice(actor: Actor, input: InvoiceInput, ip: strin
     await lockFinance(tx, input.projectId);
     const contract = await contractOf(tx, input.projectId);
     if (!contract) throw new AppError("conflict", "请先登记合同，再登记发票。");
-    const [existing] = await tx
-      .select({ total: sql<number>`coalesce(sum(${invoices.amount}), 0)`.mapWith(Number) })
-      .from(invoices)
-      .where(and(eq(invoices.projectId, input.projectId), ne(invoices.status, "voided")));
-    const rest = contract.amount - existing!.total;
+    const rest = contract.amount - (await invoicedOf(tx, input.projectId));
     if (input.amount > rest) {
-      throw new AppError("conflict", `合同金额还剩 ${formatFen(Math.max(0, rest))} 没有开票，这一张超出了。`);
+      throw new AppError("conflict", `合同金额还剩 ${formatFen(rest)} 没有开票，这一张超出了。`);
     }
     const [invoice] = await tx
       .insert(invoices)

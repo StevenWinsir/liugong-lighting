@@ -444,6 +444,25 @@ describe("发票（R8-03）", () => {
     expect((await getMyProjectFinance(studio.customerA.actor, projectId))!.invoices).toEqual([]);
     await createInvoice(studio.admin.actor, invoiceOf(projectId, "10000"), ip);
   });
+
+  it("修改合同时，金额不能小于已登记的发票；作废后可以", async () => {
+    const { projectId } = await acceptedProject(studio);
+    const admin = studio.admin.actor;
+    await addContract(admin, projectId);
+    await createInvoice(admin, invoiceOf(projectId, "9000"), ip);
+    const reduce = (amount: string) =>
+      saveContract(
+        admin,
+        contractInput(projectId, { version: 1, amount, plans: [{ ...threePlans[0], amount }] }),
+        ip,
+      );
+    await expectAppError(reduce("8999.99"), "conflict", "先作废或红冲");
+    expect((await financeOf(projectId)).contract!.amount).toBe(1_000_000);
+    const [invoice] = await getDb().select().from(invoices);
+    await voidInvoice(admin, { invoiceId: invoice!.id, reason: "合同减项" }, ip);
+    await reduce("8999.99");
+    expect((await financeOf(projectId)).contract!.amount).toBe(899_999);
+  });
 });
 
 describe("收款列表和汇总", () => {

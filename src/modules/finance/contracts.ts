@@ -9,7 +9,7 @@ import type { Actor } from "@/modules/identity";
 import { getDb, type Database, type Transaction } from "@/server/db";
 import { nextDocumentNumber } from "@/server/document-number";
 import { AppError } from "@/server/errors";
-import { assertFinanceManager, contractOf, lockFinance, notFound, receivedOf } from "./access";
+import { assertFinanceManager, contractOf, invoicedOf, lockFinance, notFound, receivedOf } from "./access";
 import type { ContractInput } from "./rules";
 
 const editedByOthers = () =>
@@ -31,6 +31,13 @@ export async function saveContract(actor: Actor, input: ContractInput, ip: strin
     if ((existing?.version ?? 0) !== version) throw editedByOthers();
     if (existing && (project.status === "completed" || project.status === "terminated")) {
       throw new AppError("conflict", "项目已经结束，合同和收款计划不能再修改。");
+    }
+    const invoiced = await invoicedOf(tx, projectId);
+    if (amount < invoiced) {
+      throw new AppError(
+        "conflict",
+        `这个项目已经登记了 ${formatFen(invoiced)} 的发票，合同金额不能改得更小。请先作废或红冲多出的发票。`,
+      );
     }
     const number =
       input.number || existing?.number || (await nextDocumentNumber(tx, documentPrefixes.contract));

@@ -1,6 +1,6 @@
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { messages } from "@/config/messages";
-import { contracts, inquiries, projects } from "@/db/schema";
+import { contracts, inquiries, invoices, projects } from "@/db/schema";
 import { authorize, deny, scopeOf, type Actor } from "@/modules/identity";
 import type { Transaction } from "@/server/db";
 import { AppError } from "@/server/errors";
@@ -61,3 +61,12 @@ export async function customerOf(tx: Transaction, { customerId, inquiryId }: Fin
 /** 某个节点的实收合计。放在子查询里，所以写全表名。 */
 export const receivedOf = (planId: SQL): SQL<number> =>
   sql<number>`(select coalesce(sum(r.amount), 0) from payment_records r where r.plan_id = ${planId})`.mapWith(Number);
+
+/** 没有作废的发票合计，不能超过合同金额。登记发票和修改合同时都要核对。 */
+export async function invoicedOf(tx: Transaction, projectId: string): Promise<number> {
+  const [row] = await tx
+    .select({ total: sql<number>`coalesce(sum(${invoices.amount}), 0)`.mapWith(Number) })
+    .from(invoices)
+    .where(and(eq(invoices.projectId, projectId), ne(invoices.status, "voided")));
+  return row!.total;
+}
