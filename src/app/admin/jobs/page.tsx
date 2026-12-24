@@ -171,8 +171,7 @@ function DeliveryTable({ items }: { items: DeliveryItem[] }) {
         <thead>
           <TableRow>
             <TableHead>通知</TableHead>
-            <TableHead>渠道</TableHead>
-            <TableHead>收件人</TableHead>
+            <TableHead>发给</TableHead>
             <TableHead>状态</TableHead>
             <TableHead>原因</TableHead>
             <TableHead>时间</TableHead>
@@ -182,15 +181,17 @@ function DeliveryTable({ items }: { items: DeliveryItem[] }) {
         <tbody>
           {items.map((item) => (
             <TableRow key={item.id}>
-              <TableCell className="text-heading">{item.title}</TableCell>
-              <TableCell>{deliveryChannels[item.channel]}</TableCell>
-              <TableCell>{item.channel === "email" ? item.recipient : "群成员"}</TableCell>
+              <TableCell className="min-w-44 whitespace-normal text-heading">{item.title}</TableCell>
+              <TableCell className="min-w-44 break-all whitespace-normal">
+                {deliveryChannels[item.channel]}
+                {item.channel === "email" ? <p>{item.recipient}</p> : null}
+              </TableCell>
               <TableCell>
                 <Badge tone={item.status === "failed" ? "danger" : "warning"}>
                   {deliveryStatuses[item.status]}
                 </Badge>
               </TableCell>
-              <TableCell className="min-w-60 break-all whitespace-normal">
+              <TableCell className="min-w-40 break-all whitespace-normal">
                 {item.errorReason ?? "发送途中程序中断"}
               </TableCell>
               <TableCell>

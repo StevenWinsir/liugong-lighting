@@ -45,6 +45,8 @@ type Entry = {
   cos?: COS;
   taskId?: string;
   ticket?: UploadTicket;
+  /** 内容已全部传到 COS，只差通知服务端。此时重试不能再碰传输任务 */
+  transferred?: boolean;
   /** 连续重试的次数，有进展后清零 */
   retries: number;
   failingSince?: number;
@@ -210,6 +212,7 @@ export class UploadQueue {
     if (entry.taskId) entry.cos?.pauseTask(entry.taskId);
     entry.taskId = undefined;
     entry.cos = undefined;
+    entry.transferred = false;
   }
 
   #find(id: string, states?: readonly UploadState[]): Entry | undefined {
@@ -262,7 +265,9 @@ export class UploadQueue {
     if (!this.#isActive(entry)) return;
     this.#update(entry, { fileId: entry.ticket.fileId });
     if (entry.ticket.target) {
-      await this.#transfer(entry, entry.ticket.target);
+      if (!entry.transferred) await this.#transfer(entry, entry.ticket.target);
+      // 先记下已传完，再看有没有被暂停：恰好在传完时暂停，继续后也不会重传
+      entry.transferred = true;
       if (!this.#isActive(entry)) return;
       this.#update(entry, { progress: 1, speed: 0 });
       await api.complete(entry.ticket.fileId);
@@ -275,9 +280,11 @@ export class UploadQueue {
 
   /** 把文件传到 COS。暂停时一直不返回，由 pause 改变状态；继续时会重新进入。 */
   async #transfer(entry: Entry, target: NonNullable<UploadTicket["target"]>): Promise<void> {
-    if (entry.cos && entry.taskId) {
-      // 上一次的任务还在：让 SDK 接着做，不必重新计算已传分块的校验值
-      const { cos, taskId } = entry;
+    const { cos, taskId } = entry;
+    const task = cos?.getTaskList().find(({ id }) => id === taskId);
+    // SDK 只能重启这两种状态的任务，其他状态调用后不会有任何回应
+    if (cos && taskId && (task?.state === "paused" || task?.state === "error")) {
+      // 让 SDK 接着做，不必重新计算已传分块的校验值
       return new Promise((resolve, reject) => {
         this.#settle.set(entry, { resolve, reject });
         cos.restartTask(taskId);

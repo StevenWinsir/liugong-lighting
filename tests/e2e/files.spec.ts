@@ -146,6 +146,22 @@ test.describe("上传与下载", () => {
     for (const part of before) expect(parts.filter((number) => number === part)).toHaveLength(1);
   });
 
+  test("文件传完后通知网站失败，会自动重试，不会卡住或重传", async ({ page }, info) => {
+    await loginToPlayground(page);
+    let failures = 0;
+    await page.route("**/api/uploads/*/complete", async (route) => {
+      failures += 1;
+      if (failures <= 2) return route.abort("connectionreset");
+      return route.continue();
+    });
+    const path = info.outputPath("通知失败.zip");
+    await writeFile(path, Buffer.concat([samples.zip!, randomBytes(24 * MB)]));
+    const { key } = await pick(page, path);
+    await expect(row(page, "通知失败.zip")).toContainText("已完成", { timeout: 25_000 });
+    expect(failures).toBe(3);
+    expect((await partsOf(key!)).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+  });
+
   test("微信内置浏览器里点下载，提示去浏览器打开", async ({ browser }) => {
     const context = await browser.newContext({
       userAgent: "Mozilla/5.0 (Linux; Android 14) MicroMessenger/8.0.50",
@@ -179,6 +195,9 @@ test.describe("后台与消息", () => {
     const listed = page.getByRole("row").filter({ hasText: name });
     await expect(listed).toContainText("可用");
     await expect(listed).toContainText("作品素材");
+    await expect
+      .poll(() => listed.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBe(480);
     await expectAccessible(page);
     await listed.getByRole("button", { name: "删除" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "删除文件" }).click();

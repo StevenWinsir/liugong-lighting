@@ -254,6 +254,11 @@ describe("图片处理", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("immutable");
 
+    // 后台列表的小图取最小的一张
+    const thumbnail = await createThumbnail(actor, ticket.fileId);
+    const body = "body" in thumbnail ? thumbnail.body : Buffer.alloc(0);
+    expect(await sharp(body).metadata()).toMatchObject({ format: "webp", width: 480 });
+
     // 任务重做：结论不变，不多出文件
     const keys = await cosServer.keys("public");
     await getDb().update(files).set({ status: "verifying" });

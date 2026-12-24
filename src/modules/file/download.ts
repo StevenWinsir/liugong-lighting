@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getEnv } from "@/config/env";
 import { messages } from "@/config/messages";
 import { downloadLogs, fileDerivatives, files } from "@/db/schema";
@@ -10,10 +10,11 @@ import {
   contentDisposition,
   deleteObject,
   headObject,
+  publicUrl,
   readObject,
   signPrivateLink,
 } from "@/server/storage";
-import { visibleTo } from "./access";
+import { isThumbnail, visibleTo } from "./access";
 import { contentTypeOf, isPreviewable } from "./signature";
 
 const notFound = () => new AppError("not_found", messages.targetNotFound);
@@ -86,21 +87,23 @@ export type Thumbnail = { redirect: string } | { body: Buffer };
  */
 export async function createThumbnail(actor: Actor, fileId: string): Promise<Thumbnail> {
   const [image] = await getDb()
-    .select({ objectKey: fileDerivatives.objectKey })
+    .select({ bucket: fileDerivatives.bucket, objectKey: fileDerivatives.objectKey })
     .from(fileDerivatives)
     .innerJoin(files, eq(files.id, fileDerivatives.fileId))
     .where(
       and(
         eq(files.id, fileId),
         eq(files.status, "available"),
-        eq(fileDerivatives.bucket, "private"),
+        isThumbnail,
         visibleTo(actor),
       ),
     )
+    .orderBy(asc(fileDerivatives.width))
     .limit(1);
   if (!image) throw notFound();
   if (getEnv().APP_ENV !== "production") {
-    return { body: await readObject("private", image.objectKey) };
+    return { body: await readObject(image.bucket, image.objectKey) };
   }
+  if (image.bucket === "public") return { redirect: publicUrl(image.objectKey) };
   return { redirect: await signPrivateLink({ key: image.objectKey, contentType: "image/webp" }) };
 }

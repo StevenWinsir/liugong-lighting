@@ -1,7 +1,7 @@
-import { and, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, like, or, sql, type SQL } from "drizzle-orm";
 import type { Ability } from "@/config/permissions";
 import { uploadScenes, type UploadScene } from "@/config/upload";
-import { files } from "@/db/schema";
+import { fileDerivatives, files } from "@/db/schema";
 import { can, deny, scopeOf, type Actor } from "@/modules/identity";
 
 /** 每种用途由哪项权限决定能否上传、能否查看（handoff 12.2）。 */
@@ -47,3 +47,6 @@ export function visibleTo(actor: Actor): SQL {
   });
   return and(isNull(files.deletedAt), or(...conditions) ?? sql`false`)!;
 }
+
+/** 能当缩略图的衍生图。私有图片只有一张；官网素材有多种尺寸，使用时取最小的。 */
+export const isThumbnail = like(fileDerivatives.variant, "%.webp");

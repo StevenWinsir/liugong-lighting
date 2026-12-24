@@ -9,18 +9,18 @@ import { recordAudit } from "@/modules/audit";
 import { authorize, type Actor } from "@/modules/identity";
 import { getDb, type Transaction } from "@/server/db";
 import { AppError } from "@/server/errors";
-import { visibleTo } from "./access";
+import { isThumbnail, visibleTo } from "./access";
 import { isReferenced } from "./cleanup";
 import { isPreviewable } from "./signature";
 import { DRAFT_OWNER } from "./upload";
 
-/** 有私有缩略图时才显示预览小图。 */
+/** 生成过缩小图的才显示预览小图。 */
 const hasThumbnail = () =>
   exists(
     getDb()
       .select({ one: sql`1` })
       .from(fileDerivatives)
-      .where(and(eq(fileDerivatives.fileId, files.id), eq(fileDerivatives.bucket, "private"))),
+      .where(and(eq(fileDerivatives.fileId, files.id), isThumbnail)),
   );
 
 export type FileState = {
