@@ -81,6 +81,7 @@ export const fileHref = {
   reviewImage: (id: string) => `${routes.files}/${id}/thumbnail?size=large`,
 };
 
+export const exportHref = (kind: string) => `${routes.exports}/${kind}`;
 export const workHref = (slug: string) => `${routes.works}/${slug}`;
 export const serviceHref = (slug: string) => `${routes.services}/${slug}`;
 /** 从作品进入需求表单，带上建筑类型（handoff 9.8）。 */

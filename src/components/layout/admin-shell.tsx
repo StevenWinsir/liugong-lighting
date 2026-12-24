@@ -2,6 +2,7 @@
 
 import {
   ChartNoAxesColumn,
+  LayoutDashboard,
   FileText,
   FolderKanban,
   Files,
@@ -28,7 +29,8 @@ import { NavLink } from "./nav-link";
 import { MAIN_ID, SkipLink } from "./skip-link";
 
 const icons: Record<AdminNavIcon, LucideIcon> = {
-  dashboard: ChartNoAxesColumn,
+  dashboard: LayoutDashboard,
+  reports: ChartNoAxesColumn,
   inquiries: Inbox,
   customers: Users,
   quotes: FileText,

@@ -93,5 +93,11 @@ export const financeLimits = {
   reopenDays: 30,
 } as const;
 
+/** 看板一次显示几个月。 */
+export const dashboardLimits = { months: 12 } as const;
+
+/** 一次最多导出多少行，超过时要求缩小日期范围，避免占满内存（R8-06）。 */
+export const exportLimits = { maxRows: 50_000 } as const;
+
 /** 列表一律服务端分页（handoff 4.4）。 */
 export const listLimits = { pageSize: 20 } as const;

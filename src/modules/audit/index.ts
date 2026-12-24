@@ -126,3 +126,4 @@ export async function recordStatusChange(tx: Transaction, change: StatusChange):
     actorId: change.actorId,
   });
 }
+export { auditActionLabels, auditObjectLabels } from "./labels";
