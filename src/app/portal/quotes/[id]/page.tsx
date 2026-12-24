@@ -45,7 +45,7 @@ export default async function MyQuotePage({ params }: PageProps<"/portal/quotes/
         <Situation quote={quote} />
       </div>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           {quote.previous ? (
             <Panel title={`与第 ${quote.previous.versionNumber} 版的不同`}>
               <QuoteChanges before={quote.previous} after={quote} />
@@ -60,7 +60,7 @@ export default async function MyQuotePage({ params }: PageProps<"/portal/quotes/
             </Panel>
           ) : null}
         </div>
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Panel title="报价单">
             <QuotePdfLinks fileId={quote.pdfFileId} name={`${number} 第 ${versionNumber} 版`} />
           </Panel>

@@ -109,7 +109,7 @@ export function QuoteEditor({
   const amounts = previewOf(input);
 
   return (
-    <div ref={form} className="grid gap-6">
+    <div ref={form} className="grid grid-cols-1 gap-6">
       <Panel title="基本信息">
         <div className="grid items-start gap-5 sm:grid-cols-2">
           <Field label="项目名称" error={errors.title} required>

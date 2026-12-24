@@ -44,7 +44,7 @@ export default async function MyDeliverablePage({
       <p className="mt-1 tabular-nums">
         {deliverableTypes[deliverable.type]} · 剩余修改 {deliverable.remaining} 次
       </p>
-      <div className="mt-6 grid max-w-4xl gap-6">
+      <div className="mt-6 grid max-w-4xl grid-cols-1 gap-6">
         {latest ? (
           <>
             <Situation deliverable={deliverable} latest={latest} />
@@ -118,7 +118,7 @@ function VersionContent({ version }: { version: MyVersion }) {
   const previews = version.files.filter(({ kind }) => kind === "preview");
   const finals = version.files.filter(({ kind }) => kind === "final");
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div>
         {version.submittedAt ? (
           <p className="text-sm">
@@ -127,7 +127,7 @@ function VersionContent({ version }: { version: MyVersion }) {
         ) : null}
         <p className="mt-2 break-words whitespace-pre-line text-heading">{version.note}</p>
       </div>
-      <ul aria-label="审核稿" className="grid gap-6">
+      <ul aria-label={`第 ${version.versionNumber} 版审核稿`} className="grid grid-cols-1 gap-6">
         {previews.map((file) => (
           <li key={file.fileId}>
             {file.reviewReady && images.includes(file.extension) ? (
@@ -173,7 +173,7 @@ function VersionContent({ version }: { version: MyVersion }) {
         ))}
       </ul>
       {finals.length > 0 ? (
-        <section aria-label="正式版文件" className="border-t border-border pt-4">
+        <section aria-label={`第 ${version.versionNumber} 版正式版文件`} className="border-t border-border pt-4">
           <h3 className="flex items-center gap-2 font-medium text-heading">
             <Lock aria-hidden className="size-4" />
             正式版文件
@@ -192,7 +192,7 @@ function VersionContent({ version }: { version: MyVersion }) {
       {version.reviews.map((review) => (
         <section
           key={review.id}
-          aria-label="审核记录"
+          aria-label={`第 ${version.versionNumber} 版审核记录`}
           className="rounded-control border border-border bg-surface p-4"
         >
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

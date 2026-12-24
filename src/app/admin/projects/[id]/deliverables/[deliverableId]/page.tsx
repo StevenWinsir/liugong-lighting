@@ -86,7 +86,7 @@ export default async function DeliverablePage({
       ) : null}
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           {isActive && isPreparing ? (
             <Panel title={`准备第 ${(latest?.versionNumber ?? 0) + 1} 版`}>
               <Prepare deliverable={deliverable} draft={draft} />
@@ -102,7 +102,7 @@ export default async function DeliverablePage({
             </Panel>
           ))}
         </div>
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Panel title="成果信息">
             <FactList
               facts={[
@@ -196,7 +196,7 @@ function SubmittedVersion({
 }) {
   const pending = version.files.filter((file) => file.kind === "preview" && !file.reviewReady);
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div>
         <p className="text-sm">
           {version.submittedBy ?? "已删除的成员"}于{" "}
@@ -221,7 +221,7 @@ function SubmittedVersion({
       {version.reviews.map((review) => (
         <section
           key={review.id}
-          aria-label="审核记录"
+          aria-label={`第 ${version.versionNumber} 版审核记录`}
           className="rounded-control border border-border bg-surface p-4"
         >
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

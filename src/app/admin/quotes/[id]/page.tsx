@@ -125,7 +125,7 @@ export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id
       ) : null}
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Panel title="报价内容">
             <QuoteContent quote={quote} />
           </Panel>
@@ -141,7 +141,7 @@ export default async function QuotePage({ params }: PageProps<"/admin/quotes/[id
             </Panel>
           ) : null}
         </div>
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           {quote.answeredAt ? <AnswerPanel quote={quote} /> : null}
           {status === "draft" || status === "voided" ? null : (
             <Panel title="报价单">

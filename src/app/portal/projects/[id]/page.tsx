@@ -46,7 +46,7 @@ export default async function MyProjectPage({
       </div>
       <p className="mt-2">{explanations[status]}</p>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Panel title="成果">
             <Deliverables project={project} />
           </Panel>
@@ -61,7 +61,7 @@ export default async function MyProjectPage({
             </div>
           </Panel>
         </div>
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Panel title="项目信息">
             <FactList
               facts={[

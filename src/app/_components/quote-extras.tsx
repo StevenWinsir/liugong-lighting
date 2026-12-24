@@ -19,7 +19,7 @@ export function QuoteChanges({
   const changes = compareQuotes(before, after, formatFen);
   if (changes.length === 0) return <p>内容与第 {before.versionNumber} 版相同。</p>;
   return (
-    <Table label={`与第 ${before.versionNumber} 版的不同`}>
+    <Table label="两版对照">
       <thead>
         <TableRow>
           <TableHead>内容</TableHead>

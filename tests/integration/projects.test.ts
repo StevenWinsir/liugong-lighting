@@ -237,8 +237,16 @@ describe("成果与审核（R7-07、R7-08）", () => {
 
     const first = await submitVersion(designerA.actor, deliverableId, "第一稿，重点看檐口");
     expect(await listAwaitingReviews(customerA.actor)).toMatchObject([{ id: deliverableId, submittedVersion: 1 }]);
+    // 列表、详情和工作台的数字，各查询写法不同，结果要一致
+    const counts = { deliverableTotal: 1, inReviewTotal: 1, approvedTotal: 0 };
+    expect((await listMyProjects(customerA.actor, 1)).items).toMatchObject([counts]);
+    expect((await listProjects(designerA.actor, projectListSchema.parse({}))).items).toMatchObject([counts]);
+    for (const project of [await getMyProject(customerA.actor, projectId), await getProject(designerA.actor, projectId)]) {
+      expect(project).toMatchObject({ ...counts, deliverables: [{ id: deliverableId, submittedVersion: 1 }] });
+    }
     const input = { deliverableId, versionId: first.versionId };
     await requestChanges(customerA.actor, { ...input, comments: ["顶部太亮", "入口再加强"] }, ip);
+    expect(await getProjectBoard(designerA.actor)).toMatchObject({ inProgress: 1, changesRequested: 1 });
     expect(await getMyDeliverable(customerA.actor, deliverableId)).toMatchObject({ status: "changes_requested", remaining: 2 });
 
     const { versions } = await getDeliverable(designerA.actor, deliverableId);

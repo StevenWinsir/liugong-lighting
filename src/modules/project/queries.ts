@@ -46,9 +46,9 @@ function assertCustomer(actor: Actor): void {
   if (scopeOf(actor, "project.view") !== "own") deny(actor, "project.view");
 }
 
-/** 项目里处于某种状态的成果数。 */
+/** 项目里处于某种状态的成果数。单表查询时 Drizzle 会省去列的表名，子查询里必须写全。 */
 const deliverableCount = (condition?: SQL) =>
-  sql<number>`(select count(*)::int from deliverables d where d.project_id = ${projects.id}${condition ? sql` and ${condition}` : sql``})`;
+  sql<number>`(select count(*)::int from deliverables d where d.project_id = projects.id${condition ? sql` and ${condition}` : sql``})`;
 
 const rowColumns = {
   id: projects.id,
@@ -126,7 +126,7 @@ const milestonesOf = (projectId: string) =>
 export type MilestoneItem = Awaited<ReturnType<typeof milestonesOf>>[number];
 
 /** 最近一次提交的版本号；还没提交过为 null。 */
-const submittedVersion = sql<number | null>`(select max(v.version_number) from deliverable_versions v where v.deliverable_id = ${deliverables.id} and v.submitted_at is not null)`;
+const submittedVersion = sql<number | null>`(select max(v.version_number) from deliverable_versions v where v.deliverable_id = deliverables.id and v.submitted_at is not null)`;
 
 const deliverableColumns = {
   id: deliverables.id,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { FormFailure } from "@/components/form/form-failure";
 import { optionsOf, type Option } from "@/components/form/options";
 import { useActionForm } from "@/components/form/use-action-form";
@@ -299,12 +299,15 @@ export function RemoveMilestone({ projectId, milestone }: { projectId: string; m
 /** 员工写留言。必须先选谁能看到，没有默认值（R7-10）。 */
 export function StaffMessageForm({ projectId }: { projectId: string }) {
   const content = useRef<HTMLTextAreaElement>(null);
+  const [visibility, setVisibility] = useState("");
   const { failure, errors, formProps, submitProps } = useActionForm({
     schema: staffMessageSchema,
     action: postStaffMessageAction,
     extra: () => ({ projectId }),
     onSuccess: () => {
       if (content.current) content.current.value = "";
+      // 每条都重新选，免得下一条内部的话沿用“客户可见”
+      setVisibility("");
     },
   });
   return (
@@ -317,6 +320,8 @@ export function StaffMessageForm({ projectId }: { projectId: string }) {
           <RadioGroup
             {...control}
             name="visibility"
+            value={visibility}
+            onValueChange={setVisibility}
             options={[
               { value: "customer", label: "客户可见，会发邮件通知客户" },
               { value: "internal", label: "仅内部可见，只有工作室成员能看到" },

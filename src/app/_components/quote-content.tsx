@@ -33,7 +33,7 @@ type Quote = {
 export function QuoteContent({ quote }: { quote: Quote }) {
   const { items, discount, taxRate } = quote;
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <FactList
         facts={[
           ["项目名称", quote.title],
@@ -51,26 +51,34 @@ export function QuoteContent({ quote }: { quote: Quote }) {
         <thead>
           <TableRow>
             <TableHead>名称</TableHead>
-            <TableHead numeric>数量</TableHead>
-            <TableHead numeric>单价</TableHead>
+            <TableHead numeric className="max-sm:hidden">
+              数量
+            </TableHead>
+            <TableHead numeric className="max-sm:hidden">
+              单价
+            </TableHead>
             <TableHead numeric>金额</TableHead>
           </TableRow>
         </thead>
         <tbody>
           {items.map((item, index) => (
             <TableRow key={index} className="align-top">
-              <TableCell className="min-w-48 whitespace-normal">
+              <TableCell className="whitespace-normal sm:min-w-48">
                 <span className="font-medium text-heading">{item.name}</span>
+                {/* 手机上放不下四列，数量和单价写在名称下面，金额不用横向滚动就能看到 */}
+                <span className="block tabular-nums sm:hidden">
+                  {formatDecimal(item.quantity, 2)} {item.unit} × <Money fen={item.unitPrice} />
+                </span>
                 {item.description ? (
                   <span className="mt-1 block break-words whitespace-pre-line">
                     {item.description}
                   </span>
                 ) : null}
               </TableCell>
-              <TableCell numeric>
+              <TableCell numeric className="max-sm:hidden">
                 {formatDecimal(item.quantity, 2)} {item.unit}
               </TableCell>
-              <TableCell numeric>
+              <TableCell numeric className="max-sm:hidden">
                 <Money fen={item.unitPrice} />
               </TableCell>
               <TableCell numeric>
