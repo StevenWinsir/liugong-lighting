@@ -1,9 +1,11 @@
 import { expect } from "vitest";
+import { createCosServer } from "./cos";
 import { testMailPort } from "./env";
 import { TestMailServer } from "./mail-server";
 
 export const mailServer = new TestMailServer();
 export const startMail = () => mailServer.start(testMailPort);
+export const cosServer = createCosServer("integration");
 
 /** 从最近一封邮件里取验证码 */
 export function codeFor(email: string): string {
