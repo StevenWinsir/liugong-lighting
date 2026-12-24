@@ -5,8 +5,7 @@ import { accounts, customerProfiles, users } from "@/db/schema";
 import { getActor, type Actor } from "@/modules/identity";
 import { getAuth } from "@/server/auth";
 import { getDb } from "@/server/db";
-
-export const TEST_PASSWORD = "correct horse battery";
+import { TEST_PASSWORD } from "./credentials";
 
 /** 清空全部业务数据。只会在名称以 _test 结尾的库中执行，见 integration-setup。 */
 export async function resetDatabase(): Promise<void> {

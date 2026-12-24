@@ -1,5 +1,6 @@
 /** 测试用的环境变量。都是固定的假值，只在测试中使用。 */
 export const testMailPort = 52_890;
+export const testHelperPort = 52_891;
 
 export const testEnv = {
   APP_ENV: "development",

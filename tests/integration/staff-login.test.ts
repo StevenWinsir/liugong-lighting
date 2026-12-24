@@ -24,9 +24,9 @@ import {
   createUser,
   resetDatabase,
   signInAs,
-  TEST_PASSWORD as password,
   toRequestHeaders,
 } from "../support/factory";
+import { TEST_PASSWORD as password } from "../support/credentials";
 import { expectAppError, mailServer, startMail, tokenFor } from "../support/integration";
 
 const ip = "203.0.113.10";
