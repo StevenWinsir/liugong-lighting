@@ -132,11 +132,17 @@ export async function deleteFile(actor: Actor, fileId: string, ip: string): Prom
   });
 }
 
-/** 业务模块移除自己引用的文件：标记删除，保留期过后由清理任务彻底删除。权限由调用方检查。 */
+/**
+ * 业务模块移除自己引用的文件：标记删除，保留期过后由清理任务彻底删除。权限由调用方检查。
+ * 还没传完的直接转为待清理，残留分块随下一次清理删除。
+ */
 export async function discardFile(tx: Transaction, fileId: string): Promise<void> {
   await tx
     .update(files)
-    .set({ deletedAt: sql`now()` })
+    .set({
+      deletedAt: sql`now()`,
+      status: sql`case when ${files.status} = 'pending' then 'discarded' else ${files.status} end`,
+    })
     .where(and(eq(files.id, fileId), isNull(files.deletedAt)));
 }
 

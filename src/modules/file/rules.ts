@@ -62,9 +62,14 @@ const checkLimits = (scene: UploadScene, input: UploadFileInput, context: z.Refi
   if (reason) context.addIssue({ code: "custom", path: ["name"], message: reason });
 };
 
-/** 给业务模块的上传规则加上该用途的格式和大小限制。 */
-export const withUploadLimits = <S extends z.ZodType<UploadFileInput>>(scene: UploadScene, schema: S) =>
-  schema.superRefine((input, context) => checkLimits(scene, input, context));
+/** 给业务模块的上传规则加上该用途的格式和大小限制。用途取决于输入时，传入判断函数。 */
+export const withUploadLimits = <S extends z.ZodType<UploadFileInput>>(
+  scene: UploadScene | ((input: z.output<S>) => UploadScene),
+  schema: S,
+) =>
+  schema.superRefine((input, context) =>
+    checkLimits(typeof scene === "function" ? scene(input as z.output<S>) : scene, input, context),
+  );
 
 export const createUploadSchema = z
   .object({

@@ -1,4 +1,4 @@
-export { uploadableScenes, type PermitHolder, type Uploader } from "./access";
+export { hasReviewCopy, uploadableScenes, type PermitHolder, type Uploader } from "./access";
 export { cleanUpFiles, runScheduledCleanup, type CleanupPlan, type CleanupReport } from "./cleanup";
 export { createDownload, createThumbnail, type DownloadMode, type Thumbnail } from "./download";
 export { inspectImage, type ImageInfo } from "./images";
@@ -22,5 +22,6 @@ export {
   createUpload,
   removeUpload,
   renewUpload,
+  storeGeneratedFile,
   type UploadTicket,
 } from "./upload";

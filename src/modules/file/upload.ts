@@ -18,6 +18,7 @@ import {
   deleteObject,
   headObject,
   issueUploadCredential,
+  putObject,
   targetOf,
   type BucketTarget,
   type UploadCredential,
@@ -273,4 +274,38 @@ export async function removeUpload(
     // 记录还在，清理任务会再处理
     getLogger().warn({ err: error, fileId }, "移除上传时清除残留失败，留给清理任务");
   }
+}
+
+/** 登记一个由系统生成的文件，例如报价单 PDF。没有上传人，内容当场写入，不需要再校验。 */
+export async function storeGeneratedFile({ scene, owner, name, body }: {
+  scene: UploadScene;
+  owner: { type: string; id: string };
+  name: string;
+  body: Buffer;
+}): Promise<string> {
+  const extension = formatOf(name);
+  const objectKey = objectKeyFor(scene, extension);
+  const db = getDb();
+  // 先登记再写入存储：中途失败时，清理任务才找得到残留
+  const [file] = await db
+    .insert(files)
+    .values({
+      bucket: "private",
+      objectKey,
+      originalName: name,
+      extension,
+      size: body.length,
+      scene,
+      ownerType: owner.type,
+      ownerId: owner.id,
+    })
+    .returning({ id: files.id });
+  await putObject("private", objectKey, body, contentTypeOf(extension));
+  const stored = await headObject("private", objectKey);
+  if (stored?.size !== body.length) throw new Error("写入存储后大小不一致");
+  await db
+    .update(files)
+    .set({ status: "available", checksum: stored.checksum })
+    .where(eq(files.id, file!.id));
+  return file!.id;
 }

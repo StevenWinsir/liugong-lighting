@@ -1,7 +1,7 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, not, or, sql } from "drizzle-orm";
 import { getEnv } from "@/config/env";
 import { messages } from "@/config/messages";
-import { downloadLogs, fileDerivatives, files } from "@/db/schema";
+import { deliverables, downloadLogs, fileDerivatives, files } from "@/db/schema";
 import type { Actor } from "@/modules/identity";
 import { getDb } from "@/server/db";
 import { AppError } from "@/server/errors";
@@ -14,7 +14,14 @@ import {
   readObject,
   signPrivateLink,
 } from "@/server/storage";
-import { isThumbnail, visibleTo } from "./access";
+import {
+  inDeliverable,
+  isThumbnail,
+  needsReviewCopy,
+  reviewVariants,
+  submittedToMe,
+  visibleTo,
+} from "./access";
 import { contentTypeOf, isPreviewable } from "./signature";
 
 const notFound = () => new AppError("not_found", messages.targetNotFound);
@@ -42,6 +49,36 @@ async function assertUnchanged(file: { id: string; objectKey: string; checksum: 
 
 export type DownloadMode = "attachment" | "inline";
 
+/** 客户点了自己项目的正式版：说明为什么还不能下载（R7-T10）。别人的文件不会走到这里。 */
+async function explainLockedFinal(actor: Actor, fileId: string): Promise<AppError | null> {
+  if (actor.role !== "customer") return null;
+  const [file] = await getDb()
+    .select({ approved: isApproved() })
+    .from(files)
+    .where(
+      and(
+        eq(files.id, fileId),
+        eq(files.scene, "deliverableFinal"),
+        eq(files.status, "available"),
+        isNull(files.deletedAt),
+        submittedToMe(actor),
+      ),
+    );
+  if (!file) return null;
+  return new AppError(
+    "conflict",
+    file.approved
+      ? "正式版要在款项结清后才能下载。需要提前使用，请与我们联系。"
+      : "正式版要在您确认成果、并且款项结清后才能下载。",
+  );
+}
+
+/** 文件所属的成果是不是已经确认，用来说明还差哪一步。 */
+const isApproved = () => sql<boolean>`${inDeliverable(eq(deliverables.status, "approved"))}`;
+
+const reviewCopyPending = () =>
+  new AppError("conflict", "审核稿正在生成，通常几分钟内完成，请稍后再打开。");
+
 /**
  * 签发一次下载或预览。归属和状态写在查询条件里，查不到就是“不存在”，不会产生链接；
  * 先写下载记录再给出链接（handoff 14.4）。
@@ -58,6 +95,7 @@ export async function createDownload(
       name: files.originalName,
       extension: files.extension,
       checksum: files.checksum,
+      scene: files.scene,
     })
     .from(files)
     .where(and(eq(files.id, fileId), eq(files.status, "available"), visibleTo(actor)));
@@ -66,26 +104,57 @@ export async function createDownload(
       { alert: "access_denied", fileId, userId: actor.userId, role: actor.role },
       "下载被拒绝：文件不存在、不可用或无权查看",
     );
-    throw notFound();
+    throw (await explainLockedFinal(actor, fileId)) ?? notFound();
   }
   await assertUnchanged(file);
+  let { objectKey, name } = file;
+  if (needsReviewCopy(actor, file)) {
+    const copy = await reviewCopyOf(fileId);
+    if (!copy) throw reviewCopyPending();
+    objectKey = copy.objectKey;
+    name = `审核稿-${file.name}`;
+  }
   await getDb()
     .insert(downloadLogs)
-    .values({ fileId: file.id, fileName: file.name, userId: actor.userId, ip });
+    .values({ fileId: file.id, fileName: name, userId: actor.userId, ip });
   return signPrivateLink({
-    key: file.objectKey,
+    key: objectKey,
     contentType: contentTypeOf(file.extension),
-    disposition: contentDisposition(mode, file.name),
+    disposition: contentDisposition(mode, name),
   });
+}
+
+async function reviewCopyOf(fileId: string): Promise<{ objectKey: string } | undefined> {
+  const [copy] = await getDb()
+    .select({ objectKey: fileDerivatives.objectKey })
+    .from(fileDerivatives)
+    .where(and(eq(fileDerivatives.fileId, fileId), eq(fileDerivatives.variant, reviewVariants.file)));
+  return copy;
 }
 
 export type Thumbnail = { redirect: string } | { body: Buffer };
 
 /**
- * 私有图片的缩略图。生产环境跳转到短时链接；其他环境由网站中转，
+ * 私有图片的缩略图。成果预览版给客户看的一律是带水印的副本；员工没有水印也能看，便于检查原稿。
+ * large 为成果审核页上看的大图。
+ *
+ * 生产环境跳转到短时链接；其他环境由网站中转，
  * 因为备案完成前没有自定义域名，存储桶的默认域名只能下载、不能显示（handoff 14.1）。
  */
-export async function createThumbnail(actor: Actor, fileId: string): Promise<Thumbnail> {
+export async function createThumbnail(
+  actor: Actor,
+  fileId: string,
+  size: "small" | "large" = "small",
+): Promise<Thumbnail> {
+  const reviewCopy = eq(fileDerivatives.variant, reviewVariants[size]);
+  const isPreview = eq(files.scene, "deliverablePreview");
+  // 大图只有审核稿才有；小图里，客户看成果时只能取带水印的那张
+  const wanted =
+    size === "large"
+      ? and(isPreview, reviewCopy)
+      : actor.role === "customer"
+        ? or(and(isPreview, reviewCopy), and(not(isPreview), isThumbnail))
+        : isThumbnail;
   const [image] = await getDb()
     .select({ bucket: fileDerivatives.bucket, objectKey: fileDerivatives.objectKey })
     .from(fileDerivatives)
@@ -94,7 +163,7 @@ export async function createThumbnail(actor: Actor, fileId: string): Promise<Thu
       and(
         eq(files.id, fileId),
         eq(files.status, "available"),
-        isThumbnail,
+        wanted,
         visibleTo(actor),
       ),
     )

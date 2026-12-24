@@ -1,9 +1,18 @@
-import { and, eq, exists, isNull, like, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, isNotNull, isNull, like, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { Ability } from "@/config/permissions";
 import { uploadScenes, type UploadScene } from "@/config/upload";
-import { fileDerivatives, files, inquiries } from "@/db/schema";
+import {
+  deliverableFiles,
+  deliverables,
+  deliverableVersions,
+  fileDerivatives,
+  files,
+  inquiries,
+  projects,
+  quotes,
+} from "@/db/schema";
 import { getDb } from "@/server/db";
-import { can, deny, scopeOf, type Actor } from "@/modules/identity";
+import { can, deny, participates, scopeOf, type Actor } from "@/modules/identity";
 
 /**
  * 没有登录、凭上传许可操作的人（handoff R6-03）。许可只对应一个业务对象，由业务模块核对后给出；
@@ -34,14 +43,16 @@ const sceneAbilities: Record<UploadScene, { upload: readonly Ability[]; view: Ab
   workDrawing: { upload: ["content.manage"], view: "content.manage" },
   workBrochure: { upload: ["content.manage"], view: "content.manage" },
   contractVoucher: { upload: ["finance.manage"], view: "finance.view" },
+  // 由系统生成，谁都不能上传
+  quotePdf: { upload: [], view: "quote.view" },
 };
 
 /**
- * 能不能为某种用途上传。文件先归在上传人自己的表单里，所以按 own 判断；
- * 设计师只能上传到自己参与的项目，项目表在 R7 建立，在此之前一律拒绝。
+ * 能不能为某种用途上传到自己的表单里。文件先归上传人自己，所以按 own 判断。
+ * 设计师的成果文件直接传到成果名下，由 project 模块核对是不是项目成员，不走这里。
  */
 export function authorizeUpload(actor: Actor, scene: UploadScene): void {
-  if (!canUpload(actor, scene)) deny(actor, sceneAbilities[scene].upload[0]!);
+  if (!canUpload(actor, scene)) deny(actor, sceneAbilities[scene].upload[0] ?? sceneAbilities[scene].view);
 }
 
 const canUpload = (actor: Actor, scene: UploadScene) =>
@@ -51,32 +62,86 @@ const canUpload = (actor: Actor, scene: UploadScene) =>
 export const uploadableScenes = (actor: Actor): UploadScene[] =>
   (Object.keys(uploadScenes) as UploadScene[]).filter((scene) => canUpload(actor, scene));
 
-/**
- * 当前用户能看到的文件，直接带进数据库查询（handoff 12.3）。
- * 客户能看到自己上传的，以及自己询单名下的附件（包括登录前上传的）。成果、合同的归属和放行条件取决于项目，由 R7、R8 在这里补充，
- * 没有补充之前不可见。
- */
+/** 自己询单名下的附件，包括登录前上传的。 */
+const inMyInquiry = (actor: Actor): SQL =>
+  exists(
+    getDb()
+      .select({ one: sql`1` })
+      .from(inquiries)
+      .where(
+        and(
+          eq(files.ownerType, "inquiry"),
+          eq(inquiries.id, files.ownerId),
+          eq(inquiries.customerId, actor.userId),
+          isNull(inquiries.deletedAt),
+        ),
+      ),
+  );
+
+/** 发给自己的报价单。 */
+const inMyQuote = (actor: Actor): SQL =>
+  exists(
+    getDb()
+      .select({ one: sql`1` })
+      .from(quotes)
+      .innerJoin(inquiries, eq(inquiries.id, quotes.inquiryId))
+      .where(
+        and(
+          eq(quotes.pdfFileId, files.id),
+          notInArray(quotes.status, ["draft", "voided"]),
+          eq(inquiries.customerId, actor.userId),
+          isNull(inquiries.deletedAt),
+        ),
+      ),
+  );
+
+/** 符合条件的项目里的成果文件。 */
+export const inDeliverable = (condition: SQL): SQL =>
+  exists(
+    getDb()
+      .select({ one: sql`1` })
+      .from(deliverableFiles)
+      .innerJoin(deliverableVersions, eq(deliverableVersions.id, deliverableFiles.versionId))
+      .innerJoin(deliverables, eq(deliverables.id, deliverableVersions.deliverableId))
+      .innerJoin(projects, eq(projects.id, deliverables.projectId))
+      .where(and(eq(deliverableFiles.fileId, files.id), isNull(projects.deletedAt), condition)),
+  );
+
+/** 自己项目里已经提交审核的成果。还在准备的版本客户看不到。 */
+export const submittedToMe = (actor: Actor): SQL =>
+  inDeliverable(
+    and(eq(projects.customerId, actor.userId), isNotNull(deliverableVersions.submittedAt))!,
+  );
+
+/** 只能看到一部分的角色，每种用途各自的条件。没有列出的一律不可见。 */
+function partlyVisible(actor: Actor, scene: UploadScene, scope: "own" | "assigned"): SQL | undefined {
+  if (scope === "assigned") {
+    return scene === "deliverablePreview" || scene === "deliverableFinal"
+      ? inDeliverable(participates(actor))
+      : undefined;
+  }
+  switch (scene) {
+    case "inquiryAttachment":
+      return or(eq(files.uploadedBy, actor.userId), inMyInquiry(actor));
+    case "quotePdf":
+      return inMyQuote(actor);
+    case "deliverablePreview":
+      return submittedToMe(actor);
+    // 正式版要成果已确认、款项已结清才能下载（handoff 10.6）。收款和手动放行在 R8 建立，
+    // 由 R8 在这里加上条件；在此之前客户一律不能下载，原因见 download.ts
+    default:
+      return undefined;
+  }
+}
+
+/** 当前用户能看到的文件，直接带进数据库查询（handoff 12.3）。 */
 export function visibleTo(actor: Actor): SQL {
   const conditions = (Object.keys(uploadScenes) as UploadScene[]).flatMap((scene) => {
     const scope = scopeOf(actor, sceneAbilities[scene].view);
+    if (!scope) return [];
     if (scope === "all") return [eq(files.scene, scene)];
-    if (scope === "own" && scene === "inquiryAttachment") {
-      const inMyInquiry = exists(
-        getDb()
-          .select({ one: sql`1` })
-          .from(inquiries)
-          .where(
-            and(
-              eq(files.ownerType, "inquiry"),
-              eq(inquiries.id, files.ownerId),
-              eq(inquiries.customerId, actor.userId),
-              isNull(inquiries.deletedAt),
-            ),
-          ),
-      );
-      return [and(eq(files.scene, scene), or(eq(files.uploadedBy, actor.userId), inMyInquiry))];
-    }
-    return [];
+    const condition = partlyVisible(actor, scene, scope);
+    return condition ? [and(eq(files.scene, scene), condition)] : [];
   });
   return and(isNull(files.deletedAt), or(...conditions) ?? sql`false`)!;
 }
@@ -86,3 +151,25 @@ export const isPublicScene = (scene: UploadScene) => scene === "workAsset" || sc
 
 /** 能当缩略图的衍生图。私有图片只有一张；官网素材有多种尺寸，使用时取最小的。 */
 export const isThumbnail = like(fileDerivatives.variant, "%.webp");
+
+/** 带“审核稿”水印的副本，客户只能拿到它。名称不以 .webp 结尾，不会被当成普通缩略图。 */
+export const reviewVariants = {
+  /** 与原文件同样的尺寸和格式，供下载 */
+  file: "review",
+  /** 页面上看的大图和小图，只有图片有 */
+  large: "review-large",
+  small: "review-small",
+} as const;
+
+/** 审核稿已经生成。查询必须已连接 files。 */
+export const hasReviewCopy = (): SQL =>
+  exists(
+    getDb()
+      .select({ one: sql`1` })
+      .from(fileDerivatives)
+      .where(and(eq(fileDerivatives.fileId, files.id), eq(fileDerivatives.variant, reviewVariants.file))),
+  );
+
+/** 客户看预览版只能看带水印的副本。视频没有水印，直接看原文件（handoff 10.6 只要求图片和 PDF）。 */
+export const needsReviewCopy = (actor: Actor, file: { scene: UploadScene; extension: string }) =>
+  actor.role === "customer" && file.scene === "deliverablePreview" && file.extension !== "mp4";
