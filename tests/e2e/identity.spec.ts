@@ -143,6 +143,7 @@ test.describe("员工登录与权限", () => {
     await expect(page).toHaveURL("/admin/members");
 
     await page.getByRole("button", { name: "退出" }).click();
+    await expect(page).toHaveURL("/staff/login");
     await staffPassword(page, email);
     await page.getByRole("button", { name: /用备用码/ }).click();
     await page.getByLabel("备用码").fill(backupCodes[0]!);
