@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { siteNavigation } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { Logo } from "../brand/logo";
@@ -7,8 +8,16 @@ import { Container } from "./container";
 import { NavLink } from "./nav-link";
 import { SiteMenu } from "./site-menu";
 
-/** 官网页头：始终固定在顶部，“提交需求”在任何宽度都可见。登录后的状态在 R3 单独加载。 */
-export function SiteHeader() {
+/** 官网页头：始终固定在顶部，“提交需求”在任何宽度都可见。登录状态由页面层单独加载后传入。 */
+export function SiteHeader({
+  account,
+  menuAccount,
+}: {
+  /** 桌面导航里的登录或账户链接 */
+  account: ReactNode;
+  /** 手机菜单里的登录或账户链接 */
+  menuAccount: ReactNode;
+}) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <Container className="flex h-16 items-center gap-2 lg:h-18">
@@ -29,13 +38,11 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <Button asChild variant="ghost" className="hidden px-3 md:inline-flex lg:px-4">
-          <Link href={routes.login}>登录</Link>
-        </Button>
+        {account}
         <Button asChild className="px-4 sm:px-5">
           <Link href={routes.inquiry}>提交需求</Link>
         </Button>
-        <SiteMenu />
+        <SiteMenu account={menuAccount} />
       </Container>
     </header>
   );

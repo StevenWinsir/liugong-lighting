@@ -69,6 +69,10 @@ cp .env.example .env.local
 | `LOG_LEVEL` | `info` |
 | `DATABASE_URL` | `postgresql://liugong:liugong-local@127.0.0.1:5432/liugong_dev` |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32` 的输出 |
+| `BETTER_AUTH_SECRET` | 再执行一次 `openssl rand -base64 32`，不要与上一个相同 |
+| `MAIL_PRIMARY_URL` | `log://`，邮件不会真正发出，内容显示在运行 `npm run dev` 的终端里 |
+| `MAIL_BACKUP_URL` | 留空 |
+| `MAIL_FROM` | `no-reply@mail.example.com` |
 
 使用远程数据库时，把 `DATABASE_URL` 换成它的地址，并注意：
 
@@ -95,6 +99,18 @@ npm run worker:dev
 
 提示“环境变量校验未通过”时，先确认 `.env.local` 就在当前目录，并且已经保存。
 
+### 7. 登录
+
+**客户**：打开 <http://localhost:52888/login>，填任意邮箱获取验证码，到运行 `npm run dev` 的终端里找“日志通道”那一行，其中的 6 位数字就是验证码。
+
+**管理员**：先创建账号，把邮箱和姓名换成自己的：
+
+```bash
+npm run admin:create -- --email admin@example.com --name 负责人
+```
+
+终端会显示一条设置密码的链接。设好密码后在 <http://localhost:52888/staff/login> 登录，按提示用手机验证器扫码开启两步验证，才能进入后台。设计师由管理员在“成员”页面添加。
+
 ## 常用命令
 
 | 命令 | 作用 |
@@ -109,6 +125,7 @@ npm run worker:dev
 | `npm run db:generate` | 修改 `src/db/schema` 后生成迁移文件，生成后必须人工阅读 |
 | `npm run db:migrate`、`npm run db:seed` | 执行迁移、写入基础数据（可重复执行） |
 | `npm run db:seed:demo` | 写入演示数据，生产环境会拒绝执行 |
+| `npm run admin:create -- --email 邮箱 --name 姓名` | 创建管理员；已存在时重发设置密码的链接。加 `--reset-two-factor` 清除两步验证 |
 
 集成测试会清空数据，只允许连接名称以 `_test` 结尾的库：
 
@@ -116,15 +133,21 @@ npm run worker:dev
 DATABASE_URL=postgresql://liugong:liugong-local@127.0.0.1:5432/liugong_test npm run test:integration
 ```
 
-端到端测试针对生产构建结果，首次运行先装浏览器，并先停掉正在运行的 dev 和 worker：
+端到端测试针对生产构建结果，**从 R3 起同样会清空数据**，也只允许连接 `_test` 库。邮件发给测试自带的收件服务，不会外发。首次运行先装浏览器，并先停掉正在运行的 dev 和 worker：
 
 ```bash
 npx playwright install chromium
 ```
 
 ```bash
-npm run build && npm run test:e2e
+export DATABASE_URL=postgresql://liugong:liugong-local@127.0.0.1:5432/liugong_test
 ```
+
+```bash
+npm run db:migrate && npm run build && npm run test:e2e
+```
+
+测完执行 `unset DATABASE_URL`，或关掉这个终端，否则之后的命令仍会连到测试库。
 
 ## 目录
 
@@ -133,7 +156,7 @@ npm run build && npm run test:e2e
 | `src/app` | 页面和接口入口 |
 | `src/components` | 界面组件 |
 | `src/modules` | 业务规则，按业务域划分，只能通过各自的 `index` 或 `client` 入口调用 |
-| `src/server` | 数据库连接、日志、错误、健康检查 |
+| `src/server` | 数据库连接、登录组件、邮件、限流、日志、错误、健康检查 |
 | `src/config` | 环境变量、程序常量、站点设置定义 |
 | `src/db` | 表结构、迁移、种子数据 |
 | `src/worker` | 后台进程入口 |

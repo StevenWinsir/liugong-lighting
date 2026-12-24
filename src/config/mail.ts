@@ -1,8 +1,16 @@
 import { site } from "./site";
 
-/** 邮件用途、标题与模板的对应关系。模板在 R3、R4 实现。 */
+/** 邮件用途、标题与模板的对应关系。登录相关的模板在 src/server/mail，其余在 R4 起实现。 */
 export const mails = {
   loginCode: { subject: `${site.name}登录验证码`, template: "login-code" },
+  loginUnavailable: { subject: `${site.name}登录提醒`, template: "login-unavailable" },
+  emailChangeCode: { subject: `${site.name}更换邮箱验证码`, template: "email-change-code" },
+  emailChangeUnavailable: {
+    subject: `${site.name}更换邮箱提醒`,
+    template: "email-change-unavailable",
+  },
+  emailChanged: { subject: `${site.name}：登录邮箱已更换`, template: "email-changed" },
+  staffPassword: { subject: `${site.name}：设置后台登录密码`, template: "staff-password" },
   inquiryReceipt: { subject: `${site.name}已收到您的需求`, template: "inquiry-receipt" },
   inquiryNeedsInfo: { subject: `${site.name}：您的需求需要补充资料`, template: "inquiry-needs-info" },
   worksStatement: { subject: `${site.name}作品说明`, template: "works-statement" },

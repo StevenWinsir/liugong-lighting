@@ -1,0 +1,11 @@
+远程开发库实测（2026-12-23，PostgreSQL 18.6，库 liugong_dev，生产构建，系统 Chrome）
+
+迁移 0002、0003 执行完成；种子首次写入 9 条，第二次写入 0 条；共 18 张业务表。
+用 R3-Check@Example.com 登录（故意大小写混写）：
+  未登录打开 /portal/account → /login?next=%2Fportal%2Faccount → 验证码登录 → 回到 /portal/account
+  数据库记录：email=r3-check@example.com，email_verified=true，role=customer，客户档案 1 条；退出后会话 0 条
+
+耗时：获取验证码 5.4 秒，登录并打开账户页 7.4 秒，刷新 1.3 秒，退出 3.2 秒。
+原因：本机到远程库每次往返约 0.4 秒，一次登录要访问十几次。数据库与网站在同一内网时没有这个问题。
+
+核对后已删除该测试账号及本次的限流计数。

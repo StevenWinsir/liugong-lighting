@@ -1,0 +1,7 @@
+R3-T3：用生产构建启动网站，直接调用“获取验证码”，中途停止并重新启动网站进程（2026-12-23，本机 PostgreSQL 16.15，日志邮件通道）
+
+第一次                {"ok":true,"data":{"email":"t3@example.com","sender":"no-reply@mail.example.com"}}
+60 秒内第二次         {"ok":false,"message":"验证码刚刚发送过，请 60 秒后再获取。"}
+重启网站后立即再试     {"ok":false,"message":"验证码刚刚发送过，请 60 秒后再获取。"}
+
+每日 10 次、每小时每 IP 20 次、并发只放行一次：见 tests/integration/customer-login.test.ts“发送限制”。

@@ -18,6 +18,9 @@ env:
   LOG_LEVEL: info
   # 仅存在于本次运行的临时数据库
   DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/liugong_test
+  # 日志通道，不会真正发送邮件；端到端测试另用本机的收件替身
+  MAIL_PRIMARY_URL: log://
+  MAIL_FROM: no-reply@mail.example.com
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -80,9 +83,11 @@ jobs:
       - run: npm ci
       - name: 生成本次运行使用的加密密钥
         run: |
-          key=$(openssl rand -base64 32)
-          echo "::add-mask::$key"
-          echo "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
+          for name in NEXT_SERVER_ACTIONS_ENCRYPTION_KEY BETTER_AUTH_SECRET; do
+            key=$(openssl rand -base64 32)
+            echo "::add-mask::$key"
+            echo "$name=$key" >> "$GITHUB_ENV"
+          done
       - run: npm run db:migrate
       - run: npm run build
       - run: npx playwright install --with-deps chromium

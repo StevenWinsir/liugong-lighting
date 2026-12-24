@@ -1,22 +1,47 @@
 import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Env } from "@/config/env";
+import { defaultFaqs, defaultServices } from "@/config/default-content";
 import { siteSettingDefinitions } from "@/config/site-settings";
-import { siteSettings } from "./schema";
+import { faqs, services, siteSettings } from "./schema";
 
 type SeedDatabase = Pick<NodePgDatabase<Record<string, unknown>>, "insert">;
 
-/** 基础数据：站点设置默认值。可在生产重复执行，不覆盖已有内容。返回新写入的条数。 */
+/** 基础数据：站点设置默认值、服务项、常见问题。可在生产重复执行，不覆盖已有内容。返回新写入的条数。 */
 export async function seedBaseData(db: SeedDatabase): Promise<number> {
-  const rows = Object.entries(siteSettingDefinitions).flatMap(([group, entries]) =>
+  const settingRows = Object.entries(siteSettingDefinitions).flatMap(([group, entries]) =>
     Object.entries(entries).map(([key, { defaultValue }]) => ({ group, key, value: defaultValue })),
   );
-  const inserted = await db
-    .insert(siteSettings)
-    .values(rows)
-    .onConflictDoNothing()
-    .returning({ key: siteSettings.key });
-  return inserted.length;
+  const serviceRows = Object.values(defaultServices).map((service, index) => ({
+    slug: service.slug,
+    name: service.name,
+    summary: service.summary,
+    receives: [...service.receives],
+    sortOrder: index,
+    isPublished: true,
+  }));
+  const faqRows = defaultFaqs.map((faq, index) => ({
+    seedKey: faq.id,
+    question: faq.title,
+    answer: faq.content,
+    sortOrder: index,
+    isPublished: true,
+  }));
+
+  const inserted = [
+    await db
+      .insert(siteSettings)
+      .values(settingRows)
+      .onConflictDoNothing()
+      .returning({ key: siteSettings.key }),
+    await db
+      .insert(services)
+      .values(serviceRows)
+      .onConflictDoNothing()
+      .returning({ key: services.slug }),
+    await db.insert(faqs).values(faqRows).onConflictDoNothing().returning({ key: faqs.seedKey }),
+  ];
+  return inserted.flat().length;
 }
 
 /** 演示用的站点设置。号码与地址均为虚构。 */

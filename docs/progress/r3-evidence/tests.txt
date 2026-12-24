@@ -1,0 +1,11 @@
+2026-12-23，本机：PostgreSQL 16.15，系统 Chrome；PostgreSQL 18 与 Playwright 自带浏览器由 CI 覆盖
+
+单元测试
+ Test Files  12 passed (12)
+      Tests  346 passed (346)
+集成测试
+ Test Files  6 passed (6)
+      Tests  65 passed (65)
+端到端测试（桌面、手机两种尺寸，生产构建）
+  2 skipped
+  76 passed (41.8s)

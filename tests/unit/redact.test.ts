@@ -41,6 +41,14 @@ describe("日志脱敏", () => {
     });
   });
 
+  it("数据库报错附带的查询参数整段隐藏，堆栈保留", () => {
+    const text = "Failed query: select $1\nparams: tok3n,第一行\n第二行\n    at run (a.ts:1:2)";
+    expect(redactText(text)).toBe(
+      "Failed query: select $1\nparams: [已隐藏]\n    at run (a.ts:1:2)",
+    );
+    expect(redactText("Failed query: x\nparams: tok3n,1")).toBe("Failed query: x\nparams: [已隐藏]");
+  });
+
   it("日志正文、字段、绑定字段和错误堆栈都经过脱敏，请求编号保留", () => {
     let output = "";
     const sink = new Writable({

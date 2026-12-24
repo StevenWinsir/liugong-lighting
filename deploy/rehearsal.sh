@@ -54,6 +54,9 @@ APP_BASE_URL=https://example.com
 LOG_LEVEL=info
 DATABASE_URL=postgresql://liugong:$password@127.0.0.1:5432/liugong
 NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$(openssl rand -base64 32)
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+MAIL_PRIMARY_URL=log://
+MAIL_FROM=no-reply@mail.example.com
 ENV
 )
 chown liugong /etc/liugong/app.env && chmod 400 /etc/liugong/app.env
@@ -81,6 +84,31 @@ check "80 端口跳转到 443" status_is 301 --resolve example.com:80:127.0.0.1 
 check "52888 只监听本机地址" bash -c "ss -ltnH 'sport = :52888' | grep -q '127.0.0.1:52888' && ! ss -ltnH 'sport = :52888' | grep -qE '(0\.0\.0\.0|\*|\[::\]):52888'"
 check "3000 端口无服务" bash -c "! ss -ltnH 'sport = :3000' | grep -q ."
 check "进程不是 root" bash -c "ps -o user= -p \$(systemctl show -p MainPID --value liugong-web) | grep -q liugong"
+
+section "登录：伪造来源 IP 无效，未登录跳转，首个管理员"
+action=$(node -e '
+  const { node } = require("/srv/liugong/current/.next/server/server-reference-manifest.json");
+  console.log(Object.keys(node).find((id) => node[id].exportedName === "requestCodeAction"));')
+request_code() { # request_code 序号：每次换一个邮箱、换一组伪造的来源 IP
+  curl -sk -m 5 "${site[@]}/login" -X POST -H "Next-Action: $action" -H "Origin: https://example.com" \
+    -H "Content-Type: text/plain;charset=UTF-8" -H "X-Real-IP: 203.0.113.$1" -H "X-Forwarded-For: 203.0.113.$1" \
+    --data "[{\"email\":\"user$1@example.com\"}]"
+}
+accepted=0
+for i in $(seq 20); do request_code "$i" | grep '"sender"' >/dev/null && accepted=$((accepted + 1)); sleep 0.5; done
+check "前 20 次获取验证码均成功（实际 $accepted 次）" test "$accepted" = 20
+check "第 21 次按真实 IP 被限制，伪造请求头无效" bash -c "grep -q '当前网络获取验证码过于频繁' <<<'$(request_code 21)'"
+check "日志记录的是真实 IP，没有伪造的地址" bash -c "journalctl -u liugong-web --no-pager | grep -q '\"ip\":\"127.0.0.1\"' && ! journalctl -u liugong-web --no-pager | grep -q 203.0.113"
+flood() { for _ in $(seq 40); do curl -sk -o /dev/null -m 5 -w '%{http_code}\n' -X POST "${site[@]}/login"; done; }
+check "短时间大量提交时 Nginx 返回 429" bash -c "grep -q 429 <<<'$(flood)'"
+check "未登录访问后台时跳到登录页，地址为正式域名" bash -c "curl -skI --resolve example.com:443:127.0.0.1 https://example.com/admin | tr -d '\r' | grep -iqE '^location: (https://example.com)?/staff/login\?next=%2Fadmin$'"
+check "登录页响应不允许共享缓存" bash -c "! curl -skI --resolve example.com:443:127.0.0.1 https://example.com/login | grep -i '^cache-control' | grep -q 'public'"
+admin_create() {
+  systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current \
+    -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong \
+    npm run admin:create -- --email admin@example.com --name 负责人
+}
+check "在服务器上创建首个管理员" bash -c "grep -q 'https://example.com/staff/set-password#token=' <<<'$(admin_create)'"
 
 # 每 0.1 秒访问一次首页，计算最长连续失败时间
 probe() {
