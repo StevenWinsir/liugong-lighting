@@ -1,3 +1,4 @@
+export { hasActiveProject } from "./access";
 export { createProject } from "./create";
 export {
   createDeliverable,
@@ -80,3 +81,4 @@ export {
   type DeliverableStatus,
   type ProjectStatus,
 } from "./rules";
+export { maskCustomerMessages, messagesOfCustomer } from "./customer-messages";

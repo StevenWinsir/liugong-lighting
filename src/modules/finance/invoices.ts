@@ -44,7 +44,8 @@ export async function saveMyInvoiceProfile(actor: Actor, input: InvoiceProfileIn
       action: "invoice.profile_updated",
       objectType: "user",
       objectId: customerId,
-      changes: { title: input.title, taxNumber: input.taxNumber },
+      // 抬头可能是个人姓名；审计日志不能修改，只记改过，不记内容
+      changes: { filled: Object.entries(input).flatMap(([key, value]) => (value ? [key] : [])) },
       ip,
     });
   });
@@ -139,4 +140,9 @@ export async function voidInvoice(
       ip,
     });
   });
+}
+
+/** 客户注销时删除开票信息。已经登记的发票依法保存，不受影响。 */
+export async function removeInvoiceProfile(tx: Transaction, customerId: string): Promise<void> {
+  await tx.delete(invoiceProfiles).where(eq(invoiceProfiles.customerId, customerId));
 }

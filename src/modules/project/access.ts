@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, notInArray, sql, type SQL } from "drizzle-orm";
 import { messages } from "@/config/messages";
 import { deliverables, projects } from "@/db/schema";
 import { can, deny, participates, scopeOf, type Actor } from "@/modules/identity";
@@ -88,3 +88,19 @@ export async function lockDeliverable(
 }
 
 export const nextVersion = sql`${projects.version} + 1`;
+
+/** 客户有没有还没结束的项目。有的话不能注销账号：还要确认成果、收付款和下载。 */
+export async function hasActiveProject(tx: Transaction, customerId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: projects.id })
+    .from(projects)
+    .where(
+      and(
+        eq(projects.customerId, customerId),
+        isNull(projects.deletedAt),
+        notInArray(projects.status, ["completed", "terminated"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}

@@ -10,6 +10,7 @@ export const mails = {
     template: "email-change-unavailable",
   },
   emailChanged: { subject: `${site.name}：登录邮箱已更换`, template: "email-changed" },
+  accountClosed: { subject: `${site.name}：账号已注销`, template: "account-closed" },
   staffPassword: { subject: `${site.name}：设置后台登录密码`, template: "staff-password" },
   inquiryReceipt: { subject: `${site.name}已收到您的需求`, template: "inquiry-receipt" },
   inquiryNeedsInfo: { subject: `${site.name}：您的需求需要补充资料`, template: "inquiry-needs-info" },

@@ -3,6 +3,7 @@ export {
   createInvoice,
   getMyInvoiceProfile,
   issueInvoice,
+  removeInvoiceProfile,
   saveMyInvoiceProfile,
   voidInvoice,
 } from "./invoices";

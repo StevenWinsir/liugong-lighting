@@ -52,3 +52,4 @@ export {
   type LockedInquiry,
 } from "./transitions";
 export { addFollowUp, updateInquiry } from "./update";
+export { anonymizeInquiry, inquiriesOfCustomer, listExpiredInquiries, listInquiriesToForget } from "./anonymize";

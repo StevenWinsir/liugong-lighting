@@ -6,6 +6,7 @@ import { remindInquiries } from "@/modules/inquiry";
 import { deliverNotification } from "@/modules/notification";
 import { reportJobFailure } from "@/modules/operation";
 import { prepareReviewCopies, remindProjects } from "@/modules/project";
+import { anonymizeExpired } from "@/modules/privacy";
 import { expireQuotes, generateQuotePdf, remindQuotes } from "@/modules/quote";
 import { refreshWebCache } from "@/server/internal-api";
 import type { JobHandlers } from "@/server/jobs";
@@ -27,7 +28,7 @@ export const handlers: JobHandlers = {
   cacheRefresh: ({ tags }) => refreshWebCache(tags),
   fileCleanup: ({ plan }) => runScheduledCleanup(plan),
   async expiredDataCleanup() {
-    const removed = { ...(await purgeExpiredCredentials()), rateLimits: await purgeExpiredRateLimits() };
+    const removed = { ...(await purgeExpiredCredentials()), rateLimits: await purgeExpiredRateLimits(), ...(await anonymizeExpired()) };
     getLogger().info(removed, "过期数据清理完成");
   },
   worksRefresh: refreshAuthorizedWorks,

@@ -29,11 +29,14 @@ export async function lockInquiry(tx: Transaction, actor: Actor, inquiryId: stri
       assigneeId: inquiries.assigneeId,
       customerId: inquiries.customerId,
       email: inquiries.email,
+      anonymizedAt: inquiries.anonymizedAt,
     })
     .from(inquiries)
     .where(and(eq(inquiries.id, inquiryId), visibleInquiries(actor)))
     .for("update");
   if (!row) throw notFound();
+  // 联系方式和说明已经清空，重新打开或补填都没有意义
+  if (row.anonymizedAt) throw new AppError("conflict", "这条询单已去除个人信息，只能查看，不能再修改。");
   return row;
 }
 export type LockedInquiry = Awaited<ReturnType<typeof lockInquiry>>;
@@ -42,9 +45,9 @@ export type LockedInquiry = Awaited<ReturnType<typeof lockInquiry>>;
  * 修改询单状态的唯一入口，其他地方不得直接写状态字段（handoff 10.1）。
  * 调用前必须已锁定该行。写入状态、版本号和历史。
  */
-async function changeStatus(
+export async function changeStatus(
   tx: Transaction,
-  inquiry: LockedInquiry,
+  inquiry: Pick<LockedInquiry, "id" | "status">,
   change: {
     to: InquiryStatus;
     operators: readonly Operator[];

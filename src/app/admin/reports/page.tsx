@@ -118,7 +118,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             title="询单数（条）"
             points={points("inquiries", (value) => `${value} 条`)}
             selected={month}
-            formatTick={(value) => String(value)}
+            formatTick={(value) => (Number.isInteger(value) ? String(value) : "")}
           />
           <MonthChart title="发出报价（元）" points={points("quoted", formatFen)} selected={month} formatTick={compactYuan} />
           <MonthChart title="实收（元）" points={points("received", formatFen)} selected={month} formatTick={compactYuan} />

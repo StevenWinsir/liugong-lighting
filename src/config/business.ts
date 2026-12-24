@@ -205,5 +205,8 @@ export const businessDefaults = {
   lostInquiryRetentionMonths: 24,
 } as const;
 
+/** 去除个人信息后留下的占位文字。数据库的触发器按这几个字放行，不能改（迁移 0010、0011）。 */
+export const anonymizedText = "已去除个人信息";
+
 /** 列表分页，见 handoff 4.4。 */
 export const pagination = { defaultPageSize: 20, maxPageSize: 100 } as const;

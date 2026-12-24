@@ -43,6 +43,15 @@ export async function getCustomerProfile(actor: Actor, userId: string) {
   return profile;
 }
 
+/**
+ * 审计日志不能修改，注销后也清不掉，因此只记填了哪些项，不记姓名、公司等内容。
+ * 手机号由审计模块遮盖成 138****8000，认不出是谁，保留下来便于核对。
+ */
+export const auditableProfile = (profile: { contactPhone: string | null } & Record<string, string | null>) => ({
+  filled: Object.entries(profile).flatMap(([key, value]) => (value ? [key] : [])),
+  contactPhone: profile.contactPhone,
+});
+
 export async function updateCustomerProfile(
   actor: Actor,
   userId: string,
@@ -65,7 +74,7 @@ export async function updateCustomerProfile(
       action: "customer.profile_updated",
       objectType: "customer_profile",
       objectId: updated.id,
-      changes: input,
+      changes: auditableProfile(input),
       ip,
     });
   });

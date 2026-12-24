@@ -5,7 +5,6 @@ import Link from "next/link";
 import { DateTime } from "@/components/business/date-time";
 import { EmptyState } from "@/components/business/empty-state";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
 import { DateInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Table, TableCell, TableHead, TableRow } from "@/components/ui/table";
@@ -34,7 +33,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
     <>
       <h1 className="text-h1">审计</h1>
       <p className="mt-2">
-        重要操作的记录，由系统自动写入，任何人都不能修改或删除。手机号和邮箱已遮盖。
+        重要操作的记录，由系统自动写入，任何人都不能修改或删除。内容里的手机号和邮箱已遮盖。
       </p>
       <Form
         key={JSON.stringify(filters)}
@@ -55,8 +54,14 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
             ))}
           </select>
         </label>
-        <Field label="从">{(props) => <DateInput {...props} name="from" defaultValue={from} />}</Field>
-        <Field label="到">{(props) => <DateInput {...props} name="to" defaultValue={to} />}</Field>
+        <label className="text-sm font-medium text-heading">
+          开始日期
+          <DateInput name="from" defaultValue={from} className="mt-1" />
+        </label>
+        <label className="text-sm font-medium text-heading">
+          结束日期
+          <DateInput name="to" defaultValue={to} className="mt-1" />
+        </label>
         <div className="flex gap-3">
           <Button type="submit" variant="secondary">
             <Search aria-hidden className="size-5" />
