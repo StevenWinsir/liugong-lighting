@@ -8,6 +8,12 @@ export type ActionFailure = {
 };
 export type ActionResult<T = null> = { ok: true; data: T } | ActionFailure;
 
+/** 确认弹窗靠抛错得知失败，把返回的失败结果转成错误。 */
+export async function orThrow(result: Promise<ActionResult<unknown>>): Promise<void> {
+  const settled = await result;
+  if (!settled.ok) throw new Error(settled.message);
+}
+
 type Issue = { path: PropertyKey[]; message: string };
 
 /** 把校验问题按表单项归类，每项只取第一条。 */

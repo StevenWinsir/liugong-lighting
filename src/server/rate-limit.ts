@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq, lte, sql } from "drizzle-orm";
 import { rateLimits } from "@/db/schema";
 import { getDb, type Database, type Transaction } from "./db";
 import { AppError } from "./errors";
@@ -70,4 +70,12 @@ export async function clearRateLimit(key: string): Promise<void> {
   await getDb()
     .delete(rateLimits)
     .where(eq(rateLimits.key, hashKey(key)));
+}
+
+/** 删除已经过期的计数，返回条数。过期的计数本来就不生效，删除只为节省空间。 */
+export async function purgeExpiredRateLimits(): Promise<number> {
+  const { rowCount } = await getDb()
+    .delete(rateLimits)
+    .where(lte(rateLimits.expiresAt, sql`now()`));
+  return rowCount ?? 0;
 }

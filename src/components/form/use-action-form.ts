@@ -4,7 +4,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   useTransition,
   type FormEvent,
 } from "react";
@@ -12,16 +11,7 @@ import type { z } from "zod";
 import { messages } from "@/config/messages";
 import { focusFirstError } from "../ui/focus-first-error";
 import { toFieldErrors, type ActionFailure, type ActionResult } from "./action-result";
-
-const never = () => () => {};
-
-/** 页面脚本是否就绪。就绪前禁用提交按钮，避免浏览器用默认方式提交表单。 */
-const useReady = () =>
-  useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
+import { useReady } from "./use-ready";
 
 type Options<T> = {
   /** 与服务端共用的输入规则 */

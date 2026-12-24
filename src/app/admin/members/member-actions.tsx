@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ActionResult } from "@/components/form/action-result";
 import { ConfirmDialog } from "@/components/business/confirm-dialog";
+import { orThrow } from "@/components/form/action-result";
 import { Button } from "@/components/ui/button";
 import {
   disableMemberAction,
@@ -12,12 +12,6 @@ import {
 } from "./actions";
 
 type Props = { id: string; name: string; disabled: boolean; twoFactorEnabled: boolean };
-
-/** 弹窗靠抛错得知失败，把返回的失败结果转成错误。 */
-async function orThrow(result: Promise<ActionResult<unknown>>): Promise<void> {
-  const settled = await result;
-  if (!settled.ok) throw new Error(settled.message);
-}
 
 export function MemberActions({ id, name, disabled, twoFactorEnabled }: Props) {
   const input = { memberId: id };

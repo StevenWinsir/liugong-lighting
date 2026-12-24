@@ -6,6 +6,7 @@ import {
   FolderKanban,
   Files,
   Inbox,
+  ListChecks,
   Menu,
   Newspaper,
   PanelLeftClose,
@@ -37,6 +38,7 @@ const icons: Record<AdminNavIcon, LucideIcon> = {
   payments: Wallet,
   members: UserCog,
   settings: Settings,
+  jobs: ListChecks,
   audit: ShieldCheck,
 };
 
