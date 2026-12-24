@@ -9,6 +9,8 @@ import { z } from "zod";
 const EXAMPLE_MARKER = "请替换";
 /** 只把邮件写入日志，不真正发送。生产环境禁止使用。 */
 export const LOG_MAIL_URL = "log://";
+/** 群消息只写入日志，不真正发送。生产环境禁止使用。 */
+export const LOG_WEBHOOK_URL = "log://";
 
 const encryptionKey = z.string().refine(
   (value) => {
@@ -26,6 +28,33 @@ const mailUrl = z.string().refine(
     return url !== null && /^smtps?:$/.test(url.protocol) && url.hostname !== "";
   },
   { error: `必须是 ${LOG_MAIL_URL} 或 smtps://账号:密码@主机:465` },
+);
+
+/** 本机地址：只用于开发和测试时连接替身程序。 */
+const isLoopback = (url: URL) =>
+  url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname);
+
+/** 存储桶域名。填本机 http 地址时，改用 npm run cos:local 启动的本机替身。 */
+const bucketDomain = z.string().refine(
+  (value) => {
+    const url = URL.parse(value);
+    return url !== null && value === url.origin && (url.protocol === "https:" || isLoopback(url));
+  },
+  { error: "必须是 https://域名，结尾不带斜杠；本机替身可用 http://127.0.0.1:端口" },
+);
+
+const bucketName = z.string().regex(/^[a-z0-9][a-z0-9-]*-\d{5,}$/, {
+  error: "必须是带 APPID 的完整名称，例如 liugong-private-1250000000",
+});
+
+const WECOM_WEBHOOK = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=";
+const webhookUrl = z.string().refine(
+  (value) => {
+    if (value === LOG_WEBHOOK_URL) return true;
+    const url = URL.parse(value);
+    return url !== null && (value.startsWith(WECOM_WEBHOOK) || isLoopback(url));
+  },
+  { error: `必须是 ${LOG_WEBHOOK_URL} 或以 ${WECOM_WEBHOOK} 开头的机器人地址` },
 );
 
 const envShape = z.object({
@@ -50,6 +79,22 @@ const envShape = z.object({
   MAIL_PRIMARY_URL: mailUrl,
   MAIL_BACKUP_URL: mailUrl.optional(),
   MAIL_FROM: z.email({ error: "必须是邮箱地址，例如 no-reply@mail.example.com" }),
+  INTERNAL_API_TOKEN: z.string().min(32, {
+    error: "至少 32 个字符，可用 openssl rand -base64 32 生成",
+  }),
+  INTERNAL_API_URL: z
+    .url({ protocol: /^http$/, error: "必须是本机地址，例如 http://127.0.0.1:52888" })
+    .refine((value) => isLoopback(new URL(value)), { error: "必须是本机地址" })
+    .optional(),
+  COS_SECRET_ID: z.string(),
+  COS_SECRET_KEY: z.string(),
+  COS_REGION: z.string().regex(/^[a-z]+(-[a-z0-9]+)+$/, { error: "必须是地域代码，例如 ap-guangzhou" }),
+  COS_PUBLIC_BUCKET: bucketName,
+  COS_PRIVATE_BUCKET: bucketName,
+  COS_PUBLIC_DOMAIN: bucketDomain,
+  COS_PRIVATE_DOMAIN: bucketDomain,
+  WECOM_WEBHOOK_URL: webhookUrl,
+  WECOM_OPS_WEBHOOK_URL: webhookUrl.optional(),
 });
 
 export type Env = z.infer<typeof envShape>;
@@ -61,10 +106,27 @@ const SECRET_NAMES = [
   "BETTER_AUTH_SECRET",
   "MAIL_PRIMARY_URL",
   "MAIL_BACKUP_URL",
+  "INTERNAL_API_TOKEN",
+  "COS_SECRET_ID",
+  "COS_SECRET_KEY",
+  "WECOM_WEBHOOK_URL",
+  "WECOM_OPS_WEBHOOK_URL",
 ] as const satisfies readonly EnvName[];
 
-/** 生产环境的额外检查（handoff 5.6、13.4）。 */
-const productionShape = envShape.superRefine((env, ctx) => {
+/** 跨变量的检查，以及生产环境的额外检查（handoff 5.6、13.4）。 */
+const checkedShape = envShape.superRefine((env, ctx) => {
+  const reject = (name: EnvName, message: string) =>
+    ctx.addIssue({ code: "custom", path: [name], message });
+  if (env.COS_PUBLIC_BUCKET === env.COS_PRIVATE_BUCKET) {
+    reject("COS_PRIVATE_BUCKET", "不能与 COS_PUBLIC_BUCKET 相同，否则客户资料会公开");
+  }
+  if (env.COS_PUBLIC_DOMAIN.startsWith("https:") !== env.COS_PRIVATE_DOMAIN.startsWith("https:")) {
+    reject("COS_PRIVATE_DOMAIN", "两个存储桶域名必须同时使用真实域名，或同时使用本机替身");
+  }
+  // 外网入口的 Nginx 会拒绝内部接口，服务器上必须直接访问本机端口
+  if (env.APP_ENV !== "development" && !env.INTERNAL_API_URL) {
+    reject("INTERNAL_API_URL", "测试和生产环境必须填写，例如 http://127.0.0.1:52888");
+  }
   if (env.APP_ENV !== "production") return;
   if (!env.APP_BASE_URL.startsWith("https://")) {
     ctx.addIssue({ code: "custom", path: ["APP_BASE_URL"], message: "生产环境必须使用 https://" });
@@ -80,6 +142,14 @@ const productionShape = envShape.superRefine((env, ctx) => {
       ctx.addIssue({ code: "custom", path: [name], message: "生产环境不能使用日志通道" });
     } else if (env[name] && !env[name].startsWith("smtps://")) {
       ctx.addIssue({ code: "custom", path: [name], message: "生产环境必须使用 smtps:// 加密连接" });
+    }
+  }
+  for (const name of ["COS_PUBLIC_DOMAIN", "COS_PRIVATE_DOMAIN"] as const) {
+    if (!env[name].startsWith("https://")) reject(name, "生产环境不能使用本机替身");
+  }
+  for (const name of ["WECOM_WEBHOOK_URL", "WECOM_OPS_WEBHOOK_URL"] as const) {
+    if (env[name] && !env[name].startsWith(WECOM_WEBHOOK)) {
+      reject(name, "生产环境必须使用企业微信机器人地址");
     }
   }
 });
@@ -125,7 +195,7 @@ function parseWith<T>(schema: z.ZodType<T>, source: Source): T {
 }
 
 export function parseEnv(source: Source): Env {
-  return parseWith(productionShape, source);
+  return parseWith(checkedShape, source);
 }
 
 /** 构建阶段真正用到的变量：公开页面要读数据库，加密密钥会写入构建结果。 */

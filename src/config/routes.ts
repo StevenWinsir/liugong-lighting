@@ -16,11 +16,21 @@ export const routes = {
   staffTwoFactor: "/staff/two-factor",
   staffPassword: "/staff/set-password",
   portal: "/portal",
+  portalMessages: "/portal/messages",
   portalAccount: "/portal/account",
   admin: "/admin",
   adminMembers: "/admin/members",
+  adminFiles: "/admin/files",
+  adminJobs: "/admin/jobs",
   /** 组件展示页，生产环境不可访问（R2-07） */
   designSystem: "/design-system",
+  /** 上传、下载、通知的调试页，同样只在非生产环境可见（R4） */
+  designServices: "/design-system/services",
+  /** 上传与下载接口，路径带文件编号，见 fileHref */
+  uploads: "/api/uploads",
+  files: "/api/files",
+  /** 只供 Worker 调用，Nginx 禁止外网访问 /api/internal/ */
+  internalRevalidate: "/api/internal/revalidate",
   healthLive: "/api/health/live",
   healthReady: "/api/health/ready",
 } as const;
@@ -37,3 +47,10 @@ export const routeRoles: readonly ProtectedArea[] = [
 /** 登录页地址，带上登录后要回到的页面。 */
 export const loginHref = (login: string, next: string) =>
   `${login}?${new URLSearchParams({ next })}`;
+
+/** 一个文件的下载、在线查看和缩略图地址。每次访问都重新检查权限。 */
+export const fileHref = {
+  download: (id: string) => `${routes.files}/${id}/download`,
+  preview: (id: string) => `${routes.files}/${id}/download?mode=inline`,
+  thumbnail: (id: string) => `${routes.files}/${id}/thumbnail`,
+};

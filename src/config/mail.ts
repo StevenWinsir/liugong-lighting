@@ -1,6 +1,6 @@
 import { site } from "./site";
 
-/** 邮件用途、标题与模板的对应关系。登录相关的模板在 src/server/mail，其余在 R4 起实现。 */
+/** 邮件用途、标题与模板的对应关系。登录相关的模板在 src/server/mail，其余在 notification 模块。 */
 export const mails = {
   loginCode: { subject: `${site.name}登录验证码`, template: "login-code" },
   loginUnavailable: { subject: `${site.name}登录提醒`, template: "login-unavailable" },
