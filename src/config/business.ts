@@ -29,6 +29,35 @@ export const deliverableTypes = {
   calculation: "照度计算",
 } as const;
 
+/**
+ * 按图纸处理的成果：线条细、文字小，用无损或高质量压缩并保留大尺寸，供放大查看（handoff R5-04）。
+ * 其余按照片处理。
+ */
+export const drawingTypes: readonly (keyof typeof deliverableTypes)[] = [
+  "fixture_layout",
+  "detail",
+  "power_control",
+  "calculation",
+];
+
+/** 素材长边低于这个像素数时，录入时提醒（效果图见 handoff 9.7；图纸低于此值，放大后标注看不清）。 */
+export const assetMinLongSide = { rendering: 3840, drawing: 4000 } as const;
+
+/** 素材在页面上的固定位置，每个作品每种最多一张。没有指定的只进成果图集。 */
+export const assetPlacements = {
+  cover: "主效果图",
+  cover_day: "同一机位的白天",
+  home_hero: "首页首屏大图",
+} as const;
+
+/** 首页作品区，见 handoff 8.2、9.3。 */
+export const homeWorks = {
+  /** 每组最多展示几套 */
+  maxPerGroup: 6,
+  /** 真实项目达到这个数量，拆成“已交付项目”和“更多作品”两组 */
+  splitFrom: 3,
+} as const;
+
 export const workTypes = {
   real_project: "真实项目",
   design_work: "设计作品",

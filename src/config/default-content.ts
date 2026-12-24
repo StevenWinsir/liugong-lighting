@@ -4,32 +4,76 @@
  */
 import { businessDefaults, serviceTypes } from "./business";
 
-type Service = { slug: string; name: string; summary: string; receives: readonly string[] };
+type Service = {
+  slug: string;
+  name: string;
+  summary: string;
+  body: string;
+  receives: readonly string[];
+  /** 适用情况 */
+  suitableFor: readonly string[];
+  /** 所需资料 */
+  materials: readonly string[];
+  /** 常见周期。没有可以公开承诺的天数，只写由什么决定，具体天数由工作室定稿时补充 */
+  duration: string;
+};
 
 export const defaultServices: Record<keyof typeof serviceTypes, Service> = {
   concept_rendering: {
     slug: "concept-rendering",
     name: serviceTypes.concept_rendering,
     summary: "先定亮度层次和色温，再用效果图确认建筑夜间的样子。",
+    body: "先看建筑的形体、材质和主要观看方向，确定哪里要亮、哪里要暗，再选手法和色温。思路确认后制作效果图，您看到的画面就是后续施工图的依据。",
     receives: ["灯光设计思路说明", "主要视角夜景效果图", "平日与节假日的灯光模式"],
+    suitableFor: [
+      "准备做夜景照明，还没有方向",
+      "需要效果图向业主汇报或内部决策",
+      "已有方案，想比较另一种做法",
+    ],
+    materials: ["建筑立面图，没有的话提供现场照片", "主要观看位置", "喜欢或不喜欢的参考图"],
+    duration: "由建筑规模和效果图张数决定。报价单会分别写明方案和效果图的完成日期。",
   },
   modeling: {
     slug: "modeling",
     name: serviceTypes.modeling,
     summary: "按图纸和现场照片建立建筑模型，在模型里推敲灯具位置。",
+    body: "模型用来推敲灯具装在哪里、光从哪个方向打，也用来检查灯具白天是否显眼、会不会照进室内。模型的精细程度按用途确定，不需要的部位不做，避免多花钱。",
     receives: ["建筑三维模型", "灯具位置与投光方向", "关键部位剖切视图"],
+    suitableFor: [
+      "造型复杂，在平面图上看不清灯位",
+      "只有图纸或照片，需要先还原建筑",
+      "需要模型用于渲染或照明计算",
+    ],
+    materials: ["建筑平面图、立面图、剖面图", "已有的模型文件", "幕墙或构件的节点图"],
+    duration: "由建筑体量、构件复杂程度和已有图纸决定。报价单会写明模型的完成日期。",
   },
   construction_drawing: {
     slug: "construction-drawing",
     name: serviceTypes.construction_drawing,
     summary: "把方案细化到施工队可以照图安装的程度。",
+    body: "把每一套灯具的位置、型号、固定方法、走线和控制都落到图上，让施工队照图安装、采购照表备货。图纸中的灯具编号和数量会与设备材料表逐项核对。",
     receives: ["平面与立面灯具布置图", "灯具安装节点大样", "配电与控制系统图", "设备材料表"],
+    suitableFor: [
+      "方案已经确定，准备招标或施工",
+      "已有效果图，但缺少能施工的图纸",
+      "现场条件有变化，需要调整原来的图纸",
+    ],
+    materials: ["确认过的效果图或方案", "建筑、结构和幕墙图纸", "可用的电源位置和容量"],
+    duration: "由图纸数量和深度决定。报价单会列出图纸清单和各部分的完成日期。",
   },
   calculation_commissioning: {
     slug: "calculation-commissioning",
     name: serviceTypes.calculation_commissioning,
     summary: "用计算核对亮度和用电，安装后配合现场调试。",
+    body: "计算用来回答两个问题：亮度合不合适，用电合不合理。灯具安装后，按设计的角度和场景配合现场调试，让实际效果接近效果图。",
     receives: ["照度与亮度计算结果", "光污染控制说明", "现场调试配合"],
+    suitableFor: [
+      "报审时需要提供计算结果",
+      "担心太亮、太暗或影响周边住户",
+      "灯具已经装好，需要调整角度和场景",
+    ],
+    materials: ["灯具参数或配光文件", "灯具布置图", "调试时现场联系人和可以施工的时间"],
+    duration: "计算由灯具数量和计算范围决定；现场调试按约定的日期进行，通常安排在天黑以后。",
   },
 };
 

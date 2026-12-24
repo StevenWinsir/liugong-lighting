@@ -1,3 +1,4 @@
+import { refreshAuthorizedWorks } from "@/modules/content";
 import { processFile, runScheduledCleanup } from "@/modules/file";
 import { purgeExpiredCredentials } from "@/modules/identity";
 import { deliverNotification } from "@/modules/notification";
@@ -17,5 +18,6 @@ export const handlers: JobHandlers = {
     const removed = { ...(await purgeExpiredCredentials()), rateLimits: await purgeExpiredRateLimits() };
     getLogger().info(removed, "过期数据清理完成");
   },
+  worksRefresh: refreshAuthorizedWorks,
   jobFailure: reportJobFailure,
 };

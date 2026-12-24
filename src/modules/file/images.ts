@@ -38,31 +38,45 @@ export const exceedsPixelLimit = ({ width, height }: ImageInfo) =>
   width * height > uploadPolicy.imageMaxPixels;
 
 const encoders = {
-  webp: { contentType: "image/webp", encode: (image: Sharp) => image.webp({ quality: 82 }) },
-  avif: { contentType: "image/avif", encode: (image: Sharp) => image.avif({ quality: 60 }) },
+  webp: { format: "webp", encode: (image: Sharp) => image.webp({ quality: 82 }) },
+  avif: { format: "avif", encode: (image: Sharp) => image.avif({ quality: 60 }) },
+  /** 图纸：线条和文字不能糊。导出的图纸用无损，扫描件本来就是有损的，用高质量即可 */
+  lossless: { format: "webp", encode: (image: Sharp) => image.webp({ lossless: true }) },
+  fine: { format: "webp", encode: (image: Sharp) => image.webp({ quality: 92 }) },
 } as const;
 type Encoding = keyof typeof encoders;
 
 /** 按拍摄方向转正后缩小。输出不带任何元数据，拍摄位置随之去除（handoff 14.5）。 */
 async function render(path: string, width: number, encoding: Encoding): Promise<Variant> {
-  const { contentType, encode } = encoders[encoding];
+  const { format, encode } = encoders[encoding];
   const resized = open(path).autoOrient().resize({ width, withoutEnlargement: true });
   const { data, info } = await encode(resized).toBuffer({ resolveWithObject: true });
   return {
-    name: `${info.width}.${encoding}`,
-    contentType,
+    name: `${info.width}.${format}`,
+    contentType: `image/${format}`,
     width: info.width,
     height: info.height,
     body: data,
   };
 }
 
-/** 官网图片的全部尺寸。原图不够宽时，最大一张就用原图宽度，不放大。逐张生成，内存里只留一张。 */
+/** 原图不够宽时，最大一张就用原图宽度，不放大。 */
+const fitWidths = (widths: readonly number[], original: ImageInfo) =>
+  new Set(widths.map((width) => Math.min(width, original.width)));
+
+/** 官网图片的全部尺寸。逐张生成，内存里只留一张。 */
 export async function* websiteVariants(path: string, original: ImageInfo): AsyncGenerator<Variant> {
-  const widths = new Set(uploadPolicy.imageWidths.map((width) => Math.min(width, original.width)));
-  for (const width of widths) {
+  for (const width of fitWidths(uploadPolicy.imageWidths, original)) {
     yield await render(path, width, "webp");
     yield await render(path, width, "avif");
+  }
+}
+
+/** 图纸的全部尺寸，最大一张供放大查看。只有 WebP：AVIF 的有损压缩会让细线发虚。 */
+export async function* drawingVariants(path: string, original: ImageInfo): AsyncGenerator<Variant> {
+  const encoding = path.endsWith(".jpg") ? "fine" : "lossless";
+  for (const width of fitWidths(uploadPolicy.drawingWidths, original)) {
+    yield await render(path, width, encoding);
   }
 }
 
