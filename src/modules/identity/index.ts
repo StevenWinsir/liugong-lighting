@@ -1,7 +1,21 @@
 export { getActor, signOut } from "./actor";
 export { purgeExpiredCredentials } from "./purge";
-export { listAdminIds, notificationEmailOf } from "./recipients";
+export {
+  isActiveStaff,
+  listAdminIds,
+  listStaff,
+  listStaffIdsByEmail,
+  notificationEmailOf,
+  type StaffOption,
+} from "./recipients";
 export { requestLoginCode, signInWithCode } from "./customer-login";
+export {
+  customerListSchema,
+  getCustomerRecord,
+  listCustomers,
+  updateCustomerRecord,
+  type CustomerRow,
+} from "./customers";
 export {
   createMember,
   disableMember,
@@ -22,6 +36,8 @@ export {
 export { safeReturnPath } from "./return-path";
 export {
   backupCodeSchema,
+  contactPhoneSchema,
+  customerRecordSchema,
   emailChangeSchema,
   loginCodeSchema,
   loginRequestSchema,

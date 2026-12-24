@@ -1,3 +1,4 @@
+import { businessDefaults } from "@/config/business";
 import { mails } from "@/config/mail";
 import type { NotificationEvent, NotificationParams } from "@/config/notifications";
 import type { MailContent } from "@/server/mail";
@@ -14,6 +15,13 @@ const copies: Record<NotificationEvent, (params: NotificationParams) => Copy> = 
     title: `需求 ${number} 需要补充资料`,
     body: summary,
   }),
+  inquiryAssigned: ({ number, summary }) => ({ title: `询单 ${number} 交给您负责`, body: summary }),
+  inquirySupplemented: ({ number, summary }) => ({
+    title: `询单 ${number} 客户已补充资料`,
+    body: summary,
+  }),
+  inquiryReminder: ({ number, summary }) => ({ title: `询单 ${number} 需要跟进`, body: summary }),
+  worksStatement: ({ number, summary }) => ({ title: `作品说明（询单 ${number}）`, body: summary }),
   quoteReceived: ({ number, summary }) => ({ title: `您有一份新报价 ${number}`, body: summary }),
   quoteAnswered: ({ number, summary }) => ({ title: `报价 ${number} 客户已答复`, body: summary }),
   deliverableReview: ({ number, summary }) => ({
@@ -46,20 +54,32 @@ export const groupMessage = (event: NotificationEvent, params: NotificationParam
 type MailTemplate = {
   subject: string;
   lead: (params: NotificationParams) => string;
-  /** 引导去哪里查看 */
-  action: string;
+  /** 引导去哪里查看。没有时不放登录链接 */
+  action?: string;
+  /** 代替摘要的正文。没有时写摘要 */
+  body?: (params: NotificationParams) => readonly string[];
 };
 
 const mailTemplates: Partial<Record<NotificationEvent, MailTemplate>> = {
   inquirySubmitted: {
     subject: mails.inquiryReceipt.subject,
     lead: ({ number }) => `您的需求我们已经收到，编号 ${number}。`,
-    action: "用收到这封邮件的邮箱登录，可以随时查看进度",
+    action: "用收到这封邮件的邮箱登录，可以查看进度、补充图纸",
+    // 填错邮箱时这封信会寄给陌生人，因此不写项目内容（handoff 13.3）
+    body: () => [
+      `我们会在 ${businessDefaults.responseCommitment}，核对范围和资料后给您报价。`,
+      "如果您没有提交过需求，忽略这封邮件即可。",
+    ],
   },
   inquiryNeedsInfo: {
     subject: mails.inquiryNeedsInfo.subject,
     lead: ({ number }) => `您的需求 ${number} 还需要补充一些资料，补齐后我们会继续评估。`,
     action: "登录后补充资料",
+  },
+  worksStatement: {
+    subject: mails.worksStatement.subject,
+    lead: () => "您好，以下是关于我们网站作品的说明。",
+    body: ({ text = "" }) => text.split(/\n+/).map((line) => line.trim()).filter(Boolean),
   },
   quoteReceived: {
     subject: mails.quoteReceived.subject,
@@ -93,7 +113,7 @@ export function mailFor(
   if (!template) throw new Error(`事件 ${event} 没有邮件模板`);
   return {
     subject: template.subject,
-    paragraphs: [template.lead(params), params.summary],
-    link: { label: template.action, url: loginUrl },
+    paragraphs: [template.lead(params), ...(template.body?.(params) ?? [params.summary])],
+    ...(template.action && { link: { label: template.action, url: loginUrl } }),
   };
 }

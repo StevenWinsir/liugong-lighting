@@ -45,7 +45,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: 部署脚本检查
-        run: shellcheck -x -P SCRIPTDIR deploy/bin/release.sh deploy/bin/rollback.sh .githooks/pre-commit
+        run: shellcheck -x -P SCRIPTDIR deploy/bin/release.sh deploy/bin/rollback.sh deploy/bin/monitor.sh .githooks/pre-commit
 
   unit:
     name: 单元测试
@@ -75,6 +75,10 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
+      - name: 安装与数据库同版本的客户端，备份测试要用 pg_dump
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-18 >/dev/null
       - run: npm run test:integration
       - name: 迁移文件与表结构一致
         run: |
@@ -82,9 +86,14 @@ jobs:
           test -z "$(git status --porcelain src/db/migrations)"
 
   build:
-    name: 生产构建与端到端测试
+    name: 生产构建与端到端测试（${{ matrix.project }}）
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # playwright.config.ts 里的每个 project 一组，同时运行，各用各的数据库；新增 project 时这里也要加
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile, content-changes]
     services: *postgres
     steps:
       - uses: actions/checkout@v7
@@ -101,11 +110,11 @@ jobs:
       - run: npm run db:migrate
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --no-deps
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report
           retention-days: 7
 

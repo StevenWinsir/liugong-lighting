@@ -1,4 +1,4 @@
-export { uploadableScenes } from "./access";
+export { uploadableScenes, type PermitHolder, type Uploader } from "./access";
 export { cleanUpFiles, runScheduledCleanup, type CleanupPlan, type CleanupReport } from "./cleanup";
 export { createDownload, createThumbnail, type DownloadMode, type Thumbnail } from "./download";
 export { inspectImage, type ImageInfo } from "./images";
@@ -8,6 +8,7 @@ export { getPublicImages, publicImageFile, type PublicImage } from "./public-ima
 export {
   claimFiles,
   deleteFile,
+  discardFile,
   fileListSchema,
   getFileStates,
   listFiles,
@@ -17,6 +18,7 @@ export {
 export { createUploadSchema, fileIdSchema, fileIdsSchema, formatBytes } from "./rules";
 export {
   completeUpload,
+  createOwnedUpload,
   createUpload,
   removeUpload,
   renewUpload,

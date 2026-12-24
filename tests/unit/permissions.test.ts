@@ -37,6 +37,7 @@ const expected: Record<Ability, Record<Who, string>> = {
   "inquiry.createForCustomer": { guest: "000", customer: "000", designer: "000", admin: "111" },
   "inquiry.view": { guest: "000", customer: "010", designer: "111", admin: "111" },
   "contact.view": { guest: "000", customer: "010", designer: "001", admin: "111" },
+  "inquiry.handle": { guest: "000", customer: "000", designer: "001", admin: "111" },
   "quote.draft": { guest: "000", customer: "000", designer: "111", admin: "111" },
   "quote.send": { guest: "000", customer: "000", designer: "000", admin: "111" },
   "quote.answer": { guest: "000", customer: "010", designer: "000", admin: "000" },

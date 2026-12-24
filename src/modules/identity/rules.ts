@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { customerTypes } from "@/config/business";
+import { customerSources, customerTypes } from "@/config/business";
 import { loginLimits } from "@/config/limits";
 
 /** 输入规则，浏览器表单和服务端共用（handoff 4.5）。 */
@@ -29,6 +29,15 @@ const optionalText = (max: number, label: string) =>
     .trim()
     .max(max, `${label}最多 ${max} 个字`)
     .transform((value) => value || null);
+
+const PHONE = /^\+?[\d ()-]{7,30}$/;
+const PHONE_HINT = "请输入正确的电话，例如 13800138000 或 010-88886666";
+/** 必填的联系电话，供需求表单使用。只供回访，与登录手机号无关（handoff 13.5） */
+export const contactPhoneSchema = z
+  .string({ error: "请填写手机号" })
+  .trim()
+  .min(1, "请填写手机号")
+  .regex(PHONE, PHONE_HINT);
 
 const newPassword = z
   .string({ error: "请填写密码" })
@@ -68,8 +77,8 @@ export const profileSchema = z.object({
   contactName: optionalText(50, "联系人"),
   company: optionalText(100, "单位名称"),
   contactPhone: optionalText(30, "联系电话").refine(
-    (value) => value === null || /^\+?[\d ()-]{7,30}$/.test(value),
-    "请输入正确的电话，例如 13800138000 或 010-88886666",
+    (value) => value === null || PHONE.test(value),
+    PHONE_HINT,
   ),
   customerType: z
     .union([z.literal(""), z.enum(Object.keys(customerTypes) as [keyof typeof customerTypes])], {
@@ -85,6 +94,18 @@ export const memberSchema = z.object({
   email,
   role: z.enum(staffRoles, { error: "请选择角色" }),
 });
+/** 管理员修改客户档案（R6-07）。 */
+export const customerRecordSchema = profileSchema.extend({
+  customerId: z.uuid(),
+  /** 打开页面时档案的版本 */
+  revision: z.string().min(1).max(50),
+  source: z.enum(Object.keys(customerSources) as [keyof typeof customerSources], {
+    error: "请选择客户来源",
+  }),
+  internalNote: optionalText(2000, "内部备注"),
+});
+export type CustomerRecordInput = z.output<typeof customerRecordSchema>;
+
 export const memberIdSchema = z.object({ memberId: z.uuid() });
 
 export type ProfileInput = z.output<typeof profileSchema>;

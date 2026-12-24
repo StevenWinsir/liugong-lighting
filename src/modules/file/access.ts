@@ -1,8 +1,26 @@
-import { and, eq, isNull, like, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, isNull, like, or, sql, type SQL } from "drizzle-orm";
 import type { Ability } from "@/config/permissions";
 import { uploadScenes, type UploadScene } from "@/config/upload";
-import { fileDerivatives, files } from "@/db/schema";
+import { fileDerivatives, files, inquiries } from "@/db/schema";
+import { getDb } from "@/server/db";
 import { can, deny, scopeOf, type Actor } from "@/modules/identity";
+
+/**
+ * 没有登录、凭上传许可操作的人（handoff R6-03）。许可只对应一个业务对象，由业务模块核对后给出；
+ * 能操作的只有这个对象名下、同样没有登录时上传的文件。
+ */
+export type PermitHolder = { permit: { ownerType: "inquiry"; ownerId: string } };
+export type Uploader = Actor | PermitHolder;
+
+/** 上传人自己的文件，直接带进数据库查询。 */
+export const uploadedByMe = (uploader: Uploader): SQL =>
+  "permit" in uploader
+    ? and(
+        isNull(files.uploadedBy),
+        eq(files.ownerType, uploader.permit.ownerType),
+        eq(files.ownerId, uploader.permit.ownerId),
+      )!
+    : eq(files.uploadedBy, uploader.userId);
 
 /** 每种用途由哪项权限决定能否上传、能否查看（handoff 12.2）。 */
 const sceneAbilities: Record<UploadScene, { upload: readonly Ability[]; view: Ability }> = {
@@ -35,7 +53,7 @@ export const uploadableScenes = (actor: Actor): UploadScene[] =>
 
 /**
  * 当前用户能看到的文件，直接带进数据库查询（handoff 12.3）。
- * 客户只能看到自己上传的询单附件。成果、合同的归属和放行条件取决于项目，由 R7、R8 在这里补充，
+ * 客户能看到自己上传的，以及自己询单名下的附件（包括登录前上传的）。成果、合同的归属和放行条件取决于项目，由 R7、R8 在这里补充，
  * 没有补充之前不可见。
  */
 export function visibleTo(actor: Actor): SQL {
@@ -43,7 +61,20 @@ export function visibleTo(actor: Actor): SQL {
     const scope = scopeOf(actor, sceneAbilities[scene].view);
     if (scope === "all") return [eq(files.scene, scene)];
     if (scope === "own" && scene === "inquiryAttachment") {
-      return [and(eq(files.scene, scene), eq(files.uploadedBy, actor.userId))];
+      const inMyInquiry = exists(
+        getDb()
+          .select({ one: sql`1` })
+          .from(inquiries)
+          .where(
+            and(
+              eq(files.ownerType, "inquiry"),
+              eq(inquiries.id, files.ownerId),
+              eq(inquiries.customerId, actor.userId),
+              isNull(inquiries.deletedAt),
+            ),
+          ),
+      );
+      return [and(eq(files.scene, scene), or(eq(files.uploadedBy, actor.userId), inMyInquiry))];
     }
     return [];
   });

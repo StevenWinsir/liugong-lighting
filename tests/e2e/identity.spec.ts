@@ -45,6 +45,8 @@ test.describe("客户登录（E2）", () => {
   test("会话失效后，页面和操作都要求重新登录", async ({ page, context }) => {
     await customerLogin(page, newEmail("expired"), "/login?next=/portal/account");
     await expect(page.getByRole("heading", { name: "账户" })).toBeVisible();
+    // 门户的每个响应都会重发登录 Cookie，等预加载的请求结束，否则会把下面改的值又写回来
+    await page.waitForLoadState("networkidle");
     // 改成一个服务器上不存在的会话：Cookie 还在，Proxy 会放行，由页面和操作拦截
     const cookie = (await context.cookies()).find(({ name }) => name.endsWith("session_token"))!;
     await context.addCookies([{ ...cookie, value: "expired.signature" }]);
@@ -174,8 +176,11 @@ test.describe("员工登录与权限", () => {
       await expect(designer.getByRole("heading", { name: "没有找到这个页面" })).toBeVisible();
       expect(await response!.text()).not.toContain("新增成员");
     }
-    await designer.goto("/admin/inquiries");
+    await designer.goto("/admin/quotes");
     await expect(designer.getByText("这个栏目还在建设中")).toBeVisible();
+    await designer.goto("/admin/inquiries");
+    await expect(designer.getByRole("heading", { level: 1, name: "询单" })).toBeVisible();
+    await expect(designer.getByRole("link", { name: "代客户录入" })).toHaveCount(0);
     await other.close();
   });
 

@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { CodeStep } from "@/components/form/code-step";
+import { ConsentLabel } from "@/components/form/consent-label";
 import { FormFailure } from "@/components/form/form-failure";
 import { useActionForm } from "@/components/form/use-action-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { legalNavigation } from "@/config/navigation";
 import { loginCodeSchema, loginRequestSchema } from "@/modules/identity/client";
 import { loginAction, requestCodeAction } from "./actions";
 
@@ -65,21 +64,7 @@ function EmailStep({
           name="consent"
           checked={agreed}
           onCheckedChange={(checked) => onAgreedChange(checked === true)}
-          label={
-            <>
-              我已阅读并同意
-              {legalNavigation.map(({ label, href }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  target="_blank"
-                  className="text-link underline underline-offset-4"
-                >
-                  《{label}》
-                </Link>
-              ))}
-            </>
-          }
+          label={<ConsentLabel />}
           aria-required
           aria-invalid={errors.consent ? true : undefined}
           aria-describedby={errors.consent ? "consent-error" : undefined}

@@ -16,6 +16,8 @@ export const permissionMatrix = {
   "inquiry.createForCustomer": { admin: "all" },
   "inquiry.view": { customer: "own", designer: "all", admin: "all" },
   "contact.view": { customer: "own", designer: "assigned", admin: "all" },
+  /** 改资料、跟进、发作品说明：负责人和管理员（handoff 10.2） */
+  "inquiry.handle": { designer: "assigned", admin: "all" },
   "quote.draft": { designer: "all", admin: "all" },
   "quote.send": { admin: "all" },
   /** 只能由客户本人操作，管理员也不能代点 */

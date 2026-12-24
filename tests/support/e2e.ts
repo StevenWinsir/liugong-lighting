@@ -15,6 +15,15 @@ export const randomIp = () =>
 /** 每个用例使用不同的来源 IP，互不占用发送次数。真实环境中该请求头由 Nginx 覆盖。 */
 export const test = base.extend({
   extraHTTPHeaders: async ({}, provide) => provide({ "x-real-ip": randomIp() }),
+  /** 每个用例都顺带检查：页面上没有内容被安全策略拦截（handoff 16.1） */
+  page: async ({ page }, provide) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+    });
+    await provide(page);
+    expect(blocked, "被内容安全策略拦截").toEqual([]);
+  },
 });
 
 type Role = "customer" | "designer" | "admin";
@@ -28,17 +37,20 @@ export async function createUser(role: Role, name = "测试成员") {
   return email;
 }
 
-export async function mailFor(email: string): Promise<{ subject: string; text: string }> {
+/** 等到这个邮箱收到符合 match 的邮件，返回最近一封 */
+export async function mailFor(email: string, match = ""): Promise<{ subject: string; text: string }> {
+  const query = new URLSearchParams({ to: email, match });
   let mail: { subject: string; text: string } | null = null;
   await expect
     .poll(async () => {
-      mail = await (await fetch(`${helper}/mail?to=${encodeURIComponent(email)}`)).json();
+      mail = await (await fetch(`${helper}/mail?${query}`)).json();
       return mail;
     })
     .not.toBeNull();
   return mail!;
 }
-export const codeFor = async (email: string) => (await mailFor(email)).text.match(/^\d{6}$/m)![0];
+export const codeFor = async (email: string) =>
+  (await mailFor(email, "^\\d{6}$")).text.match(/^\d{6}$/m)![0];
 
 export async function requestCode(page: Page, email: string) {
   await page.getByLabel("邮箱").fill(email);
@@ -110,4 +122,36 @@ export async function loadWholePage(page: Page) {
     window.scrollTo(0, 0);
   });
   await page.waitForLoadState("networkidle");
+}
+
+/** 选一个下拉项 */
+export async function choose(page: Page, label: string, option: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+const next = (page: Page) => page.getByRole("button", { name: "下一步" }).click();
+
+/** 官网提交需求的三步，停在提交之前 */
+export async function fillInquiry(page: Page, email: string, { city = "杭州", contact = "王工" } = {}) {
+  await choose(page, "建筑类型", "酒店");
+  await page.getByLabel("所在城市").fill(city);
+  await next(page);
+  await page.getByRole("checkbox", { name: "灯光方案与效果图" }).check();
+  await next(page);
+  await page.getByLabel("联系人").fill(contact);
+  await page.getByLabel("手机号").fill("13800138000");
+  await page.getByLabel("邮箱").fill(email);
+  await page.getByRole("checkbox", { name: /同意/ }).check();
+}
+
+/** 填写并提交一条需求，返回询单编号 */
+export async function submitInquiryForm(page: Page, email: string, options?: { city?: string; contact?: string }) {
+  await page.goto("/inquiry");
+  const openedAt = Date.now();
+  await fillInquiry(page, email, options);
+  // 打开后几秒内就提交会被当成程序
+  await page.waitForTimeout(Math.max(0, 3_200 - (Date.now() - openedAt)));
+  await page.getByRole("button", { name: "提交需求" }).click();
+  await expect(page).toHaveURL("/inquiry/success");
+  return (await page.getByText(/^XD\d{11,}$/).innerText()).trim();
 }

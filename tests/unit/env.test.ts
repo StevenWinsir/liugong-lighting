@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EnvError, parseBuildEnv, parseEnv } from "@/config/env";
+import { EnvError, getBackupConfig, parseBuildEnv, parseEnv } from "@/config/env";
 import { productionEnv, testEnv } from "../support/env";
 
 const valid = testEnv;
@@ -116,6 +116,41 @@ describe("环境变量校验", () => {
     expect(namesOf({ ...valid, INTERNAL_API_URL: "http://example.com" })).toEqual([
       "INTERNAL_API_URL",
     ]);
+  });
+
+  describe("每日备份（R6-12）", () => {
+    const backup = {
+      BACKUP_CERT_FILE: "/etc/liugong/backup.crt",
+      BACKUP_COS_SECRET_ID: "backup-id",
+      BACKUP_COS_SECRET_KEY: "backup-key",
+      BACKUP_COS_REGION: "ap-shanghai",
+      BACKUP_COS_BUCKET: "liugong-backup-1250000000",
+    };
+
+    it("都不填时网站照常启动，备份命令得到空配置；都填时给出配置", () => {
+      expect(getBackupConfig(parseEnv(production))).toBeNull();
+      expect(getBackupConfig(parseEnv({ ...production, ...backup }))).toEqual({
+        certFile: backup.BACKUP_CERT_FILE,
+        secretId: "backup-id",
+        secretKey: "backup-key",
+        region: "ap-shanghai",
+        bucket: "liugong-backup-1250000000",
+      });
+    });
+
+    it("只填一部分时指出缺的几项", () => {
+      expect(namesOf({ ...valid, ...backup, BACKUP_COS_BUCKET: undefined, BACKUP_CERT_FILE: "" }).sort()).toEqual([
+        "BACKUP_CERT_FILE",
+        "BACKUP_COS_BUCKET",
+      ]);
+    });
+
+    it("不能与网站共用存储桶；生产环境要放在另一个地域", () => {
+      expect(namesOf({ ...valid, ...backup, BACKUP_COS_BUCKET: valid.COS_PRIVATE_BUCKET })).toEqual(["BACKUP_COS_BUCKET"]);
+      const sameRegion = { ...backup, BACKUP_COS_REGION: valid.COS_REGION };
+      expect(parseEnv({ ...valid, ...sameRegion })).toBeTruthy();
+      expect(namesOf({ ...production, ...sameRegion })).toEqual(["BACKUP_COS_REGION"]);
+    });
   });
 
   it("构建阶段只要求数据库连接和加密密钥", () => {

@@ -6,13 +6,16 @@ import { z } from "zod";
 import { defaultAbout, draftPrivacyPolicy, draftTerms } from "./legal-content";
 import { featureDefaults } from "./features";
 
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => z.string().trim().max(max, `最多 ${max} 个字`);
+const required = (max: number) => text(max).min(1, "不能为空");
+const wrongDay = { error: "请选择正确的日期" };
+const optionalDay = z.union([z.literal(""), z.iso.date(wrongDay)], wrongDay);
 const define = <T>(schema: z.ZodType<T>, defaultValue: T) => ({ schema, defaultValue });
 
 export const siteSettingDefinitions = {
   contact: {
     phone: define(text(30), ""),
-    wechatQrUrl: define(z.union([z.literal(""), z.url({ protocol: /^https$/ })]), ""),
+    wechatQrUrl: define(z.union([z.literal(""), z.url({ protocol: /^https?$/ })]), ""),
     address: define(text(200), ""),
   },
   compliance: {
@@ -20,8 +23,8 @@ export const siteSettingDefinitions = {
     policeNumber: define(text(50), ""),
   },
   home: {
-    headline: define(text(40).min(1), "建筑泛光照明设计与施工图深化"),
-    subheadline: define(text(120).min(1), "从夜景效果图到可以施工的图纸，由一个团队完整交付。"),
+    headline: define(required(40), "建筑泛光照明设计与施工图深化"),
+    subheadline: define(required(120), "从夜景效果图到可以施工的图纸，由一个团队完整交付。"),
   },
   works: {
     /** 作品说明标准文本，由业主定稿（handoff 9.2、A11） */
@@ -29,16 +32,17 @@ export const siteSettingDefinitions = {
   },
   about: {
     /** 关于页正文，格式见 components/rich-text */
-    introduction: define(text(5000).min(1), defaultAbout),
+    introduction: define(required(5000), defaultAbout),
   },
   legal: {
     /** 隐私政策与用户协议由工作室定稿（handoff 16.2、A9） */
-    privacyPolicy: define(text(30_000).min(1), draftPrivacyPolicy),
-    terms: define(text(30_000).min(1), draftTerms),
+    privacyPolicy: define(required(30_000), draftPrivacyPolicy),
+    terms: define(required(30_000), draftTerms),
     /** 生效日期，例如 2027-01-01。为空表示还没有定稿，页面会注明是草稿 */
-    effectiveDate: define(z.union([z.literal(""), z.iso.date()]), ""),
+    effectiveDate: define(optionalDay, ""),
   },
   notification: {
+    /** 接收新询单站内通知的员工账号，为空时通知全部管理员 */
     recipientEmails: define(z.array(z.email()).max(20), [] as string[]),
   },
   features: {

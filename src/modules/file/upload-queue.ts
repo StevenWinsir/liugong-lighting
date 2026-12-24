@@ -39,9 +39,18 @@ export type UploadItem = {
   hasThumbnail: boolean;
 };
 
+/** 直接传到一条询单名下，不经过表单（handoff R6-03）。 */
+export type UploadTarget = {
+  inquiryId: string;
+  /** 没有登录，凭上传许可操作 */
+  permit: boolean;
+};
+
 type Entry = {
   item: UploadItem;
   file: File;
+  /** 加入时选定的资料类别 */
+  category?: string;
   cos?: COS;
   taskId?: string;
   ticket?: UploadTicket;
@@ -86,16 +95,23 @@ async function call<T>(path: string, method: "GET" | "POST" | "DELETE", body?: u
   return result.data;
 }
 
-const api = {
-  create: (body: unknown) => call<UploadTicket>(routes.uploads, "POST", body),
+/** suffix 告诉服务端用哪种身份：带 permit=1 时只认上传许可，不看登录状态。 */
+const createApi = (suffix: "" | "?permit=1") => ({
+  create: (body: unknown) => call<UploadTicket>(`${routes.uploads}${suffix}`, "POST", body),
   renew: (id: string) =>
-    call<NonNullable<UploadTicket["target"]>["credential"]>(`${routes.uploads}/${id}/credential`, "POST"),
+    call<NonNullable<UploadTicket["target"]>["credential"]>(
+      `${routes.uploads}/${id}/credential${suffix}`,
+      "POST",
+    ),
   complete: (id: string) =>
-    call<{ status: FileState["status"] }>(`${routes.uploads}/${id}/complete`, "POST"),
-  remove: (id: string) => call<null>(`${routes.uploads}/${id}`, "DELETE"),
+    call<{ status: FileState["status"] }>(`${routes.uploads}/${id}/complete${suffix}`, "POST"),
+  remove: (id: string) => call<null>(`${routes.uploads}/${id}${suffix}`, "DELETE"),
   states: (ids: string[]) =>
-    call<FileState[]>(`${routes.uploads}?${new URLSearchParams({ ids: ids.join(",") })}`, "GET"),
-};
+    call<FileState[]>(
+      `${routes.uploads}?${new URLSearchParams({ ids: ids.join(","), ...(suffix && { permit: "1" }) })}`,
+      "GET",
+    ),
+});
 
 const isTemporary = (status: number) => status === 0 || status === 408 || status === 429 || status >= 500;
 
@@ -119,8 +135,13 @@ export class UploadQueue {
   #draftId?: string;
   #poll?: ReturnType<typeof setTimeout>;
 
-  constructor(scene: UploadScene) {
+  readonly #target?: UploadTarget;
+  readonly #api: ReturnType<typeof createApi>;
+
+  constructor(scene: UploadScene, target?: UploadTarget) {
     this.#scene = scene;
+    this.#target = target;
+    this.#api = createApi(target?.permit ? "?permit=1" : "");
   }
 
   readonly getSnapshot = (): readonly UploadItem[] => this.#snapshot;
@@ -140,7 +161,7 @@ export class UploadQueue {
     );
   }
 
-  add(files: readonly File[]): void {
+  add(files: readonly File[], category?: string): void {
     for (const file of files) {
       const { name, size, lastModified } = file;
       const duplicate = this.#entries.some(
@@ -159,7 +180,7 @@ export class UploadQueue {
         hasThumbnail: false,
         ...(reason && { message: reason }),
       };
-      this.#entries.push({ item, file, retries: 0 });
+      this.#entries.push({ item, file, category, retries: 0 });
     }
     this.#changed();
     this.#startNext();
@@ -190,7 +211,7 @@ export class UploadQueue {
     this.#release(entry);
     this.#entries = this.#entries.filter((other) => other !== entry);
     // 服务端即使没收到，也会在 24 小时后清理
-    if (entry.ticket) void api.remove(entry.ticket.fileId).catch(() => undefined);
+    if (entry.ticket) void this.#api.remove(entry.ticket.fileId).catch(() => undefined);
     this.#changed();
     this.#startNext();
   }
@@ -255,9 +276,10 @@ export class UploadQueue {
   }
 
   async #run(entry: Entry): Promise<void> {
-    entry.ticket ??= await api.create({
-      scene: this.#scene,
-      draftId: (this.#draftId ??= crypto.randomUUID()),
+    entry.ticket ??= await this.#api.create({
+      ...(this.#target
+        ? { inquiryId: this.#target.inquiryId, category: entry.category }
+        : { scene: this.#scene, draftId: (this.#draftId ??= crypto.randomUUID()) }),
       name: entry.file.name,
       size: entry.file.size,
       modifiedAt: entry.file.lastModified,
@@ -270,7 +292,7 @@ export class UploadQueue {
       entry.transferred = true;
       if (!this.#isActive(entry)) return;
       this.#update(entry, { progress: 1, speed: 0 });
-      await api.complete(entry.ticket.fileId);
+      await this.#api.complete(entry.ticket.fileId);
     }
     if (!this.#isActive(entry)) return;
     this.#update(entry, { state: "verifying", progress: 1, speed: 0 });
@@ -345,7 +367,7 @@ export class UploadQueue {
         const reuse = isFirst;
         isFirst = false;
         void (async () => {
-          if (!reuse) credential = await api.renew(entry.ticket!.fileId);
+          if (!reuse) credential = await this.#api.renew(entry.ticket!.fileId);
           callback({
             TmpSecretId: credential.secretId,
             TmpSecretKey: credential.secretKey,
@@ -407,7 +429,7 @@ export class UploadQueue {
     const waiting = this.#entries.filter(({ item }) => item.state === "verifying");
     if (waiting.length === 0) return;
     try {
-      const states = await api.states(waiting.map(({ ticket }) => ticket!.fileId));
+      const states = await this.#api.states(waiting.map(({ ticket }) => ticket!.fileId));
       for (const entry of waiting) {
         const state = states.find(({ id }) => id === entry.ticket!.fileId);
         if (state?.status === "available") {

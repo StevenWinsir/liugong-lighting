@@ -16,9 +16,19 @@ export const routes = {
   staffTwoFactor: "/staff/two-factor",
   staffPassword: "/staff/set-password",
   portal: "/portal",
+  portalInquiries: "/portal/inquiries",
   portalMessages: "/portal/messages",
   portalAccount: "/portal/account",
   admin: "/admin",
+  adminInquiries: "/admin/inquiries",
+  adminInquiryNew: "/admin/inquiries/new",
+  adminCustomers: "/admin/customers",
+  /** 内容管理首页就是作品列表 */
+  adminContent: "/admin/content",
+  adminWorkNew: "/admin/content/works/new",
+  adminServices: "/admin/content/services",
+  adminFaqs: "/admin/content/faqs",
+  adminSettings: "/admin/settings",
   adminMembers: "/admin/members",
   adminFiles: "/admin/files",
   adminJobs: "/admin/jobs",
@@ -60,3 +70,10 @@ export const serviceHref = (slug: string) => `${routes.services}/${slug}`;
 /** 从作品进入需求表单，带上建筑类型（handoff 9.8）。 */
 export const inquiryHref = (buildingType: string) =>
   `${routes.inquiry}?${new URLSearchParams({ building: buildingType })}`;
+export const adminInquiryHref = (id: string) => `${routes.adminInquiries}/${id}`;
+export const adminInquiryEditHref = (id: string) => `${adminInquiryHref(id)}/edit`;
+export const portalInquiryHref = (id: string) => `${routes.portalInquiries}/${id}`;
+export const adminWorkHref = (id: string) => `${routes.adminContent}/works/${id}`;
+export const adminWorkPreviewHref = (id: string) => `${adminWorkHref(id)}/preview`;
+export const adminServiceHref = (id: string) => `${routes.adminServices}/${id}`;
+export const adminCustomerHref = (id: string) => `${routes.adminCustomers}/${id}`;

@@ -43,7 +43,10 @@ const server = createServer((request, response) => {
     response.end(JSON.stringify(body ?? null));
   };
   const { pathname, searchParams } = new URL(request.url ?? "/", "http://helper");
-  if (pathname === "/mail") return reply(mail.latest(searchParams.get("to") ?? ""));
+  if (pathname === "/mail") {
+    const match = new RegExp(searchParams.get("match") ?? "", "m");
+    return reply(mail.latest(searchParams.get("to") ?? "", match));
+  }
   if (pathname === "/wecom") return reply(webhook.received);
   if (pathname === "/parts") {
     const key = searchParams.get("key");

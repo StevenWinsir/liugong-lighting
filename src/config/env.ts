@@ -43,6 +43,9 @@ const bucketDomain = z.string().refine(
   { error: "必须是 https://域名，结尾不带斜杠；本机替身可用 http://127.0.0.1:端口" },
 );
 
+const region = z
+  .string()
+  .regex(/^[a-z]+(-[a-z0-9]+)+$/, { error: "必须是地域代码，例如 ap-guangzhou" });
 const bucketName = z.string().regex(/^[a-z0-9][a-z0-9-]*-\d{5,}$/, {
   error: "必须是带 APPID 的完整名称，例如 liugong-private-1250000000",
 });
@@ -88,13 +91,18 @@ const envShape = z.object({
     .optional(),
   COS_SECRET_ID: z.string(),
   COS_SECRET_KEY: z.string(),
-  COS_REGION: z.string().regex(/^[a-z]+(-[a-z0-9]+)+$/, { error: "必须是地域代码，例如 ap-guangzhou" }),
+  COS_REGION: region,
   COS_PUBLIC_BUCKET: bucketName,
   COS_PRIVATE_BUCKET: bucketName,
   COS_PUBLIC_DOMAIN: bucketDomain,
   COS_PRIVATE_DOMAIN: bucketDomain,
   WECOM_WEBHOOK_URL: webhookUrl,
   WECOM_OPS_WEBHOOK_URL: webhookUrl.optional(),
+  BACKUP_CERT_FILE: z.string().startsWith("/", { error: "必须是完整路径，例如 /etc/liugong/backup.crt" }).optional(),
+  BACKUP_COS_SECRET_ID: z.string().optional(),
+  BACKUP_COS_SECRET_KEY: z.string().optional(),
+  BACKUP_COS_REGION: region.optional(),
+  BACKUP_COS_BUCKET: bucketName.optional(),
 });
 
 export type Env = z.infer<typeof envShape>;
@@ -111,6 +119,17 @@ const SECRET_NAMES = [
   "COS_SECRET_KEY",
   "WECOM_WEBHOOK_URL",
   "WECOM_OPS_WEBHOOK_URL",
+  "BACKUP_COS_SECRET_ID",
+  "BACKUP_COS_SECRET_KEY",
+] as const satisfies readonly EnvName[];
+
+/** 每日备份需要的全部变量，要么都填，要么都不填（handoff 20.6）。 */
+const BACKUP_NAMES = [
+  "BACKUP_CERT_FILE",
+  "BACKUP_COS_SECRET_ID",
+  "BACKUP_COS_SECRET_KEY",
+  "BACKUP_COS_REGION",
+  "BACKUP_COS_BUCKET",
 ] as const satisfies readonly EnvName[];
 
 /** 跨变量的检查，以及生产环境的额外检查（handoff 5.6、13.4）。 */
@@ -127,7 +146,17 @@ const checkedShape = envShape.superRefine((env, ctx) => {
   if (env.APP_ENV !== "development" && !env.INTERNAL_API_URL) {
     reject("INTERNAL_API_URL", "测试和生产环境必须填写，例如 http://127.0.0.1:52888");
   }
+  const missing = BACKUP_NAMES.filter((name) => !env[name]);
+  if (missing.length < BACKUP_NAMES.length) {
+    for (const name of missing) reject(name, "备份的几项变量要一起填写");
+  }
+  if (env.BACKUP_COS_BUCKET && [env.COS_PUBLIC_BUCKET, env.COS_PRIVATE_BUCKET].includes(env.BACKUP_COS_BUCKET)) {
+    reject("BACKUP_COS_BUCKET", "备份要放在单独的桶里");
+  }
   if (env.APP_ENV !== "production") return;
+  if (env.BACKUP_COS_REGION === env.COS_REGION) {
+    reject("BACKUP_COS_REGION", "备份要放在与 COS_REGION 不同的地域");
+  }
   if (!env.APP_BASE_URL.startsWith("https://")) {
     ctx.addIssue({ code: "custom", path: ["APP_BASE_URL"], message: "生产环境必须使用 https://" });
   }
@@ -229,9 +258,27 @@ export function getLogLevel(): Env["LOG_LEVEL"] {
   return result.success ? result.data : "info";
 }
 
+/** 是否为 next dev 启动的开发服务器 */
+export const isDevServer = () => process.env.NODE_ENV === "development";
+
 /** 网站地址，用于生成分享图等绝对地址。构建检查不强制要求它，发布脚本会加载完整配置。 */
 export function getAppBaseUrl(): string | undefined {
   return envShape.shape.APP_BASE_URL.safeParse(process.env.APP_BASE_URL).data;
+}
+
+/** 备份的配置。没有配置时返回 null，由备份命令报错并告警，不影响网站启动。 */
+export function getBackupConfig(env = getEnv()) {
+  const { BACKUP_CERT_FILE, BACKUP_COS_SECRET_ID, BACKUP_COS_SECRET_KEY, BACKUP_COS_REGION, BACKUP_COS_BUCKET } = env;
+  if (!BACKUP_CERT_FILE || !BACKUP_COS_SECRET_ID || !BACKUP_COS_SECRET_KEY || !BACKUP_COS_REGION || !BACKUP_COS_BUCKET) {
+    return null;
+  }
+  return {
+    certFile: BACKUP_CERT_FILE,
+    secretId: BACKUP_COS_SECRET_ID,
+    secretKey: BACKUP_COS_SECRET_KEY,
+    region: BACKUP_COS_REGION,
+    bucket: BACKUP_COS_BUCKET,
+  };
 }
 
 export function assertBuildEnv(): void {

@@ -217,8 +217,8 @@ test.describe("搜索收录（R5-T7）", () => {
     test.slow();
     const xml = await (await request.get("/sitemap.xml")).text();
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url!).pathname);
-    expect(paths).toHaveLength(7 + 4 + 6);
-    expect(paths.some((path) => /portal|admin|login|staff|api|design-system|inquiry/.test(path))).toBe(false);
+    expect(paths).toHaveLength(8 + 4 + 6);
+    expect(paths.some((path) => /portal|admin|login|staff|api|design-system|success/.test(path))).toBe(false);
 
     const titles = new Set<string>();
     const descriptions = new Set<string>();
@@ -276,8 +276,8 @@ test.describe("搜索收录（R5-T7）", () => {
     }
   });
 
-  test("登录页和提交需求过渡页不收录；非正式环境全站禁止抓取", async ({ page, request }) => {
-    for (const path of ["/login", "/staff/login", "/inquiry", "/design-system"]) {
+  test("登录页和提交成功页不收录；非正式环境全站禁止抓取", async ({ page, request }) => {
+    for (const path of ["/login", "/staff/login", "/inquiry/success", "/design-system"]) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]').first(), path).toHaveAttribute("content", /noindex/);
     }

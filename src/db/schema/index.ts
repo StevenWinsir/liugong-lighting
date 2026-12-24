@@ -16,6 +16,12 @@ export {
   users,
   verifications,
 } from "./identity";
+export {
+  inquiries,
+  inquiryAttachments,
+  inquiryFollowUps,
+  inquiryServices,
+} from "./inquiries";
 export { notificationDeliveries, notifications } from "./notifications";
 export { auditLogs, documentCounters, rateLimits, statusHistory } from "./records";
 export { siteSettings } from "./site-settings";

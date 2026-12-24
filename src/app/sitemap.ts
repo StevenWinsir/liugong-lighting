@@ -4,13 +4,14 @@ import { getEnv } from "@/config/env";
 import { routes, serviceHref, workHref } from "@/config/routes";
 import { getCachedServices, getCachedWorkSlugs } from "./_data/content";
 
-/** 全部公开页面。提交需求页在 R6 上线表单后再加入。 */
+/** 全部公开页面 */
 const staticPaths = [
   routes.home,
   routes.services,
   routes.works,
   routes.process,
   routes.about,
+  routes.inquiry,
   routes.privacy,
   routes.terms,
 ];

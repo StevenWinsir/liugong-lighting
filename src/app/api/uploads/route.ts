@@ -1,18 +1,25 @@
+import { messages } from "@/config/messages";
 import { createUpload, createUploadSchema, fileIdsSchema, getFileStates } from "@/modules/file";
-import { parseInput, runApi } from "../../_data/api";
+import { attachmentUploadSchema, createAttachmentUpload } from "@/modules/inquiry";
+import { AppError } from "@/server/errors";
+import { parseInput, runUploadApi } from "../../_data/api";
 
-/** 申请上传，返回只能写入这一个文件的临时凭证。 */
+/** 申请上传，返回只能写入这一个文件的临时凭证。带询单编号的直接传到询单名下。 */
 export async function POST(request: Request): Promise<Response> {
-  return runApi(request, async ({ actor }) => {
+  return runUploadApi(request, async (uploader) => {
     const input: unknown = await request.json().catch(() => null);
-    return createUpload(actor, parseInput(createUploadSchema, input));
+    if (typeof input === "object" && input !== null && "inquiryId" in input) {
+      return createAttachmentUpload(uploader, parseInput(attachmentUploadSchema, input));
+    }
+    if ("permit" in uploader) throw new AppError("not_found", messages.targetNotFound);
+    return createUpload(uploader, parseInput(createUploadSchema, input));
   });
 }
 
 /** 查询自己上传的文件是否通过校验。 */
 export async function GET(request: Request): Promise<Response> {
-  return runApi(request, async ({ actor }) => {
+  return runUploadApi(request, async (uploader) => {
     const ids = new URL(request.url).searchParams.get("ids")?.split(",");
-    return getFileStates(actor, parseInput(fileIdsSchema, ids));
+    return getFileStates(uploader, parseInput(fileIdsSchema, ids));
   });
 }

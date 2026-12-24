@@ -1,0 +1,113 @@
+2026-12-24，本机：PostgreSQL 16.15，Chromium（Playwright 自带）；PostgreSQL 18 由 CI 覆盖
+
+单元测试
+ Test Files  17 passed (17)
+      Tests  689 passed (689)
+
+规则模块的单元测试覆盖率（状态流转、权限、校验；没有列出的文件各项都是 100%）
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   99.04 |    96.57 |   98.92 |   99.62 |                   
+ modules/content   |   98.67 |     92.1 |     100 |   99.21 |                   
+  work-rules.ts    |   98.36 |    91.66 |     100 |   99.01 | 213               
+ modules/file      |   97.14 |      100 |   88.88 |     100 |                   
+  rules.ts         |   97.14 |      100 |   88.88 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
+
+Statements   : 99.04% ( 311/314 )
+Branches     : 96.57% ( 169/175 )
+Functions    : 98.92% ( 92/93 )
+Lines        : 99.62% ( 265/266 )
+业务编号的生成只有数据库语句，没有分支，由集成测试覆盖
+
+集成测试（分四组同时运行）
+      Tests  74 passed (74)
+      Tests  40 passed (40)
+      Tests  63 passed (63)
+      Tests  23 passed (23)
+
+端到端测试（正式构建，分五组同时运行）
+  desktop
+  1 skipped
+  53 passed (1.5m)
+  desktopb
+  1 skipped
+  24 passed (1.6m)
+  mobile
+  1 skipped
+  53 passed (1.6m)
+  mobileb
+  1 skipped
+  24 passed (1.5m)
+  changes
+  10 passed (1.9m)
+  跳过的 4 条只适用于另一种尺寸：鼠标拖动、键盘与滚轮不在手机上测，触屏手势不在桌面上测
+
+本轮新增的端到端用例
+✓[desktop] › inquiry.spec.ts:16:3 › 提交需求 › 必填只有六项：分步提示缺什么，填好后得到编号、答复时间和回执（R6-01、R6-05） (7.7s)
+✓[desktop] › inquiry.spec.ts:58:3 › 提交需求 › 填到一半关掉页面，回来接着填；提交后草稿清除（R6-02） (6.1s)
+✓[desktop] › inquiry.spec.ts:80:3 › 提交需求 › R6-T3 先提交后传附件；关掉页面后回来，询单还在，可以补传 (9.9s)
+✓[desktop] › inquiry.spec.ts:110:3 › 提交需求 › R6-T4 双击、后退再提交，只有一个编号 (4.1s)
+✓[desktop] › inquiry-admin.spec.ts:34:1 › E3 询单从提交到关闭：客服分派、请客户补资料、客户登录补充、跟进、发作品说明、关闭 (30.2s)
+✓[desktop] › inquiry.spec.ts:122:3 › 提交需求 › R6-T6 两条没登录时提交的需求，用同一邮箱登录后都能看到，换个邮箱看不到 (10.0s)
+✓[desktop] › inquiry.spec.ts:143:3 › 提交需求 › 没有许可时，成功页不显示任何询单，引导登录 (540ms)
+✓[desktop] › inquiry-admin.spec.ts:126:1 › R6-T8 两个人同时改同一条询单，后保存的看到冲突提示，内容还在 (9.3s)
+✓[desktop] › inquiry-admin.spec.ts:151:1 › E7 设计师看不到别人负责的询单的联系方式；客户打不开别人的需求和附件 (12.5s)
+✓[desktop] › inquiry-admin.spec.ts:189:1 › 代客户录入，客户登录后能看到；客户档案、历史询单和筛选（R6-06、R6-07） (7.4s)
+✓[mobile] › inquiry.spec.ts:16:3 › 提交需求 › 必填只有六项：分步提示缺什么，填好后得到编号、答复时间和回执（R6-01、R6-05） (8.9s)
+✓[mobile] › inquiry.spec.ts:58:3 › 提交需求 › 填到一半关掉页面，回来接着填；提交后草稿清除（R6-02） (7.2s)
+✓[mobile] › inquiry.spec.ts:80:3 › 提交需求 › R6-T3 先提交后传附件；关掉页面后回来，询单还在，可以补传 (10.3s)
+✓[mobile] › inquiry-admin.spec.ts:34:1 › E3 询单从提交到关闭：客服分派、请客户补资料、客户登录补充、跟进、发作品说明、关闭 (29.5s)
+✓[mobile] › inquiry.spec.ts:110:3 › 提交需求 › R6-T4 双击、后退再提交，只有一个编号 (3.7s)
+✓[mobile] › inquiry-admin.spec.ts:126:1 › R6-T8 两个人同时改同一条询单，后保存的看到冲突提示，内容还在 (10.0s)
+✓[mobile] › inquiry.spec.ts:122:3 › 提交需求 › R6-T6 两条没登录时提交的需求，用同一邮箱登录后都能看到，换个邮箱看不到 (9.9s)
+✓[mobile] › inquiry.spec.ts:143:3 › 提交需求 › 没有许可时，成功页不显示任何询单，引导登录 (403ms)
+✓[mobile] › inquiry-admin.spec.ts:151:1 › E7 设计师看不到别人负责的询单的联系方式；客户打不开别人的需求和附件 (11.2s)
+✓[mobile] › inquiry-admin.spec.ts:189:1 › 代客户录入，客户登录后能看到；客户档案、历史询单和筛选（R6-06、R6-07） (6.6s)
+✓[content-changes] › admin-changes.spec.ts:77:1 › R6-T9 管理员新增作品、换电话、改首页文案，官网立即更新；发布前只有管理员能预览 (27.2s)
+✓[content-changes] › admin-changes.spec.ts:126:1 › R6-T10 没有授权的真实项目、低于 4 分的作品不能发布，页面说明原因 (12.9s)
+✓[content-changes] › admin-changes.spec.ts:157:1 › R6-T5 打开“提交需求须先验证邮箱”立即生效，关闭后恢复 (11.5s)
+✓[content-changes] › admin-changes.spec.ts:188:1 › 服务项、常见问题保存后官网立即更新；内容和设置各页在手机上可用（R6-09、R6-10） (8.7s)
+✓[content-changes] › admin-changes.spec.ts:237:1 › 通知接收人和微信二维码可以在设置里改（R6-10） (9.1s)
+
+路径 E1、E2
+✓[desktop] › identity.spec.ts:21:3 › 客户登录（E2） › 未登录访问门户会先登录，登录后回到原页面；退出后不能再进入 (2.1s)
+✓[desktop] › identity.spec.ts:45:3 › 客户登录（E2） › 会话失效后，页面和操作都要求重新登录 (2.0s)
+✓[desktop] › identity.spec.ts:59:3 › 客户登录（E2） › 输入有误时用中文说明，焦点移到出错项；连续输错 3 次须重新获取 (721ms)
+✓[desktop] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 https://evil.example/ 时进入站内默认页 (404ms)
+✓[desktop] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 //evil.example 时进入站内默认页 (537ms)
+✓[desktop] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 /\evil.example 时进入站内默认页 (1.2s)
+✓[desktop] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 /admin 时进入站内默认页 (1.9s)
+✓[desktop] › identity.spec.ts:94:3 › 客户登录（E2） › 修改资料后保存成功，刷新后仍在 (2.4s)
+✓[desktop] › identity.spec.ts:110:3 › 客户登录（E2） › 更换登录邮箱后，用新邮箱登录进入同一账号 (2.0s)
+✓[desktop] › site.spec.ts:6:1 › E1 访客看首页、看作品、进入提交需求（R5-T11） (3.4s)
+✓[mobile] › identity.spec.ts:21:3 › 客户登录（E2） › 未登录访问门户会先登录，登录后回到原页面；退出后不能再进入 (5.2s)
+✓[mobile] › identity.spec.ts:45:3 › 客户登录（E2） › 会话失效后，页面和操作都要求重新登录 (3.5s)
+✓[mobile] › identity.spec.ts:59:3 › 客户登录（E2） › 输入有误时用中文说明，焦点移到出错项；连续输错 3 次须重新获取 (3.8s)
+✓[mobile] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 https://evil.example/ 时进入站内默认页 (930ms)
+✓[mobile] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 //evil.example 时进入站内默认页 (1.1s)
+✓[mobile] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 /\evil.example 时进入站内默认页 (994ms)
+✓[mobile] › identity.spec.ts:88:5 › 客户登录（E2） › R3-T10 返回地址为 /admin 时进入站内默认页 (905ms)
+✓[mobile] › identity.spec.ts:94:3 › 客户登录（E2） › 修改资料后保存成功，刷新后仍在 (1.9s)
+✓[mobile] › identity.spec.ts:110:3 › 客户登录（E2） › 更换登录邮箱后，用新邮箱登录进入同一账号 (2.2s)
+✓[mobile] › site.spec.ts:6:1 › E1 访客看首页、看作品、进入提交需求（R5-T11） (5.5s)
+
+首页和提交需求页的加载速度，条件与 R5 相同（模拟 4G 手机，处理器降速 4 倍，占位图），各测 5 次
+/ 中位 LCP 2284 毫秒，各次 2276、2280、2284、2284、2284，布局偏移最大 0.0004
+/inquiry 中位 LCP 632 毫秒，各次 616、624、632、640、648，布局偏移最大 0.0002
+
+并发（handoff 17.3：50 个并发用户持续 10 分钟，错误率低于 0.1%；95% 的页面在 500 毫秒内）
+本机正式构建，直接访问网站端口
+50 个并发用户，10 分钟，共 29627 次请求，失败 0 次（0.000%）
+完整响应时间：中位 11，95% 26，99% 37，最长 93 毫秒
+  /services/modeling：2710 次，95% 26 毫秒
+  /process：2719 次，95% 24 毫秒
+  /works/waterfront-resort-hotel：2724 次，95% 28 毫秒
+  /works：2726 次，95% 27 毫秒
+  /services：2600 次，95% 24 毫秒
+  /about：2722 次，95% 23 毫秒
+  /login：2667 次，95% 22 毫秒
+  /works?building=hotel：2725 次，95% 26 毫秒
+  /：5376 次，95% 29 毫秒
+  /inquiry：2658 次，95% 25 毫秒

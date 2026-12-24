@@ -5,6 +5,7 @@
 - 开发依据：[docs/handoff.md](docs/handoff.md)
 - 每轮交接记录：[docs/progress/](docs/progress/)
 - 部署与运维：[docs/runbook.md](docs/runbook.md)
+- 后台使用说明（给工作室成员）：[docs/guide/](docs/guide/README.md)
 
 ## 在本机跑起来
 
@@ -41,6 +42,12 @@ psql -d postgres -c "create role liugong login password 'liugong-local'" -c "cre
 ```
 
 Linux 上在命令前加 `sudo -u postgres`。
+
+`liugong` 要是两个库的所有者，迁移才能启用搜索用的 `pg_trgm` 扩展。运行集成测试前再执行一次下面的命令：备份恢复的测试需要新建临时库。
+
+```bash
+psql -d postgres -c "alter role liugong createdb"
+```
 
 ### 4. 安装依赖
 
@@ -83,6 +90,7 @@ cp .env.example .env.local
 | `COS_PRIVATE_DOMAIN` | `http://127.0.0.1:52892` |
 | `WECOM_WEBHOOK_URL` | `log://`，群消息只写入 Worker 的日志 |
 | `WECOM_OPS_WEBHOOK_URL` | 留空 |
+| `BACKUP_` 开头的五项 | 留空，只有服务器需要 |
 
 COS 域名填本机地址时，上传和下载走仓库自带的替身，不需要腾讯云账号，文件存在 `data/cos`。有真实存储桶后换成真实的值即可，然后运行 `npm run cos:check` 检查配置。
 
@@ -136,6 +144,8 @@ npm run admin:create -- --email admin@example.com --name 负责人
 
 终端会显示一条设置密码的链接。设好密码后在 <http://localhost:52888/staff/login> 登录，按提示用手机验证器扫码开启两步验证，才能进入后台。设计师由管理员在“成员”页面添加。
 
+**走一遍询单**：在 <http://localhost:52888/inquiry> 提交一条需求，再用管理员打开 <http://localhost:52888/admin/inquiries>。回执和群消息显示在 Worker 的终端里。换一个浏览器，用提交时的邮箱登录客户门户，就能看到这条需求。
+
 ## 常用命令
 
 | 命令 | 作用 |
@@ -152,11 +162,12 @@ npm run admin:create -- --email admin@example.com --name 负责人
 | `npm run db:seed:demo` | 写入演示数据和演示作品，需先启动 `cos:local`；生产环境会拒绝执行 |
 | `npm run works:import -- --dir 文件夹` | 检查作品文件夹，加 `--reviewer 邮箱 --confirm` 才会录入，见 [作品录入说明](docs/works/README.md) |
 | `npm run admin:create -- --email 邮箱 --name 姓名` | 创建管理员；已存在时重发设置密码的链接。加 `--reset-two-factor` 清除两步验证 |
+| `npm run backup:daily`、`npm run backup:restore` | 每日加密备份、恢复到新库，见[运维手册第 5 节](docs/runbook.md) |
 | `npm run cos:local` | 启动本机的 COS 替身 |
 | `npm run cos:check` | 检查 COS 权限、跨域、签名链接是否配置正确 |
 | `npm run files:cleanup -- --plan expired` | 列出可清理的文件，加 `--confirm` 才会删除 |
 
-集成测试会清空数据，只允许连接名称以 `_test` 结尾的库：
+集成测试会清空数据，只允许连接名称以 `_test` 结尾的库。需要能执行 `pg_dump`（18.x）和 OpenSSL 3 的 `openssl`；macOS 自带的 `openssl` 不行，先执行 `brew install openssl@3 && export PATH="$(brew --prefix openssl@3)/bin:$PATH"`。
 
 ```bash
 DATABASE_URL=postgresql://liugong:liugong-local@127.0.0.1:5432/liugong_test npm run test:integration
@@ -191,7 +202,7 @@ npm run db:migrate && npm run build && npm run test:e2e
 | `src/worker` | 后台进程入口 |
 | `public` | Logo |
 | `demo` | 演示作品，全是占位图，不得进入正式环境 |
-| `deploy` | systemd、Nginx、发布与回滚脚本 |
+| `deploy` | systemd、Nginx、发布、回滚、监控脚本 |
 | `tests` | 单元、集成、端到端测试 |
 
 依赖方向由代码检查强制执行，写反了 `npm run check` 会报错。

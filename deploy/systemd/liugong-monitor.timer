@@ -1,0 +1,9 @@
+[Unit]
+Description=每分钟检查一次网站、任务、备份和服务器资源
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 # 作品录入说明
 
-给工作室准备素材、给负责录入的人使用。R6 做好后台“内容”页之前，作品用命令录入，不要直接改数据库。作品标准见 [handoff 第 9 章](../handoff.md)。
+给工作室准备素材、给负责录入的人使用。有两种录入方式：在后台“内容”页逐个填写，见[后台使用说明](../guide/README.md#6-维护作品)；一次录入多套时，用下面的命令。两种方式的检查规则相同。不要直接改数据库。作品标准见 [handoff 第 9 章](../handoff.md)。
 
 ## 1. 准备文件夹
 
@@ -33,7 +33,7 @@
 | `slug` | 网址标识，小写字母、数字和连字符。发布后尽量不改；改了以后旧网址会自动跳转 |
 | `title`、`summary` | 名称和一句设计要点，显示在首页和卡片上 |
 | `type` | `real_project` 真实项目，`design_work` 设计作品。**如实填写** |
-| `buildingType` | `hotel`、`civic` 等，填错时命令会列出全部可选值 |
+| `buildingType` | `hotel`、`cultural` 等，填错时命令会列出全部可选值 |
 | `body` | 设计说明，300 字以内，讲清业主关心什么、怎么解决 |
 | `designPoints`、`scale`、`facadeMaterials`、`designScope`、`colorTemperature`、`scenes` | 详情页的参数和要点，没有就不填 |
 | `location`、`year`、`clientName` | 只有真实项目能填，并且要在授权范围之内 |

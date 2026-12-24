@@ -25,9 +25,11 @@ export class TestMailServer {
     await new Promise((resolve) => (this.#server ? this.#server.close(resolve) : resolve(null)));
   }
 
-  /** 某个收件人最近一封邮件 */
-  latest(to: string): ReceivedMail | undefined {
-    return this.received.findLast((mail) => mail.to === to);
+  /** 某个收件人最近一封邮件。后台发的邮件先后不定，可以指定正文或标题要符合的内容 */
+  latest(to: string, match = /(?:)/): ReceivedMail | undefined {
+    return this.received.findLast(
+      (mail) => mail.to === to && match.test(`${mail.subject}\n${mail.text}`),
+    );
   }
 
   #serve(socket: Socket): void {

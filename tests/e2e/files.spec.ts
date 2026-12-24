@@ -214,6 +214,7 @@ test.describe("后台与消息", () => {
     await expectAccessible(page);
     await listed.getByRole("button", { name: "删除" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "删除文件" }).click();
+    await expect(page.getByRole("alertdialog")).toBeHidden();
     await expect(listed).toHaveCount(0);
 
     const email = newEmail("unreachable");

@@ -6,12 +6,9 @@ import { and, arrayOverlaps, count, desc, eq, inArray, isNotNull, isNull, or, sq
 import {
   assetMinLongSide,
   assetPlacements,
-  deliverableTypes,
-  drawingTypes,
   workScoreItems,
 } from "@/config/business";
 import { cacheTags } from "@/config/cache";
-import { getEnv } from "@/config/env";
 import { uploadPolicy, type UploadScene } from "@/config/upload";
 import { files, users, workAssets, workAuthorizations, works, workScores } from "@/db/schema";
 import { recordAudit } from "@/modules/audit";
@@ -19,14 +16,12 @@ import { ingestFile, inspectImage, publicImageFile } from "@/modules/file";
 import { getDb, type Transaction } from "@/server/db";
 import { AppError } from "@/server/errors";
 import { enqueue } from "@/server/jobs";
+import { hasForbiddenPlaceholder, isDrawing, placeholderProblem } from "./work-assets";
 import { publishProblems, workManifestSchema, type PublishFacts, type WorkManifest } from "./work-rules";
 import { assetFile, hasValidAuthorization } from "./work-visibility";
 
 /** 每个作品一个文件夹，里面放这个文件和素材。 */
 export const MANIFEST_NAME = "work.json";
-/** 素材来源或授权里出现这些字样的是占位内容，正式环境拒绝录入（handoff 9.9 第 6 条）。 */
-const PLACEHOLDER = /占位|演示/;
-
 export type PreparedWork = {
   /** 报错时用来指明是哪个作品 */
   folder: string;
@@ -39,8 +34,6 @@ export type PreparedWork = {
 
 const invalid = (folder: string, problems: readonly string[]) =>
   new AppError("invalid_input", [`${folder}：`, ...problems.map((item) => `  - ${item}`)].join("\n"));
-
-const isDrawing = (type: keyof typeof deliverableTypes) => drawingTypes.includes(type);
 
 /** 读取并检查一个作品文件夹，不写入任何内容。root 是素材允许存放的最外层目录。 */
 async function prepareWork(root: string, folder: string): Promise<PreparedWork> {
@@ -81,10 +74,7 @@ async function prepareWork(root: string, folder: string): Promise<PreparedWork> 
       problems.push(`文件必须放在录入目录里：${file}`);
     }
   }
-  if (getEnv().APP_ENV === "production") {
-    const placeholders = manifest.assets.filter(({ source, license }) => PLACEHOLDER.test(source + license));
-    if (placeholders.length > 0) problems.push("含有占位或演示素材，不能进入正式环境");
-  }
+  if (hasForbiddenPlaceholder(manifest.assets)) problems.push(placeholderProblem);
   if (problems.length > 0) throw invalid(folder, problems);
 
   for (const { file, type, aiGenerated } of manifest.assets) {
@@ -278,7 +268,7 @@ async function save(
   });
 }
 
-/** 发布前核对的事实，全部以数据库为准。R6 的后台发布也用它。 */
+/** 发布前核对的事实，全部以数据库为准。录入命令和后台发布共用。 */
 export async function readPublishFacts(tx: Transaction, workId: string): Promise<PublishFacts> {
   const [work] = await tx
     .select({ type: works.type, isAuthorized: sql<boolean>`${hasValidAuthorization()}` })
