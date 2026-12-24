@@ -5,19 +5,30 @@ import { DownloadLink } from "@/components/business/download-link";
 import { UploadPanel } from "@/components/business/upload-panel";
 import { fileHref } from "@/config/routes";
 import { uploadScenes, type UploadScene } from "@/config/upload";
-import { formatBytes, UploadQueue, type UploadItem } from "@/modules/file/client";
+import {
+  formatBytes,
+  UploadQueue,
+  type UploadItem,
+  type UploadTarget,
+} from "@/modules/file/client";
 
 const NO_ITEMS: readonly UploadItem[] = [];
 
 /** 上传文件并显示进度。onFinished 给出已通过校验的文件编号，供表单提交时使用。 */
 export function FileUploader({
   scene,
+  target,
+  category,
   onFinished,
 }: {
   scene: UploadScene;
+  /** 直接传到一条询单名下；不传时先归在表单里，提交时再认领 */
+  target?: UploadTarget;
+  /** 新加入的文件的资料类别，与 target 一起使用 */
+  category?: string;
   onFinished?: (fileIds: string[]) => void;
 }) {
-  const [queue] = useState(() => new UploadQueue(scene));
+  const [queue] = useState(() => new UploadQueue(scene, target));
   const items = useSyncExternalStore(queue.subscribe, queue.getSnapshot, () => NO_ITEMS);
   const { formats, maxBytes, maxCount } = uploadScenes[scene];
 
@@ -52,12 +63,14 @@ export function FileUploader({
         ...item,
         detail: describe(item),
         ...(item.state === "done" &&
-          item.fileId && {
+          item.fileId &&
+          // 凭许可只能上传，不能看缩略图和下载
+          !target?.permit && {
             thumbnailSrc: item.hasThumbnail ? fileHref.thumbnail(item.fileId) : undefined,
             action: <DownloadLink href={fileHref.download(item.fileId)} name={item.name} />,
           }),
       }))}
-      onAdd={(files) => queue.add(files)}
+      onAdd={(files) => queue.add(files, category)}
       onPause={(id) => queue.pause(id)}
       onResume={(id) => queue.resume(id)}
       onRemove={(id) => queue.remove(id)}

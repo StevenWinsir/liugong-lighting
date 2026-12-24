@@ -111,3 +111,35 @@ export async function loadWholePage(page: Page) {
   });
   await page.waitForLoadState("networkidle");
 }
+
+/** 选一个下拉项 */
+export async function choose(page: Page, label: string, option: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+const next = (page: Page) => page.getByRole("button", { name: "下一步" }).click();
+
+/** 官网提交需求的三步，停在提交之前 */
+export async function fillInquiry(page: Page, email: string, { city = "杭州", contact = "王工" } = {}) {
+  await choose(page, "建筑类型", "酒店");
+  await page.getByLabel("所在城市").fill(city);
+  await next(page);
+  await page.getByRole("checkbox", { name: "灯光方案与效果图" }).check();
+  await next(page);
+  await page.getByLabel("联系人").fill(contact);
+  await page.getByLabel("手机号").fill("13800138000");
+  await page.getByLabel("邮箱").fill(email);
+  await page.getByRole("checkbox", { name: /同意/ }).check();
+}
+
+/** 填写并提交一条需求，返回询单编号 */
+export async function submitInquiryForm(page: Page, email: string, options?: { city?: string; contact?: string }) {
+  await page.goto("/inquiry");
+  const openedAt = Date.now();
+  await fillInquiry(page, email, options);
+  // 打开后几秒内就提交会被当成程序
+  await page.waitForTimeout(Math.max(0, 3_200 - (Date.now() - openedAt)));
+  await page.getByRole("button", { name: "提交需求" }).click();
+  await expect(page).toHaveURL("/inquiry/success");
+  return (await page.getByText(/^XD\d{11,}$/).innerText()).trim();
+}

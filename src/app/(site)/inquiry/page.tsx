@@ -1,18 +1,17 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { z } from "zod";
 import { Container } from "@/components/layout/container";
 import { telHref } from "@/components/tel-href";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buildingTypes, businessDefaults } from "@/config/business";
 import { inquiryPreparation } from "@/config/page-content";
-import { routes } from "@/config/routes";
-import { getCachedSiteSettings } from "../../_data/site-settings";
 import { readSearchParams } from "../../_data/search-params";
+import { getCurrentActor } from "../../_data/session";
+import { getCachedSiteSettings } from "../../_data/site-settings";
 import { WechatQr } from "../_components/call-to-action";
 import { PageHeading } from "../_components/page-heading";
+import { InquiryForm } from "./inquiry-form";
 
 export const instant = false;
 
@@ -29,66 +28,66 @@ const querySchema = z.object({
     .catch(undefined),
 });
 
-/**
- * R6 上线在线表单之前的过渡页：全站的“提交需求”都指向这里，先给出要准备的资料和联系方式。
- * 从作品页进来会带上建筑类型（handoff 9.8），表单上线后沿用同一个参数。
- */
+/** 提交需求（R6-01）。从作品页进来会带上建筑类型（handoff 9.8）。 */
 export default async function InquiryPage({ searchParams }: PageProps<"/inquiry">) {
-  const [{ building }, { contact }] = await Promise.all([
+  const [{ building }, { contact }, actor] = await Promise.all([
     readSearchParams(searchParams).then((params) => querySchema.parse(params)),
     getCachedSiteSettings(),
+    getCurrentActor(),
   ]);
-  const hasContact = contact.phone || contact.wechatQrUrl;
   return (
     <>
       <PageHeading
         title="提交需求"
-        intro={`说清楚项目情况，我们会在 ${businessDefaults.responseCommitment}，确认范围后给出报价。`}
+        intro={`分三步，大约 3 分钟。我们会在 ${businessDefaults.responseCommitment}，确认范围后给出报价。`}
       />
-      <Container className="grid gap-10 pt-8 pb-16 md:pb-24 lg:grid-cols-2">
-        <section aria-labelledby="preparation-title">
-          <h2 id="preparation-title" className="text-h3">
-            可以先准备这些
-          </h2>
+      <Container className="grid gap-12 pt-8 pb-16 md:pb-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="relative max-w-2xl">
           {building ? (
-            <p className="mt-3">
-              建筑类型：<span className="font-medium text-heading">{buildingTypes[building]}</span>
+            <p className="mb-6">
+              已按您看的作品选好建筑类型：
+              <span className="font-medium text-heading">{buildingTypes[building]}</span>
+              ，可以修改。
             </p>
           ) : null}
-          <ul className="mt-4 grid gap-3">
-            {inquiryPreparation.map((item) => (
-              <li key={item} className="flex gap-2 text-heading">
-                <Check aria-hidden className="mt-1 size-5 shrink-0 text-link" />
-                {item}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm">不需要全部准备好，有多少说多少。</p>
-        </section>
-        <section aria-labelledby="contact-title">
-          <h2 id="contact-title" className="text-h3">
-            联系我们
-          </h2>
-          <Alert title="在线提交即将开放" className="mt-4">
-            {hasContact
-              ? "目前请先用下面的方式联系我们。"
-              : "目前还不能在线提交，请稍后再来。"}
-          </Alert>
-          <div className="mt-6 flex flex-wrap items-start gap-6">
-            {contact.phone ? (
-              <Button asChild size="large">
-                <a href={telHref(contact.phone)} className="tabular-nums">
-                  电话 {contact.phone}
-                </a>
-              </Button>
-            ) : (
-              <Button asChild variant="secondary">
-                <Link href={routes.works}>先看看作品</Link>
-              </Button>
-            )}
-            {contact.wechatQrUrl ? <WechatQr url={contact.wechatQrUrl} /> : null}
-          </div>
-        </section>
+          <InquiryForm
+            building={building}
+            email={actor?.role === "customer" ? actor.email : undefined}
+          />
+        </div>
+        <aside className="grid content-start gap-10">
+          <section aria-labelledby="preparation-title">
+            <h2 id="preparation-title" className="text-h3">
+              可以先准备这些
+            </h2>
+            <ul className="mt-4 grid gap-3">
+              {inquiryPreparation.map((item) => (
+                <li key={item} className="flex gap-2 text-heading">
+                  <Check aria-hidden className="mt-1 size-5 shrink-0 text-link" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm">不需要全部准备好，有多少说多少。图纸和照片在提交后上传。</p>
+          </section>
+          {contact.phone || contact.wechatQrUrl ? (
+            <section aria-labelledby="contact-title">
+              <h2 id="contact-title" className="text-h3">
+                也可以直接联系我们
+              </h2>
+              <div className="mt-4 flex flex-wrap items-start gap-6">
+                {contact.phone ? (
+                  <Button asChild variant="secondary">
+                    <a href={telHref(contact.phone)} className="tabular-nums">
+                      电话 {contact.phone}
+                    </a>
+                  </Button>
+                ) : null}
+                {contact.wechatQrUrl ? <WechatQr url={contact.wechatQrUrl} /> : null}
+              </div>
+            </section>
+          ) : null}
+        </aside>
       </Container>
     </>
   );

@@ -1,11 +1,14 @@
 import "server-only";
 import type { ActionResult } from "@/components/form/action-result";
 import { messages } from "@/config/messages";
+import type { Uploader } from "@/modules/file";
 import { getActor, type Actor } from "@/modules/identity";
+import { permitHolderOf } from "@/modules/inquiry";
 import { getClientIp } from "@/server/client-ip";
 import { AppError, toPublicError } from "@/server/errors";
 import { getLogger } from "@/server/logger";
 import { REQUEST_ID_HEADER, resolveRequestId } from "@/server/request-id";
+import { readPermitCookie } from "./upload-permit";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -26,7 +29,10 @@ function assertSameOrigin(request: Request): void {
 export type ApiContext = { actor: Actor; ip: string };
 
 /** 把错误转成中文提示。不可预期的错误只返回追踪编号，详情写日志。 */
-export function toFailure(request: Request, error: unknown): { status: number; message: string; trackingId?: string } {
+export function toFailure(
+  request: Request,
+  error: unknown,
+): { status: number; message: string; trackingId?: string } {
   const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
   if (!(error instanceof AppError)) {
     getLogger().error({ err: error, requestId }, "接口出现未预期的错误");
@@ -34,17 +40,47 @@ export function toFailure(request: Request, error: unknown): { status: number; m
   return toPublicError(error, requestId);
 }
 
+async function requireActor(request: Request): Promise<Actor> {
+  const actor = await getActor(request.headers);
+  if (!actor) throw new AppError("unauthenticated", "登录已过期，请重新登录后再试。");
+  return actor;
+}
+
 /** 登录后才能调用的接口：校验来源、取当前用户、执行、统一返回格式。权限由业务函数检查。 */
-export async function runApi<T>(
-  request: Request,
-  run: (context: ApiContext) => Promise<T>,
-): Promise<Response> {
+export const runApi = <T>(request: Request, run: (context: ApiContext) => Promise<T>) =>
+  respond(request, async () =>
+    run({
+      actor: await requireActor(request),
+      ip: getClientIp(request.headers),
+    }),
+  );
+
+/**
+ * 上传接口：带 permit=1 时用询单的上传许可，其余要求登录。
+ * 由页面明确说明用哪种身份，不猜：登录了别的账号的人，也能打开自己的补传链接。
+ */
+export const runUploadApi = <T>(request: Request, run: (uploader: Uploader) => Promise<T>) =>
+  respond(request, async () => {
+    if (new URL(request.url).searchParams.get("permit") !== "1") {
+      return run(await requireActor(request));
+    }
+    const holder = await permitHolderOf(await readPermitCookie());
+    if (!holder) {
+      throw new AppError(
+        "unauthenticated",
+        "上传链接已过期。需求已经保存，请用提交时的邮箱登录后继续上传。",
+      );
+    }
+    return run(holder);
+  });
+
+async function respond<T>(request: Request, run: () => Promise<T>): Promise<Response> {
   try {
     assertSameOrigin(request);
-    const actor = await getActor(request.headers);
-    if (!actor) throw new AppError("unauthenticated", "登录已过期，请重新登录后再试。");
-    const data = await run({ actor, ip: getClientIp(request.headers) });
-    return Response.json({ ok: true, data } satisfies ActionResult<T>, { headers: NO_STORE });
+    const data = await run();
+    return Response.json({ ok: true, data } satisfies ActionResult<T>, {
+      headers: NO_STORE,
+    });
   } catch (error) {
     const { status, message, trackingId } = toFailure(request, error);
     return Response.json({ ok: false, message, trackingId } satisfies ActionResult<T>, {
@@ -65,7 +101,11 @@ export function plainFailure(request: Request, error: unknown): Response {
 
 /** 校验接口的参数，不合格时给出第一条原因。 */
 export function parseInput<T>(
-  schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false; error: { issues: { message: string }[] } } },
+  schema: {
+    safeParse: (
+      input: unknown,
+    ) => { success: true; data: T } | { success: false; error: { issues: { message: string }[] } };
+  },
   input: unknown,
 ): T {
   const parsed = schema.safeParse(input);

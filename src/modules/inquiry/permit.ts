@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getEnv } from "@/config/env";
 import { inquiryLimits } from "@/config/limits";
-import { inquiries } from "@/db/schema";
+import { files, inquiries, inquiryAttachments } from "@/db/schema";
 import { getDb } from "@/server/db";
 import type { InquiryStatus } from "./rules";
 
@@ -30,6 +30,8 @@ export type PermittedInquiry = {
   number: string;
   status: InquiryStatus;
   expiresAt: Date;
+  /** 已收到的附件数，刷新页面后让客户知道之前传的还在 */
+  attachmentCount: number;
 };
 
 /** 核对许可。伪造、过期或询单已删除时返回 null。 */
@@ -40,6 +42,26 @@ export async function readPermit(token: string | undefined): Promise<PermittedIn
   const [row] = await getDb()
     .select({ number: inquiries.number, status: inquiries.status, expiresAt })
     .from(inquiries)
-    .where(and(eq(inquiries.id, inquiryId), isNull(inquiries.deletedAt), sql`${expiresAt} > now()`));
-  return row ? { inquiryId, number: row.number, status: row.status, expiresAt: new Date(row.expiresAt) } : null;
+    .where(
+      and(eq(inquiries.id, inquiryId), isNull(inquiries.deletedAt), sql`${expiresAt} > now()`),
+    );
+  if (!row) return null;
+  const [attachments] = await getDb()
+    .select({ total: count() })
+    .from(inquiryAttachments)
+    .innerJoin(files, eq(files.id, inquiryAttachments.fileId))
+    .where(
+      and(
+        eq(inquiryAttachments.inquiryId, inquiryId),
+        inArray(files.status, ["verifying", "available"]),
+        isNull(files.deletedAt),
+      ),
+    );
+  return {
+    inquiryId,
+    number: row.number,
+    status: row.status,
+    expiresAt: new Date(row.expiresAt),
+    attachmentCount: attachments!.total,
+  };
 }
