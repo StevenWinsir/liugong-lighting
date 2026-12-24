@@ -85,7 +85,7 @@ describe("每日备份", () => {
     expect(rows).toEqual([{ contact_name: "备份里的联系人", number: current!.number }]);
   });
 
-  it("文件损坏、私钥不对、目标库不是空的，都拒绝恢复", async () => {
+  it("文件损坏、私钥不对时拒绝恢复", async () => {
     const { path } = await backUp();
     const original = await readFile(path);
     await writeFile(path, Buffer.concat([original.subarray(0, -1), Buffer.from("x")]));
@@ -95,7 +95,10 @@ describe("每日备份", () => {
     await expect(
       restoreBackup({ file: path, keyFile: join(folder, "wrong.key"), databaseUrl, database: target }),
     ).rejects.toThrow("openssl");
-    await onServer(`drop database ${target}`, `create database ${target}`);
+  });
+
+  it("目标库不是空的时拒绝恢复", async () => {
+    const { path } = await backUp();
     await restore(path);
     await expect(restore(path)).rejects.toThrow("不是空的");
     await expect(

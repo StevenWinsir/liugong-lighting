@@ -17,14 +17,14 @@ import {
  * 页面和操作从代码里自动收集：新增页面不写预期、新增操作没有检查登录，这里都会失败。
  * 业务函数逐个按人核对见 tests/integration/role-matrix.test.ts。
  */
-// 只看有没有权限，与屏幕大小无关，不必在手机尺寸上再跑一遍
-test.skip(({ isMobile }) => isMobile);
 test.describe.configure({ mode: "parallel" });
 
 type Project = Awaited<ReturnType<typeof prepareProject<"in_review">>>;
 let project: Project;
-const owner = newEmail("owner");
+let owner: string;
 test.beforeAll(async () => {
+  // 并行时同一个进程可能准备多次，每次都要用新的客户
+  owner = newEmail("owner");
   project = await prepareProject(owner, "in_review");
 });
 

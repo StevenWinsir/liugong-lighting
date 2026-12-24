@@ -26,7 +26,8 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", testIgnore: siteWide, use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", testIgnore: siteWide, use: { ...devices["Pixel 7"] } },
+    // 权限用例只看能不能打开，与屏幕大小无关，只在桌面跑一次
+    { name: "mobile", testIgnore: [siteWide, "**/access.spec.ts"], use: { ...devices["Pixel 7"] } },
     // 会改变全站内容的用例，等其他用例都结束后再逐个执行
     {
       name: "content-changes",
