@@ -1,0 +1,114 @@
+{
+  "slug": "wangzhi-biaozhi",
+  "title": "作品名称",
+  "type": "design_work",
+  "buildingType": "hotel",
+  "summary": "一句话写清设计要点。",
+  "body": "业主关心什么，我们怎么解决。300 字以内，空一行分段。",
+  "designPoints": [
+    "技术重点一",
+    "技术重点二"
+  ],
+  "scale": "地上几层，高约多少米",
+  "facadeMaterials": "石材、玻璃幕墙",
+  "designScope": "建筑外立面",
+  "colorTemperature": "3000K",
+  "scenes": [
+    "平日",
+    "节假日",
+    "深夜节能"
+  ],
+  "featured": true,
+  "sortOrder": 10,
+  "publish": false,
+  "deliverables": [
+    {
+      "name": "夜景效果图",
+      "count": 6
+    },
+    {
+      "name": "照明计算书",
+      "count": 1,
+      "unit": "份"
+    }
+  ],
+  "brochure": "brochure.pdf",
+  "assets": [
+    {
+      "file": "night-main.jpg",
+      "type": "rendering",
+      "placement": "cover",
+      "title": "主立面夜景",
+      "alt": "用一句话描述画面，给看不到图的人听",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    },
+    {
+      "file": "day-main.jpg",
+      "type": "rendering",
+      "placement": "cover_day",
+      "title": "主立面白天",
+      "alt": "同一机位的白天外观",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    },
+    {
+      "file": "model.jpg",
+      "type": "model",
+      "title": "建筑白模",
+      "caption": "图下的说明，可以不填",
+      "alt": "建筑白模",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    },
+    {
+      "file": "ZM-201.png",
+      "type": "fixture_layout",
+      "drawingNumber": "ZM-201",
+      "title": "正立面灯位图",
+      "alt": "正立面灯位图",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    },
+    {
+      "file": "ZM-401.png",
+      "type": "detail",
+      "drawingNumber": "ZM-401",
+      "title": "安装节点大样",
+      "alt": "安装节点大样图",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    },
+    {
+      "file": "ZM-501.png",
+      "type": "power_control",
+      "drawingNumber": "ZM-501",
+      "title": "配电系统图",
+      "alt": "配电系统图",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    },
+    {
+      "file": "calculation.png",
+      "type": "calculation",
+      "title": "墙面照度分布图",
+      "alt": "墙面照度分布图",
+      "source": "工作室自制，说明用到的模型和贴图从哪里来",
+      "license": "工作室所有；模型和贴图已取得商用授权",
+      "aiGenerated": false,
+      "reviewed": false
+    }
+  ]
+}

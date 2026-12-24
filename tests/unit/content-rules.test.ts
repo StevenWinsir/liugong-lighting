@@ -91,6 +91,10 @@ describe("作品填写规则（R5-05）", () => {
       expect(new Set(work.assets.map(({ type }: { type: string }) => type)).size, folder).toBe(6);
     }
   });
+
+  it("录入说明里的模板可以直接使用", () => {
+    expect(problemsOf(JSON.parse(readFileSync("docs/works/template/work.json", "utf8")))).toEqual([]);
+  });
 });
 
 describe("发布前检查（handoff 9.10）", () => {

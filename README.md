@@ -113,6 +113,13 @@ npm run worker:dev
 npm run cos:local
 ```
 
+数据库里没有作品时，首页和作品页会显示“作品正在整理”。要看完整的官网，保持 COS 替身运行，再开一个终端录入六套演示作品（图片都是占位图，正式环境拒绝录入）：
+
+```bash
+npm run db:seed:demo
+```
+
+
 打开 <http://localhost:52888> 能看到首页，<http://localhost:52888/api/health/ready> 返回 `"status":"ok"`，就说明全部正常。组件展示页在 <http://localhost:52888/design-system>，上传、下载、通知的调试页在 <http://localhost:52888/design-system/services>（需先登录），正式环境都不可访问。
 
 提示“环境变量校验未通过”时，先确认 `.env.local` 就在当前目录，并且已经保存。
@@ -142,7 +149,8 @@ npm run admin:create -- --email admin@example.com --name 负责人
 | `npm run test:e2e` | 端到端测试，见下 |
 | `npm run db:generate` | 修改 `src/db/schema` 后生成迁移文件，生成后必须人工阅读 |
 | `npm run db:migrate`、`npm run db:seed` | 执行迁移、写入基础数据（可重复执行） |
-| `npm run db:seed:demo` | 写入演示数据，生产环境会拒绝执行 |
+| `npm run db:seed:demo` | 写入演示数据和演示作品，需先启动 `cos:local`；生产环境会拒绝执行 |
+| `npm run works:import -- --dir 文件夹` | 检查作品文件夹，加 `--reviewer 邮箱 --confirm` 才会录入，见 [作品录入说明](docs/works/README.md) |
 | `npm run admin:create -- --email 邮箱 --name 姓名` | 创建管理员；已存在时重发设置密码的链接。加 `--reset-two-factor` 清除两步验证 |
 | `npm run cos:local` | 启动本机的 COS 替身 |
 | `npm run cos:check` | 检查 COS 权限、跨域、签名链接是否配置正确 |
@@ -181,7 +189,8 @@ npm run db:migrate && npm run build && npm run test:e2e
 | `src/config` | 环境变量、程序常量、站点设置定义 |
 | `src/db` | 表结构、迁移、种子数据 |
 | `src/worker` | 后台进程入口 |
-| `public` | Logo 与占位图，占位图不得进入正式环境 |
+| `public` | Logo |
+| `demo` | 演示作品，全是占位图，不得进入正式环境 |
 | `deploy` | systemd、Nginx、发布与回滚脚本 |
 | `tests` | 单元、集成、端到端测试 |
 

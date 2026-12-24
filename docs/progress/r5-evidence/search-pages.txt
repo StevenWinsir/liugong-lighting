@@ -1,0 +1,112 @@
+站点地图共 17 页
+
+200 /
+  标题：刘工照明工作室 · 建筑泛光照明设计与施工图深化
+  描述：承接建筑泛光照明的灯光方案与效果图、三维建模、施工图深化、照度计算与现场调试。
+  分享图：/opengraph-image.png?opengraph-image.0lbphx04q19ct.png
+  结构化数据：Organization
+
+200 /services
+  标题：承办业务 · 刘工照明工作室
+  描述：灯光方案与效果图、三维建模、施工图深化、照度计算与现场调试。每项写清适用情况、交付内容、所需资料和周期，可以单独委托。
+  分享图：/services/opengraph-image-4x30ct.png?opengraph-image.3cpyfqwxplbai.png
+  结构化数据：BreadcrumbList
+
+200 /works
+  标题：作品 · 刘工照明工作室
+  描述：酒店、文化场馆、办公楼、桥梁、商业综合体和仿古街区的泛光照明作品，包含夜景效果图、灯具布置图、节点大样和照度计算。
+  分享图：/works/opengraph-image-1ysrqu.png?opengraph-image.0kmj2vb_514ry.png
+  结构化数据：BreadcrumbList
+
+200 /process
+  标题：合作流程与常见问题 · 刘工照明工作室
+  描述：从提交需求、评估报价、签约启动，到设计确认和交付配合，每一步都写明您需要做什么；收费方式、时间、所需资料和修改次数也在这里说明。
+  分享图：/process/opengraph-image-q7kq3s.png?opengraph-image.2klzfhxlph1fn.png
+  结构化数据：BreadcrumbList、FAQPage
+
+200 /about
+  标题：关于工作室 · 刘工照明工作室
+  描述：刘工照明工作室专做建筑泛光照明的设计和图纸：从效果图、三维建模到施工图、照明计算和现场调试。
+  分享图：/about/opengraph-image-1ycygp.png?opengraph-image.0xhdx2lqqc-by.png
+  结构化数据：Organization、BreadcrumbList
+
+200 /privacy
+  标题：隐私政策 · 刘工照明工作室
+  描述：刘工照明工作室收集哪些个人信息、用来做什么、保存多久，以及您怎样查询、更正和删除。
+  分享图：/privacy/opengraph-image-q3qqtj.png?opengraph-image.1k_48qhxgy86j.png
+  结构化数据：BreadcrumbList
+
+200 /terms
+  标题：用户协议 · 刘工照明工作室
+  描述：使用刘工照明工作室网站的约定：账号、您提交的资料、报价与合同、成果和作品图纸的使用。
+  分享图：/terms/opengraph-image-1yqfse.png?opengraph-image.0c05kp78--sou.png
+  结构化数据：BreadcrumbList
+
+200 /services/concept-rendering
+  标题：灯光方案与效果图 · 刘工照明工作室
+  描述：先定亮度层次和色温，再用效果图确认建筑夜间的样子。您会拿到：灯光设计思路说明、主要视角夜景效果图、平日与节假日的灯光模式。
+  分享图：/services/opengraph-image-4x30ct.png?opengraph-image.3cpyfqwxplbai.png
+  结构化数据：Service、BreadcrumbList
+
+200 /services/modeling
+  标题：三维建模 · 刘工照明工作室
+  描述：按图纸和现场照片建立建筑模型，在模型里推敲灯具位置。您会拿到：建筑三维模型、灯具位置与投光方向、关键部位剖切视图。
+  分享图：/services/opengraph-image-4x30ct.png?opengraph-image.3cpyfqwxplbai.png
+  结构化数据：Service、BreadcrumbList
+
+200 /services/construction-drawing
+  标题：施工图深化 · 刘工照明工作室
+  描述：把方案细化到施工队可以照图安装的程度。您会拿到：平面与立面灯具布置图、灯具安装节点大样、配电与控制系统图、设备材料表。
+  分享图：/services/opengraph-image-4x30ct.png?opengraph-image.3cpyfqwxplbai.png
+  结构化数据：Service、BreadcrumbList
+
+200 /services/calculation-commissioning
+  标题：照度计算与现场调试 · 刘工照明工作室
+  描述：用计算核对亮度和用电，安装后配合现场调试。您会拿到：照度与亮度计算结果、光污染控制说明、现场调试配合。
+  分享图：/services/opengraph-image-4x30ct.png?opengraph-image.3cpyfqwxplbai.png
+  结构化数据：Service、BreadcrumbList
+
+200 /works/waterfront-resort-hotel
+  标题：滨水度假酒店泛光照明设计 · 刘工照明工作室
+  描述：低色温为主，竖向石材洗墙，檐口线性勾勒，水面倒影作为第二立面。
+  分享图：/development/workAsset/202612/5fc1bbed-b152-4345-a007-8d7e66cee404/1600.webp
+  结构化数据：BreadcrumbList、CreativeWork
+
+200 /works/civic-cultural-hall
+  标题：市政文化场馆泛光照明设计 · 刘工照明工作室
+  描述：突出屋面形体，基座稳重，广场与建筑亮度分级。
+  分享图：/development/workAsset/202612/09131409-c1b8-46da-95c6-0d51d2639faf/1200.webp
+  结构化数据：BreadcrumbList、CreativeWork
+
+200 /works/corporate-headquarters
+  标题：企业总部办公楼泛光照明设计 · 刘工照明工作室
+  描述：静态白光沿竖向线条由下至上渐弱，塔冠作为视觉焦点。
+  分享图：/development/workAsset/202612/55cb771e-92e0-4d20-86b0-a0558fa797f4/1200.webp
+  结构化数据：BreadcrumbList、CreativeWork
+
+200 /works/city-landscape-bridge
+  标题：城市景观桥泛光照明设计 · 刘工照明工作室
+  描述：投光表现拱肋结构，栏杆低位照明兼顾人行。
+  分享图：/development/workAsset/202612/bdacc273-c576-492c-85b1-14066d99ab46/1200.webp
+  结构化数据：BreadcrumbList、CreativeWork
+
+200 /works/urban-commercial-complex
+  标题：城市商业综合体泛光照明设计 · 刘工照明工作室
+  描述：塔楼克制，裙房活跃，入口重点照明。
+  分享图：/development/workAsset/202612/c9d0153b-0f51-49dc-8cb1-f8b6339dc741/1200.webp
+  结构化数据：BreadcrumbList、CreativeWork
+
+200 /works/traditional-shopping-street
+  标题：仿古商业街区泛光照明设计 · 刘工照明工作室
+  描述：瓦面月光、檐下暖光、墙面掠射，三个层次。
+  分享图：/development/workAsset/202612/e0a75647-cec7-41d2-95e6-50f8e0493948/1200.webp
+  结构化数据：BreadcrumbList、CreativeWork
+
+不在站点地图、并且带 noindex 或需要登录的页面：
+  /login → 200 /login，robots：noindex, nofollow
+  /staff/login → 200 /staff/login，robots：noindex, nofollow
+  /inquiry → 200 /inquiry，robots：noindex
+  /design-system → 200 /design-system，robots：noindex, nofollow
+  /portal → 200 /login，robots：noindex, nofollow
+  /admin → 200 /staff/login，robots：noindex, nofollow
+  /works/no-such-work → 404 /works/no-such-work，robots：noindex
