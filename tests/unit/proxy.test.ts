@@ -7,7 +7,7 @@ const base = { ...productionEnv, LOG_LEVEL: "fatal" };
 async function statusOf(appEnv: string, path: string): Promise<number> {
   vi.stubEnv("APP_ENV", appEnv);
   const { proxy } = await import("@/proxy");
-  return proxy(new NextRequest(`https://example.com${path}`)).status;
+  return (await proxy(new NextRequest(`https://example.com${path}`))).status;
 }
 
 /** R2-07：组件展示页仅非生产环境可访问。 */
