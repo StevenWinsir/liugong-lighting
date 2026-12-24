@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { customerTypes } from "@/config/business";
+import { customerSources, customerTypes } from "@/config/business";
 import { loginLimits } from "@/config/limits";
 
 /** 输入规则，浏览器表单和服务端共用（handoff 4.5）。 */
@@ -94,6 +94,18 @@ export const memberSchema = z.object({
   email,
   role: z.enum(staffRoles, { error: "请选择角色" }),
 });
+/** 管理员修改客户档案（R6-07）。 */
+export const customerRecordSchema = profileSchema.extend({
+  customerId: z.uuid(),
+  /** 打开页面时档案的版本 */
+  revision: z.string().min(1).max(50),
+  source: z.enum(Object.keys(customerSources) as [keyof typeof customerSources], {
+    error: "请选择客户来源",
+  }),
+  internalNote: optionalText(2000, "内部备注"),
+});
+export type CustomerRecordInput = z.output<typeof customerRecordSchema>;
+
 export const memberIdSchema = z.object({ memberId: z.uuid() });
 
 export type ProfileInput = z.output<typeof profileSchema>;

@@ -174,8 +174,11 @@ test.describe("员工登录与权限", () => {
       await expect(designer.getByRole("heading", { name: "没有找到这个页面" })).toBeVisible();
       expect(await response!.text()).not.toContain("新增成员");
     }
-    await designer.goto("/admin/inquiries");
+    await designer.goto("/admin/quotes");
     await expect(designer.getByText("这个栏目还在建设中")).toBeVisible();
+    await designer.goto("/admin/inquiries");
+    await expect(designer.getByRole("heading", { level: 1, name: "询单" })).toBeVisible();
+    await expect(designer.getByRole("link", { name: "代客户录入" })).toHaveCount(0);
     await other.close();
   });
 

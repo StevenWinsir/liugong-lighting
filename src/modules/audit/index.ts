@@ -18,18 +18,38 @@ export type AuditAction =
   | "job.retried"
   | "delivery.resent"
   | "work.imported"
+  | "work.created"
+  | "work.updated"
+  | "work.scored"
+  | "work.published"
+  | "work.unpublished"
+  | "service.updated"
+  | "faq.created"
+  | "faq.updated"
+  | "faq.deleted"
+  | "settings.updated"
   | "inquiry.created"
   | "inquiry.updated"
   | "inquiry.assigned"
   | "inquiry.statement_sent"
-  | "inquiry.attachment_removed"
-  | "customer.note_updated";
+  | "inquiry.attachment_removed";
 
 export type AuditEntry = {
   /** 操作人；命令行脚本等系统操作传 null */
   actorId: string | null;
   action: AuditAction;
-  objectType: "user" | "customer_profile" | "file" | "job" | "notification_delivery" | "work" | "inquiry";
+  objectType:
+    | "user"
+    | "customer_profile"
+    | "file"
+    | "job"
+    | "notification_delivery"
+    | "work"
+    | "inquiry"
+    | "service"
+    | "faq"
+    | "site_settings";
+  /** 站点设置没有编号，写分组名 */
   objectId: string;
   /** 变更摘要。写入前自动遮盖手机号、邮箱，并隐藏密码、令牌类字段 */
   changes?: Record<string, unknown>;

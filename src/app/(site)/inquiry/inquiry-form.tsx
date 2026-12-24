@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import { Controller, useForm, useWatch, type Control, type FieldPath } from "react-hook-form";
 import type { z } from "zod";
 import type { ActionFailure } from "@/components/form/action-result";
+import { CheckboxGroup } from "@/components/form/checkbox-group";
 import { CodeStep } from "@/components/form/code-step";
+import { optionsOf } from "@/components/form/options";
 import { ConsentLabel } from "@/components/form/consent-label";
 import { FormFailure } from "@/components/form/form-failure";
 import { useReady } from "@/components/form/use-ready";
@@ -40,9 +42,6 @@ const LAST = steps.length - 1;
 
 /** 表单里未选的下拉是空字符串，规则把它当作没填；输入类型以表单为准。 */
 const formSchema = inquiryFormSchema as unknown as z.ZodType<FormValues, FormValues>;
-
-const optionsOf = (labels: Readonly<Record<string, string>>) =>
-  Object.entries(labels).map(([value, label]) => ({ value, label }));
 
 type InquiryFormProps = {
   /** 从作品页带来的建筑类型 */
@@ -304,29 +303,13 @@ function Steps({ ready, building, email = "" }: InquiryFormProps & { ready: bool
                 control={control}
                 name="services"
                 render={({ field }) => (
-                  <div
-                    role="group"
-                    aria-labelledby={props["aria-labelledby"]}
-                    aria-describedby={props["aria-describedby"]}
-                    className="grid sm:grid-cols-2 sm:gap-x-6"
-                  >
-                    {optionsOf(serviceTypes).map(({ value, label }, index) => (
-                      <Checkbox
-                        key={value}
-                        ref={index === 0 ? field.ref : undefined}
-                        label={label}
-                        checked={field.value.includes(value as keyof typeof serviceTypes)}
-                        aria-invalid={props["aria-invalid"]}
-                        onCheckedChange={(checked) =>
-                          field.onChange(
-                            checked
-                              ? [...field.value, value]
-                              : field.value.filter((item) => item !== value),
-                          )
-                        }
-                      />
-                    ))}
-                  </div>
+                  <CheckboxGroup
+                    {...props}
+                    firstRef={field.ref}
+                    options={optionsOf(serviceTypes)}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  />
                 )}
               />
             )}

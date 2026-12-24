@@ -10,6 +10,13 @@ export {
 } from "./recipients";
 export { requestLoginCode, signInWithCode } from "./customer-login";
 export {
+  customerListSchema,
+  getCustomerRecord,
+  listCustomers,
+  updateCustomerRecord,
+  type CustomerRow,
+} from "./customers";
+export {
   createMember,
   disableMember,
   listMembers,
@@ -30,6 +37,7 @@ export { safeReturnPath } from "./return-path";
 export {
   backupCodeSchema,
   contactPhoneSchema,
+  customerRecordSchema,
   emailChangeSchema,
   loginCodeSchema,
   loginRequestSchema,

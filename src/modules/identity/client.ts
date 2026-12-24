@@ -2,6 +2,7 @@
 export {
   backupCodeSchema,
   contactPhoneSchema,
+  customerRecordSchema,
   emailChangeSchema,
   loginCodeSchema,
   loginRequestSchema,

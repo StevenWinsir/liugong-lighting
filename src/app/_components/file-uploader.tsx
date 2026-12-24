@@ -26,7 +26,7 @@ export function FileUploader({
   target?: UploadTarget;
   /** 新加入的文件的资料类别，与 target 一起使用 */
   category?: string;
-  onFinished?: (fileIds: string[]) => void;
+  onFinished?: (fileIds: string[], items: readonly UploadItem[]) => void;
 }) {
   const [queue] = useState(() => new UploadQueue(scene, target));
   const items = useSyncExternalStore(queue.subscribe, queue.getSnapshot, () => NO_ITEMS);
@@ -52,8 +52,8 @@ export function FileUploader({
     report.current = onFinished;
   });
   useEffect(() => {
-    report.current?.(finished ? finished.split(",") : []);
-  }, [finished]);
+    report.current?.(finished ? finished.split(",") : [], queue.getSnapshot());
+  }, [finished, queue]);
 
   return (
     <UploadPanel
