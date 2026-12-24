@@ -45,6 +45,8 @@ test.describe("客户登录（E2）", () => {
   test("会话失效后，页面和操作都要求重新登录", async ({ page, context }) => {
     await customerLogin(page, newEmail("expired"), "/login?next=/portal/account");
     await expect(page.getByRole("heading", { name: "账户" })).toBeVisible();
+    // 门户的每个响应都会重发登录 Cookie，等预加载的请求结束，否则会把下面改的值又写回来
+    await page.waitForLoadState("networkidle");
     // 改成一个服务器上不存在的会话：Cookie 还在，Proxy 会放行，由页面和操作拦截
     const cookie = (await context.cookies()).find(({ name }) => name.endsWith("session_token"))!;
     await context.addCookies([{ ...cookie, value: "expired.signature" }]);

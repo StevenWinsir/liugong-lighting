@@ -36,7 +36,8 @@ report() {
   local counter="$STATE/$key.count" alerted="$STATE/$key.alerted"
   if [[ $bad == 0 ]]; then
     rm -f "$counter"
-    if [[ -e $alerted ]] && send "已恢复：$symptom"; then rm -f "$alerted"; fi
+    # 括号里是当时的状态码等细节，恢复时不再说
+    if [[ -e $alerted ]] && send "已恢复：${symptom/（*）/}"; then rm -f "$alerted"; fi
     return 0
   fi
   [[ -e $counter ]] && count=$(<"$counter")

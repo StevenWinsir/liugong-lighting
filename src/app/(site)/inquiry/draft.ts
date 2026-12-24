@@ -1,11 +1,12 @@
+import { inquiryLimits } from "@/config/limits";
 import type { InquiryFormInput } from "@/modules/inquiry/client";
 
 /**
  * 需求表单的草稿，只存在客户自己的浏览器里，提交成功后清除（R6-02）。
- * 内容含联系方式，超过一周没有继续填写的不再使用。
+ * 内容含联系方式，放得太久的不再使用。
  */
 const KEY = "liugong.inquiry-draft";
-const MAX_AGE_MS = 7 * 86_400_000;
+const MAX_AGE_MS = inquiryLimits.draftDays * 86_400_000;
 
 export type FormValues = Omit<Required<InquiryFormInput>, "consent" | "buildingType"> & {
   buildingType: InquiryFormInput["buildingType"] | "";

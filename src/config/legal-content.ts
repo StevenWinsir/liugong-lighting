@@ -4,7 +4,7 @@
  * 格式：“## ”开头为小标题，“- ”开头为列表，空行分段。
  */
 import { businessDefaults } from "./business";
-import { loginLimits } from "./limits";
+import { inquiryLimits, loginLimits } from "./limits";
 import { site } from "./site";
 
 export const defaultAbout = `${site.name}专做一件事：建筑泛光照明的设计和图纸。
@@ -42,9 +42,13 @@ export const draftPrivacyPolicy = `本政策说明${site.name}（以下简称“
 - 发送与业务直接相关的邮件，例如验证码、报价和成果通知。我们不发送营销邮件。
 - 防止恶意访问，保护您的资料。
 
-## 三、我们使用的 Cookie
+## 三、我们存在您浏览器里的内容
 
-只使用登录所必需的 Cookie，用来记住您已经登录。我们不使用广告或跨网站跟踪的 Cookie。
+- 登录所必需的 Cookie，用来记住您已经登录。
+- 提交需求后的一个 Cookie，${inquiryLimits.uploadPermitHours} 小时内有效，用来让您不登录也能补传图纸和照片。
+- 没有提交完的需求表单，暂存在您自己的浏览器里，最长 ${inquiryLimits.draftDays} 天，提交成功后立即清除。提交之前，我们收不到这些内容。使用公用电脑时，请填完提交，或在离开前清除浏览数据。
+
+我们不使用广告或跨网站跟踪的 Cookie。
 
 ## 四、谁能看到您的信息
 

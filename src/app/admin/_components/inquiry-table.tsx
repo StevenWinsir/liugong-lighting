@@ -52,7 +52,7 @@ export function InquiryTable({ label, items }: { label: string; items: readonly 
               <TableCell className="tabular-nums">
                 {item.nextFollowUpOn ?? "—"}
                 {item.isDue ? (
-                  <Badge tone="warning" className="ml-2">
+                  <Badge tone="warning" className="mt-1 flex w-fit">
                     该跟进了
                   </Badge>
                 ) : null}

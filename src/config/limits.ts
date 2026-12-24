@@ -49,6 +49,8 @@ export const inquiryLimits = {
   duplicateWindowMinutes: 30,
   /** 未登录时的附件上传许可有效期 */
   uploadPermitHours: 24,
+  /** 没提交完的表单在客户浏览器里保留的天数 */
+  draftDays: 7,
   /** 待补充资料超过这么多天，提醒负责人（10.2） */
   awaitingInfoReminderDays: 7,
 } as const;

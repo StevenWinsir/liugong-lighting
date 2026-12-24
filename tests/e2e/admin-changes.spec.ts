@@ -218,6 +218,8 @@ test("服务项、常见问题保存后官网立即更新；内容和设置各�
   await expect(site.getByRole("main")).toContainText("可以只做施工图吗");
   await item.getByRole("button", { name: /删除/ }).click();
   await admin.getByRole("alertdialog").getByRole("button", { name: "删除问题" }).click();
+  // 弹窗开着时后面的列表是隐藏的，先等它关闭，才说明删除已经完成
+  await expect(admin.getByRole("alertdialog")).toBeHidden();
   await expect(item).toHaveCount(0);
   await site.reload();
   await expect(site.getByRole("main")).not.toContainText("可以只做施工图吗");
