@@ -13,6 +13,8 @@ const sceneAbilities: Record<UploadScene, { upload: readonly Ability[]; view: Ab
   deliverablePreview: { upload: ["deliverable.upload"], view: "project.view" },
   deliverableFinal: { upload: ["deliverable.upload"], view: "project.view" },
   workAsset: { upload: ["content.manage"], view: "content.manage" },
+  workDrawing: { upload: ["content.manage"], view: "content.manage" },
+  workBrochure: { upload: ["content.manage"], view: "content.manage" },
   contractVoucher: { upload: ["finance.manage"], view: "finance.view" },
 };
 
@@ -47,6 +49,9 @@ export function visibleTo(actor: Actor): SQL {
   });
   return and(isNull(files.deletedAt), or(...conditions) ?? sql`false`)!;
 }
+
+/** 校验通过后生成公开副本、在官网上展示的用途。其余文件只存在于私有桶。 */
+export const isPublicScene = (scene: UploadScene) => scene === "workAsset" || scene === "workDrawing";
 
 /** 能当缩略图的衍生图。私有图片只有一张；官网素材有多种尺寸，使用时取最小的。 */
 export const isThumbnail = like(fileDerivatives.variant, "%.webp");

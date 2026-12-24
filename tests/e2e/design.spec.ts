@@ -1,19 +1,21 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { imageOrigin, loadWholePage } from "../support/e2e";
 
-const pages = ["/", "/design-system", "/design-system/portal", "/design-system/admin"];
-
-/** 滚动到底，触发延迟加载的图片。 */
-async function loadWholePage(page: Page) {
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-      window.scrollTo(0, y);
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForLoadState("networkidle");
-}
+const pages = [
+  "/",
+  "/services",
+  "/services/construction-drawing",
+  "/works",
+  "/works/waterfront-resort-hotel",
+  "/about",
+  "/process",
+  "/privacy",
+  "/inquiry?building=hotel",
+  "/design-system",
+  "/design-system/portal",
+  "/design-system/admin",
+];
 
 test.describe("R2-T2 响应式", () => {
   for (const width of [360, 768, 1024, 1440]) {
@@ -207,11 +209,12 @@ test.describe("R2-T4 无障碍自动检查", () => {
   });
 });
 
+// 作品图片从 R5 起由公开桶直接提供（handoff 14.3），除它以外仍不允许任何外部请求
 test("R2-T6 首页和展示页滚动到底，没有任何外部请求", async ({ page, baseURL }) => {
   const external: string[] = [];
   page.on("request", (request) => {
     const url = request.url();
-    if (!url.startsWith(baseURL!) && !/^(data|blob):/.test(url)) external.push(url);
+    if (!url.startsWith(baseURL!) && !url.startsWith(imageOrigin) && !/^(data|blob):/.test(url)) external.push(url);
   });
   for (const path of ["/", "/design-system"]) {
     await page.goto(path);

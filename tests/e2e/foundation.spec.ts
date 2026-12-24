@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { imageOrigin } from "../support/e2e";
 
 test("首页可访问，且不请求任何外部域名", async ({ page, baseURL }) => {
   const external: string[] = [];
   page.on("request", (request) => {
-    if (!request.url().startsWith(baseURL!) && !request.url().startsWith("data:")) {
+    // 作品图片从 R5 起由公开桶直接提供（handoff 14.3）
+    if (![baseURL!, imageOrigin, "data:"].some((prefix) => request.url().startsWith(prefix))) {
       external.push(request.url());
     }
   });

@@ -133,6 +133,7 @@ describe("任务框架", () => {
       { name: "expiredDataCleanup", key: "all", cron: "0 4 * * *", timezone: "Asia/Shanghai" },
       { name: "fileCleanup", key: "expired", cron: "0 3 * * *", timezone: "Asia/Shanghai" },
       { name: "fileCleanup", key: "unfinished", cron: "0 * * * *", timezone: "Asia/Shanghai" },
+      { name: "worksRefresh", key: "daily", cron: "1 0 * * *", timezone: "Asia/Shanghai" },
     ]);
   });
 

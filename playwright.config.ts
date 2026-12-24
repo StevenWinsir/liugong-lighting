@@ -14,21 +14,34 @@ const env = {
   WECOM_OPS_WEBHOOK_URL: "",
 };
 
+const siteWide = "**/content-changes.spec.ts";
+
 /** 对生产构建结果测试，先执行 npm run build。桌面和手机尺寸各跑一次（handoff 17.1）。 */
 export default defineConfig({
   testDir: "tests/e2e",
+  // 构建时数据库还没有作品，开始前让网站刷新一次缓存
+  globalSetup: "./tests/support/e2e-setup.ts",
   forbidOnly: true,
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: siteWide, use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile", testIgnore: siteWide, use: { ...devices["Pixel 7"] } },
+    // 会改变全站内容的用例，等其他用例都结束后再逐个执行
+    {
+      name: "content-changes",
+      testMatch: siteWide,
+      dependencies: ["desktop", "mobile"],
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {
       command: "node --env-file-if-exists=.env.local --import tsx tests/support/e2e-helper.ts",
       url: `http://127.0.0.1:${testHelperPort}`,
       reuseExistingServer: false,
+      // 要录入六套演示作品并生成全部图片尺寸
+      timeout: 180_000,
       env,
     },
     { command: "npm run start", url: `${baseURL}/api/health/live`, reuseExistingServer: false, env },

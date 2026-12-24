@@ -5,6 +5,7 @@ export {
   workAuthorizations,
   works,
   workScores,
+  type DeliverableLine,
 } from "./content";
 export { downloadLogs, fileDerivatives, files, type FileBucket } from "./files";
 export {

@@ -218,6 +218,11 @@ export function getDatabaseUrl(): string {
   return parseWith(envShape.pick({ DATABASE_URL: true }), process.env).DATABASE_URL;
 }
 
+/** 公开桶的域名。构建时要写进页面里的图片地址，同样单独取值。 */
+export function getPublicAssetDomain(): string {
+  return parseWith(envShape.pick({ COS_PUBLIC_DOMAIN: true }), process.env).COS_PUBLIC_DOMAIN;
+}
+
 /** 日志级别在构建时可能没有，缺省为 info；运行时已由 getEnv 保证存在。 */
 export function getLogLevel(): Env["LOG_LEVEL"] {
   const result = envShape.shape.LOG_LEVEL.safeParse(process.env.LOG_LEVEL);

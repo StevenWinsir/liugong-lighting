@@ -34,6 +34,18 @@ export const uploadScenes = {
     maxBytes: 200 * MB,
     maxCount: 60,
   },
+  workDrawing: {
+    label: "作品图纸",
+    formats: ["jpg", "png", "webp"],
+    maxBytes: 200 * MB,
+    maxCount: 60,
+  },
+  workBrochure: {
+    label: "方案册",
+    formats: ["pdf"],
+    maxBytes: 200 * MB,
+    maxCount: 1,
+  },
   contractVoucher: {
     label: "合同与凭证",
     formats: ["pdf", "jpg", "png"],
@@ -60,6 +72,8 @@ export const uploadPolicy = {
   autoResumeMinutes: 30,
   downloadLinkTtlMinutes: 5,
   imageWidths: [480, 960, 1600, 2400],
+  /** 作品图纸的宽度。最大一档相当于 A1 图幅 145 dpi，手机上放大后能看清标注 */
+  drawingWidths: [960, 1920, 4800],
   imageJobConcurrency: 2,
   /** 超过这个像素数的图片不解码，防止耗尽内存 */
   imageMaxPixels: 80_000_000,

@@ -1,0 +1,163 @@
+{
+  "slug": "civic-cultural-hall",
+  "title": "市政文化场馆",
+  "type": "design_work",
+  "buildingType": "cultural",
+  "summary": "突出屋面形体，基座稳重，广场与建筑亮度分级。",
+  "body": "业主关心审批能否通过、预算是否可控。\n\n设计把亮度分成三级：曲面屋面最亮，石材基座次之，市民广场最低，远看能认出形体，近看不刺眼。\n\n屋面灯具利用金属板的咬合缝固定，不在屋面开孔。照度、功率密度和对周边的影响都经过计算，并附不同方案的造价对比，便于比选。",
+  "designPoints": [
+    "屋面、基座、广场三级亮度",
+    "灯具夹在屋面板咬合缝上，不开孔",
+    "附多方案造价对比"
+  ],
+  "scale": "地上 4 层，高约 24 米",
+  "facadeMaterials": "曲面金属屋面、石材基座",
+  "designScope": "建筑外立面、屋面与市民广场",
+  "colorTemperature": "3000K 至 4000K",
+  "scenes": [
+    "平日",
+    "节假日",
+    "重大活动"
+  ],
+  "featured": true,
+  "sortOrder": 20,
+  "publish": true,
+  "deliverables": [
+    {
+      "name": "任务书解读与踏勘要点",
+      "count": 1,
+      "unit": "份"
+    },
+    {
+      "name": "概念方案",
+      "count": 3,
+      "unit": "套"
+    },
+    {
+      "name": "夜景效果图",
+      "count": 8
+    },
+    {
+      "name": "建筑模型",
+      "count": 1,
+      "unit": "套"
+    },
+    {
+      "name": "平面灯位图",
+      "count": 6
+    },
+    {
+      "name": "立面灯位图",
+      "count": 4
+    },
+    {
+      "name": "剖面与投光角度图",
+      "count": 4
+    },
+    {
+      "name": "安装节点大样",
+      "count": 6
+    },
+    {
+      "name": "配电系统图与管线平面图",
+      "count": 8
+    },
+    {
+      "name": "控制系统图",
+      "count": 3
+    },
+    {
+      "name": "照度计算书",
+      "count": 1,
+      "unit": "份"
+    },
+    {
+      "name": "设备材料表",
+      "count": 1,
+      "unit": "份"
+    },
+    {
+      "name": "调试与验收要点",
+      "count": 1,
+      "unit": "份"
+    }
+  ],
+  "assets": [
+    {
+      "file": "../_files/cultural-night.jpg",
+      "type": "rendering",
+      "placement": "cover",
+      "title": "广场视角夜景",
+      "alt": "市政文化场馆夜景，曲面屋面亮度高于石材基座",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-model.jpg",
+      "type": "model",
+      "title": "建筑白模",
+      "caption": "没有材质的白模，用来核对体块、灯位和投光角度。",
+      "alt": "市政文化场馆的建筑白模",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-fixture-layout.png",
+      "type": "fixture_layout",
+      "drawingNumber": "ZM-201",
+      "title": "正立面灯具布置图",
+      "alt": "市政文化场馆的正立面灯具布置图，标有灯具编号、标高和间距",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-detail.png",
+      "type": "detail",
+      "drawingNumber": "ZM-401",
+      "title": "投光灯安装节点大样",
+      "alt": "市政文化场馆的投光灯安装节点大样图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-power-control.png",
+      "type": "power_control",
+      "drawingNumber": "ZM-501",
+      "title": "配电与控制系统图",
+      "alt": "市政文化场馆的配电与控制系统图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-calculation.jpg",
+      "type": "calculation",
+      "title": "墙面照度分布图",
+      "caption": "颜色越暖表示照度越高。",
+      "alt": "市政文化场馆的墙面照度分布图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    }
+  ],
+  "score": {
+    "rendering": 4,
+    "logic": 4,
+    "drawings": 4,
+    "consistency": 4,
+    "standards": 4,
+    "layout": 4,
+    "legal": 4,
+    "comment": "演示数据，不是真实评分"
+  }
+}

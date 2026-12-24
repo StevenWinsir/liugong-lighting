@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { routes } from "@/config/routes";
 import {
   loginCodeSchema,
-  requestCodeSchema,
+  loginRequestSchema,
   requestLoginCode,
   safeReturnPath,
   signInWithCode,
@@ -13,7 +13,7 @@ import { getMailFrom } from "@/server/mail";
 import { runAction, writeCookies } from "../../_data/action";
 
 export async function requestCodeAction(input: unknown) {
-  return runAction(requestCodeSchema, input, async ({ email }, { ip }) => {
+  return runAction(loginRequestSchema, input, async ({ email }, { ip }) => {
     await requestLoginCode(email, ip);
     return { email, sender: getMailFrom() };
   });

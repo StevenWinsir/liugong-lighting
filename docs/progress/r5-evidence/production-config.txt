@@ -1,0 +1,35 @@
+用正式环境的配置在本机启动（APP_ENV=production，域名和密钥都是临时填的假值），2026-12-23
+
+一、爬虫规则 /robots.txt
+User-Agent: *
+Allow: /
+Disallow: /portal
+Disallow: /admin
+Disallow: /login
+Disallow: /staff
+Disallow: /api
+Disallow: /design-system
+
+Sitemap: https://www.example.com/sitemap.xml
+
+二、本机和测试环境的 /robots.txt
+User-Agent: *
+Disallow: /
+
+
+三、组件展示页 /design-system：404
+
+四、录入占位素材：npm run works:import -- --dir demo/works
+city-landscape-bridge：
+  - 含有占位或演示素材，不能进入正式环境
+civic-cultural-hall：
+  - 含有占位或演示素材，不能进入正式环境
+corporate-headquarters：
+  - 含有占位或演示素材，不能进入正式环境
+traditional-shopping-street：
+  - 含有占位或演示素材，不能进入正式环境
+urban-commercial-complex：
+  - 含有占位或演示素材，不能进入正式环境
+waterfront-resort-hotel：
+  - 含有占位或演示素材，不能进入正式环境
+退出码 1

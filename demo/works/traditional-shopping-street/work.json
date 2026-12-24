@@ -1,0 +1,144 @@
+{
+  "slug": "traditional-shopping-street",
+  "title": "仿古商业街区",
+  "type": "design_work",
+  "buildingType": "historic_district",
+  "summary": "瓦面月光、檐下暖光、墙面掠射，三个层次。",
+  "body": "街区要有氛围、适合拍照，白天看不到灯，商户自己加灯之后也不能乱。\n\n光分三个层次：瓦面是淡淡的月光色，檐下是暖光，砖墙用贴近墙面的掠射光带出纹理。灯具外壳颜色与所在构件一致，用夹具固定，不在木构件上开孔。\n\n木构件附近的线路全部穿管并做防火处理。另附一份商户照明导则，约定招牌和橱窗的亮度、色温。",
+  "designPoints": [
+    "灯具颜色与构件一致",
+    "木构件附近线路穿管防火",
+    "附商户照明导则"
+  ],
+  "scale": "1 至 3 层坡屋顶建筑，街长约 300 米",
+  "facadeMaterials": "瓦屋面、木构檐口、砖墙",
+  "designScope": "屋面、檐口、墙面与街道",
+  "colorTemperature": "2700K 为主，瓦面 4000K",
+  "scenes": [
+    "日常营业",
+    "节庆",
+    "闭市后安全照明"
+  ],
+  "featured": true,
+  "sortOrder": 60,
+  "publish": true,
+  "deliverables": [
+    {
+      "name": "夜景效果图",
+      "count": 6
+    },
+    {
+      "name": "建筑模型",
+      "count": 1,
+      "unit": "套"
+    },
+    {
+      "name": "平面灯位图",
+      "count": 4
+    },
+    {
+      "name": "立面灯位图",
+      "count": 6
+    },
+    {
+      "name": "安装节点大样",
+      "count": 5
+    },
+    {
+      "name": "配电系统图与管线平面图",
+      "count": 5
+    },
+    {
+      "name": "控制系统图",
+      "count": 2
+    },
+    {
+      "name": "照度计算书",
+      "count": 1,
+      "unit": "份"
+    },
+    {
+      "name": "商户照明导则",
+      "count": 1,
+      "unit": "份"
+    }
+  ],
+  "assets": [
+    {
+      "file": "../_files/street-night.jpg",
+      "type": "rendering",
+      "placement": "cover",
+      "title": "街道视角夜景",
+      "alt": "仿古商业街区夜景，檐下暖光与瓦面冷光形成对比",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-model.jpg",
+      "type": "model",
+      "title": "建筑白模",
+      "caption": "没有材质的白模，用来核对体块、灯位和投光角度。",
+      "alt": "仿古商业街区的建筑白模",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-fixture-layout.png",
+      "type": "fixture_layout",
+      "drawingNumber": "ZM-201",
+      "title": "正立面灯具布置图",
+      "alt": "仿古商业街区的正立面灯具布置图，标有灯具编号、标高和间距",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-detail.png",
+      "type": "detail",
+      "drawingNumber": "ZM-401",
+      "title": "投光灯安装节点大样",
+      "alt": "仿古商业街区的投光灯安装节点大样图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-power-control.png",
+      "type": "power_control",
+      "drawingNumber": "ZM-501",
+      "title": "配电与控制系统图",
+      "alt": "仿古商业街区的配电与控制系统图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-calculation.jpg",
+      "type": "calculation",
+      "title": "墙面照度分布图",
+      "caption": "颜色越暖表示照度越高。",
+      "alt": "仿古商业街区的墙面照度分布图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    }
+  ],
+  "score": {
+    "rendering": 4,
+    "logic": 4,
+    "drawings": 4,
+    "consistency": 4,
+    "standards": 4,
+    "layout": 4,
+    "legal": 4,
+    "comment": "演示数据，不是真实评分"
+  }
+}

@@ -68,6 +68,14 @@ export const jobs = {
     timeoutSeconds: 10 * MINUTE,
     schedules: { all: "0 4 * * *" },
   },
+  worksRefresh: {
+    label: "停止公开授权到期的作品",
+    retries: 5,
+    retryDelaySeconds: 30,
+    timeoutSeconds: MINUTE,
+    /** 授权以日期为准，过了零点就要生效（handoff R5-T4） */
+    schedules: { daily: "1 0 * * *" },
+  },
   /** 其他任务用完重试次数后进入这里，只负责告警 */
   jobFailure: {
     label: "任务失败告警",

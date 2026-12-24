@@ -1,4 +1,4 @@
-import { getEnv } from "@/config/env";
+import { getEnv, getPublicAssetDomain } from "@/config/env";
 import { uploadPolicy } from "@/config/upload";
 import { callStorage } from "./client";
 
@@ -49,5 +49,5 @@ export async function signPrivateLink({ key, contentType, disposition }: LinkOpt
 
 /** 公开文件的长期地址，由 CDN 提供。 */
 export function publicUrl(key: string): string {
-  return `${getEnv().COS_PUBLIC_DOMAIN}/${key}`;
+  return `${getPublicAssetDomain()}/${key}`;
 }

@@ -5,14 +5,22 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { buildingTypes, deliverableTypes, workScoreRange, workTypes } from "@/config/business";
+import {
+  assetPlacements,
+  buildingTypes,
+  deliverableTypes,
+  workScoreRange,
+  workTypes,
+} from "@/config/business";
 import { oneOf, softDelete, timestamps } from "./columns";
 import { files } from "./files";
 import { users } from "./identity";
@@ -36,6 +44,10 @@ export const services = pgTable(
     body: text("body").notNull().default(""),
     /** 你会得到什么 */
     receives: strings("receives"),
+    /** 适用情况、所需资料、常见周期（handoff R5-02） */
+    suitableFor: strings("suitable_for"),
+    materials: strings("materials"),
+    duration: varchar("duration", { length: 300 }).notNull().default(""),
     sortOrder: sortOrder(),
     isPublished: isPublished(),
     ...timestamps,
@@ -60,6 +72,11 @@ export const faqs = pgTable(
   (table) => [index("faqs_list_index").on(table.isPublished, table.sortOrder)],
 );
 
+/** 成果清单的一行，例如“立面灯位图 4 张” */
+export type DeliverableLine = { name: string; count: number; unit: string };
+
+const fileId = (name = "file_id") => uuid(name).references(() => files.id);
+
 export const works = pgTable(
   "works",
   {
@@ -73,6 +90,18 @@ export const works = pgTable(
     summary: varchar("summary", { length: 200 }).notNull().default(""),
     body: text("body").notNull().default(""),
     designPoints: strings("design_points"),
+    /** 详情页参数表（handoff 9.8） */
+    scale: varchar("scale", { length: 200 }).notNull().default(""),
+    facadeMaterials: varchar("facade_materials", { length: 200 }).notNull().default(""),
+    designScope: varchar("design_scope", { length: 200 }).notNull().default(""),
+    colorTemperature: varchar("color_temperature", { length: 100 }).notNull().default(""),
+    scenes: strings("scenes"),
+    /** 这套作品包含的全部图纸，包括没有放到网上的 */
+    deliverableList: jsonb("deliverable_list").$type<DeliverableLine[]>().notNull().default([]),
+    /** 方案册 PDF，在私有桶，由客服按需发送 */
+    brochureFileId: fileId("brochure_file_id"),
+    /** 改过的网址标识，访问时永久跳转到现在的 */
+    previousSlugs: strings("previous_slugs"),
     location: varchar("location", { length: 100 }),
     year: smallint("year"),
     clientName: varchar("client_name", { length: 100 }),
@@ -93,6 +122,7 @@ export const works = pgTable(
       sql`${table.type} <> 'design_work' or (${table.location} is null and ${table.year} is null and ${table.clientName} is null)`,
     ),
     index("works_list_index").on(table.isPublished, table.isFeatured, table.sortOrder),
+    index("works_brochure_index").on(table.brochureFileId),
   ],
 );
 
@@ -100,7 +130,6 @@ const workId = () =>
   uuid("work_id")
     .notNull()
     .references(() => works.id);
-const fileId = () => uuid("file_id").references(() => files.id);
 
 export const workAssets = pgTable(
   "work_assets",
@@ -110,6 +139,7 @@ export const workAssets = pgTable(
     deliverableType: varchar("deliverable_type", { length: 30 })
       .$type<keyof typeof deliverableTypes>()
       .notNull(),
+    placement: varchar("placement", { length: 20 }).$type<keyof typeof assetPlacements>(),
     fileId: fileId(),
     drawingNumber: varchar("drawing_number", { length: 30 }),
     drawingTitle: varchar("drawing_title", { length: 100 }),
@@ -127,6 +157,13 @@ export const workAssets = pgTable(
   },
   (table) => [
     check("work_assets_type_valid", oneOf(table.deliverableType, deliverableTypes)),
+    // 为空时结果是 null，按约束规则视为通过
+    check("work_assets_placement_valid", oneOf(table.placement, assetPlacements)),
+    check(
+      "work_assets_placement_is_rendering",
+      sql`${table.placement} is null or ${table.deliverableType} = 'rendering'`,
+    ),
+    uniqueIndex("work_assets_placement_unique").on(table.workId, table.placement),
     check(
       "work_assets_review_complete",
       sql`(${table.reviewedBy} is null) = (${table.reviewedAt} is null)`,

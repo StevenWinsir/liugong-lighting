@@ -1,0 +1,19 @@
+首页与作品详情的加载速度（R5-T1），2026-12-23
+环境：本机正式构建（npm run build && npm start），图片由本机存储替身提供。Chrome 模拟 Pixel 7。
+限制：下行 1.6 Mbps，上行 0.75 Mbps，往返 150 毫秒，处理器降速 4 倍，不用缓存。每页测 5 次，按 LCP 排序。
+lcp 最大内容绘制（毫秒），cls 布局偏移，inp 打开菜单和切换标签的响应（毫秒），imageKB 含首屏以外提前加载的图片。
+
+首页 /
+  {"lcp":2280,"fcp":692,"el":"IMG 1600.avif","cls":0.0004,"inp":64,"imageKB":90,"otherKB":300}
+  {"lcp":2280,"fcp":696,"el":"IMG 1600.avif","cls":0.0004,"inp":64,"imageKB":90,"otherKB":300}
+  {"lcp":2280,"fcp":700,"el":"IMG 1600.avif","cls":0.0004,"inp":64,"imageKB":90,"otherKB":300}
+  {"lcp":2280,"fcp":688,"el":"IMG 1600.avif","cls":0.0004,"inp":64,"imageKB":90,"otherKB":300}
+  {"lcp":2288,"fcp":712,"el":"IMG 1600.avif","cls":0.0004,"inp":64,"imageKB":90,"otherKB":300}
+  中位 LCP 2280 毫秒
+作品详情 /works/waterfront-resort-hotel
+  {"lcp":2812,"fcp":680,"el":"IMG 1600.avif","cls":0.0001,"inp":64,"imageKB":202,"otherKB":322}
+  {"lcp":2816,"fcp":696,"el":"IMG 1600.avif","cls":0.0001,"inp":64,"imageKB":202,"otherKB":322}
+  {"lcp":2828,"fcp":692,"el":"IMG 1600.avif","cls":0.0001,"inp":64,"imageKB":202,"otherKB":322}
+  {"lcp":2832,"fcp":680,"el":"IMG 1600.avif","cls":0.0001,"inp":64,"imageKB":202,"otherKB":322}
+  {"lcp":2832,"fcp":692,"el":"IMG 1600.avif","cls":0.0001,"inp":64,"imageKB":202,"otherKB":322}
+  中位 LCP 2828 毫秒

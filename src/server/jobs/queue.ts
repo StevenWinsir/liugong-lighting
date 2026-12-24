@@ -13,6 +13,7 @@ export type JobPayloads = {
   cacheRefresh: { tags: string[] };
   fileCleanup: { plan: ScheduleKey<"fileCleanup"> };
   expiredDataCleanup: { plan: ScheduleKey<"expiredDataCleanup"> };
+  worksRefresh: { plan: ScheduleKey<"worksRefresh"> };
   /** 内容是失败任务原来的参数，不使用 */
   jobFailure: Record<string, unknown>;
 };

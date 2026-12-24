@@ -19,6 +19,7 @@ import { DateInput, Input, Textarea } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Table, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { drawingNotice } from "@/config/page-content";
 import { routes } from "@/config/routes";
 import {
   deliverableWorkflow,
@@ -36,8 +37,10 @@ import {
   TagDemos,
 } from "./_components/demos";
 import { previews } from "./_components/preview-navigation";
+import { sampleImages } from "./_components/sample-images";
 import { TokenValue } from "./_components/token-value";
 import { UploadPanelDemo } from "./_components/upload-demo";
+import { ViewerDemo } from "./_components/viewer-demo";
 
 /** 类名写全，Tailwind 才能识别。 */
 const colorGroups = [
@@ -343,8 +346,8 @@ export default function DesignSystemPage() {
         <Block id="business">
           <Example title="日夜对比滑块">
             <DayNightCompare
-              day="/placeholder/hotel-day.jpg"
-              night="/placeholder/hotel-night.jpg"
+              day={sampleImages.hotelDay}
+              night={sampleImages.hotelNight}
               alt="滨水度假酒店"
               sizes="(min-width: 768px) 720px, 100vw"
               className="aspect-3/2 max-w-prose"
@@ -356,7 +359,7 @@ export default function DesignSystemPage() {
               name="城市景观桥"
               category="桥梁"
               summary="投光表现拱肋结构，栏杆低位照明兼顾人行。"
-              image="/placeholder/bridge-night.jpg"
+              image={sampleImages.bridgeNight}
               sizes="(min-width: 640px) 384px, 100vw"
               className="max-w-sm"
             />
@@ -366,7 +369,26 @@ export default function DesignSystemPage() {
               name="节点大样"
               summary="放大表达灯具如何固定、走线和防水。"
               includes={["固定件与尺寸", "防水与走线做法"]}
-              image={{ src: "/placeholder/deliverable-detail.svg", alt: "灯具安装节点大样图" }}
+              image={{ ...sampleImages.drawingDetail, alt: "灯具安装节点大样图" }}
+            />
+          </Example>
+          <Example title="图片查看器">
+            <ViewerDemo
+              items={[
+                {
+                  id: "detail",
+                  title: "ZM-401 投光灯安装节点大样",
+                  note: drawingNotice,
+                  alt: "灯具安装节点大样图",
+                  image: sampleImages.drawingDetail,
+                },
+                {
+                  id: "night",
+                  title: "临水主立面夜景",
+                  alt: "滨水度假酒店夜景",
+                  image: sampleImages.hotelNight,
+                },
+              ]}
             />
           </Example>
           <Example title="状态徽标">

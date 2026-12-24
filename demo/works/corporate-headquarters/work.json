@@ -1,0 +1,135 @@
+{
+  "slug": "corporate-headquarters",
+  "title": "企业总部办公楼",
+  "type": "design_work",
+  "buildingType": "office",
+  "summary": "静态白光沿竖向线条由下至上渐弱，塔冠作为视觉焦点。",
+  "body": "业主希望建筑稳重、有识别度，同时关心运行电费和室内办公是否受影响。\n\n全楼使用静态白光，不做变色。光沿竖向装饰线条由下至上逐渐减弱，在塔冠处重新提亮，形成清楚的收束。\n\n灯具藏在线条侧面，背向室内。安装界面与幕墙单元对齐，每套灯具配防坠绳，并与建筑防雷系统做等电位连接。",
+  "designPoints": [
+    "静态白光，不变色",
+    "灯具背向室内，不影响办公",
+    "高空灯具配防坠绳"
+  ],
+  "scale": "地上 28 层，高约 120 米",
+  "facadeMaterials": "单元式玻璃幕墙、铝合金装饰线条",
+  "designScope": "建筑外立面与塔冠",
+  "colorTemperature": "4000K",
+  "scenes": [
+    "工作日",
+    "节假日",
+    "深夜仅留塔冠"
+  ],
+  "featured": true,
+  "sortOrder": 30,
+  "publish": true,
+  "deliverables": [
+    {
+      "name": "夜景效果图",
+      "count": 5
+    },
+    {
+      "name": "建筑模型",
+      "count": 1,
+      "unit": "套"
+    },
+    {
+      "name": "立面灯位图",
+      "count": 4
+    },
+    {
+      "name": "安装节点大样",
+      "count": 4
+    },
+    {
+      "name": "配电系统图与管线平面图",
+      "count": 7
+    },
+    {
+      "name": "控制系统图",
+      "count": 2
+    },
+    {
+      "name": "照度计算书",
+      "count": 1,
+      "unit": "份"
+    }
+  ],
+  "assets": [
+    {
+      "file": "../_files/office-night.jpg",
+      "type": "rendering",
+      "placement": "cover",
+      "title": "街角视角夜景",
+      "alt": "企业总部办公楼夜景，竖向线条的白光由下至上渐弱，塔冠明亮",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-model.jpg",
+      "type": "model",
+      "title": "建筑白模",
+      "caption": "没有材质的白模，用来核对体块、灯位和投光角度。",
+      "alt": "企业总部办公楼的建筑白模",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-fixture-layout.png",
+      "type": "fixture_layout",
+      "drawingNumber": "ZM-201",
+      "title": "正立面灯具布置图",
+      "alt": "企业总部办公楼的正立面灯具布置图，标有灯具编号、标高和间距",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-detail.png",
+      "type": "detail",
+      "drawingNumber": "ZM-401",
+      "title": "投光灯安装节点大样",
+      "alt": "企业总部办公楼的投光灯安装节点大样图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/drawing-power-control.png",
+      "type": "power_control",
+      "drawingNumber": "ZM-501",
+      "title": "配电与控制系统图",
+      "alt": "企业总部办公楼的配电与控制系统图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    },
+    {
+      "file": "../_files/deliverable-calculation.jpg",
+      "type": "calculation",
+      "title": "墙面照度分布图",
+      "caption": "颜色越暖表示照度越高。",
+      "alt": "企业总部办公楼的墙面照度分布图",
+      "source": "占位图，由程序绘制，不是照片也不是 AI 生成",
+      "license": "演示素材，只用于开发和测试，不得进入正式环境",
+      "aiGenerated": false,
+      "reviewed": true
+    }
+  ],
+  "score": {
+    "rendering": 4,
+    "logic": 4,
+    "drawings": 4,
+    "consistency": 4,
+    "standards": 4,
+    "layout": 4,
+    "legal": 4,
+    "comment": "演示数据，不是真实评分"
+  }
+}

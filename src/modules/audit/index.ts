@@ -16,13 +16,14 @@ export type AuditAction =
   | "customer.profile_updated"
   | "file.deleted"
   | "job.retried"
-  | "delivery.resent";
+  | "delivery.resent"
+  | "work.imported";
 
 export type AuditEntry = {
   /** 操作人；命令行脚本等系统操作传 null */
   actorId: string | null;
   action: AuditAction;
-  objectType: "user" | "customer_profile" | "file" | "job" | "notification_delivery";
+  objectType: "user" | "customer_profile" | "file" | "job" | "notification_delivery" | "work";
   objectId: string;
   /** 变更摘要。写入前自动遮盖手机号、邮箱，并隐藏密码、令牌类字段 */
   changes?: Record<string, unknown>;

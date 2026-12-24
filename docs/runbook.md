@@ -44,6 +44,14 @@ sudo /srv/liugong/repo/deploy/bin/release.sh --ci-confirmed
 - 切换后 90 秒内没有就绪，脚本自动退回上一版本。
 - 脚本自身取自 `repo` 的工作目录。`deploy/` 有改动时，先执行 `sudo -u liugong git -C /srv/liugong/repo pull`。
 
+**首次发布后，以及从 R4 升级到 R5 后**，再写入一次基础数据（四项服务、常见问题）。可以重复执行，不会覆盖改过的内容：
+
+```bash
+sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong npm run db:seed
+```
+
+页面最多一小时后更新。要立即生效，再发布一次。
+
 ## 4. 回滚
 
 ```bash
@@ -184,7 +192,7 @@ sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directo
 
 ## 11. 后台任务与文件清理
 
-任务由 Worker 执行，状态在后台“任务”页查看。定时任务：每小时清理没传完的文件，每天 3 点清理无引用和已删除满 30 天的文件，每天 4 点清理过期会话等数据。
+任务由 Worker 执行，状态在后台“任务”页查看。定时任务：每小时清理没传完的文件，每天 0 点 1 分撤下授权到期的真实项目，每天 3 点清理无引用和已删除满 30 天的文件，每天 4 点清理过期会话等数据。
 
 - Worker 被强制结束时，正在执行的任务约 1 至 2 分钟后自动重做，不需要处理。
 - 一次符合清理条件的文件超过 200 个时，一个都不删并告警。先查原因：是正常积累，还是程序或数据出错。
@@ -204,3 +212,21 @@ sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directo
 3. 重启两个服务。测试环境可在 `/design-system/services` 登录后点“发一条测试告警”验证。
 
 机器人地址等同密钥，拿到的人都能往群里发消息，不要截图外传。每个机器人每分钟最多 20 条，超出的会自动重试。
+
+## 13. 录入作品
+
+素材和 `work.json` 的写法见[作品录入说明](works/README.md)。**本节的步骤还没有在真实服务器上执行过。**
+
+把作品文件夹传到服务器的 `/srv/liugong/works-import`，所有者设为 liugong，权限设为 700。先检查，不写入：
+
+```bash
+sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong npm run works:import -- --dir /srv/liugong/works-import
+```
+
+核对后，在末尾加 `--reviewer 管理员邮箱 --confirm` 执行。录入完成并在网站上核对无误后，删除服务器上的这个文件夹，原件由工作室保管。
+
+| 现象 | 处理 |
+|---|---|
+| 录入成功但页面没变 | Worker 没有运行，或刷新任务失败。看后台“任务”页，或 `journalctl -u liugong-worker` |
+| 图片打不开 | 公开桶的自定义域名、防盗链是否按第 10 节配置 |
+| 换了公开桶的域名 | 修改 `COS_PUBLIC_DOMAIN` 后要**重新发布**，图片地址在构建时写进了页面 |

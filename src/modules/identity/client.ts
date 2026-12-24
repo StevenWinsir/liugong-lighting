@@ -3,6 +3,7 @@ export {
   backupCodeSchema,
   emailChangeSchema,
   loginCodeSchema,
+  loginRequestSchema,
   memberSchema,
   passwordSchema,
   profileSchema,

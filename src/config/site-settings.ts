@@ -3,6 +3,7 @@
  * 数据库缺少某项或内容不合格时使用默认值，页面不能报错。
  */
 import { z } from "zod";
+import { defaultAbout, draftPrivacyPolicy, draftTerms } from "./legal-content";
 import { featureDefaults } from "./features";
 
 const text = (max: number) => z.string().trim().max(max);
@@ -25,6 +26,17 @@ export const siteSettingDefinitions = {
   works: {
     /** 作品说明标准文本，由业主定稿（handoff 9.2、A11） */
     statement: define(text(5000), ""),
+  },
+  about: {
+    /** 关于页正文，格式见 components/rich-text */
+    introduction: define(text(5000).min(1), defaultAbout),
+  },
+  legal: {
+    /** 隐私政策与用户协议由工作室定稿（handoff 16.2、A9） */
+    privacyPolicy: define(text(30_000).min(1), draftPrivacyPolicy),
+    terms: define(text(30_000).min(1), draftTerms),
+    /** 生效日期，例如 2027-01-01。为空表示还没有定稿，页面会注明是草稿 */
+    effectiveDate: define(z.union([z.literal(""), z.iso.date()]), ""),
   },
   notification: {
     recipientEmails: define(z.array(z.email()).max(20), [] as string[]),

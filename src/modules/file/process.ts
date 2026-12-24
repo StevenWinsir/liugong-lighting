@@ -17,7 +17,9 @@ import {
   putObject,
   readHead,
 } from "@/server/storage";
+import { isPublicScene } from "./access";
 import {
+  drawingVariants,
   exceedsPixelLimit,
   inspectImage,
   placeholderOf,
@@ -59,7 +61,7 @@ async function processImage(file: FileRow, checksum: string): Promise<Outcome> {
     await downloadObject("private", file.objectKey, path);
     const info = await inspectImage(path);
     if (!info) return { rejected: "图片已损坏，无法打开，请重新导出后上传。" };
-    const isWebsiteImage = file.scene === "workAsset";
+    const isWebsiteImage = isPublicScene(file.scene);
     if (exceedsPixelLimit(info)) {
       const limit = uploadPolicy.imageMaxPixels / 10_000;
       if (isWebsiteImage) return { rejected: `图片超过 ${limit} 万像素，请缩小后上传。` };
@@ -69,7 +71,8 @@ async function processImage(file: FileRow, checksum: string): Promise<Outcome> {
     const derivatives: Derivative[] = [];
     try {
       if (isWebsiteImage) {
-        for await (const variant of websiteVariants(path, info)) {
+        const variants = file.scene === "workDrawing" ? drawingVariants : websiteVariants;
+        for await (const variant of variants(path, info)) {
           derivatives.push(await store(file, "public", variant));
         }
       } else {
@@ -97,7 +100,7 @@ async function inspect(file: FileRow): Promise<Outcome> {
     return { rejected: `文件内容不是 ${file.extension} 格式，请确认没有改过扩展名。` };
   }
   if (isProcessableImage(file.extension)) return processImage(file, object.checksum);
-  if (file.scene !== "workAsset") return { checksum: object.checksum, derivatives: [] };
+  if (!isPublicScene(file.scene)) return { checksum: object.checksum, derivatives: [] };
 
   // 官网上展示的视频和 PDF 需要公开访问，核对通过后才复制到公开桶
   const variant = "original";
@@ -113,7 +116,11 @@ async function inspect(file: FileRow): Promise<Outcome> {
  * 处理一个刚上传完的文件。可以重复执行：已经有结论的直接返回；
  * 中途被打断的从头再做，衍生图覆盖同一路径，结果只在最后一次性写入。
  */
-export async function processFile(fileId: string): Promise<void> {
+export async function processFile(
+  fileId: string,
+  /** 服务器本机导入时关闭：录入完成后统一刷新一次，不必每张图排一个任务 */
+  { refreshCache = true } = {},
+): Promise<void> {
   const db = getDb();
   const [file] = await db.select().from(files).where(eq(files.id, fileId));
   if (file?.status === "rejected") return deleteObject("private", file.objectKey);
@@ -142,7 +149,7 @@ export async function processFile(fileId: string): Promise<void> {
     if (derivatives.length > 0) {
       await tx.insert(fileDerivatives).values(derivatives.map((item) => ({ ...item, fileId })));
     }
-    if (file.scene === "workAsset") {
+    if (refreshCache && isPublicScene(file.scene)) {
       await enqueue(tx, "cacheRefresh", { tags: [cacheTags.works] });
     }
   });
