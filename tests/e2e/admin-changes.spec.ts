@@ -31,6 +31,8 @@ async function visitor(browser: Browser): Promise<Page> {
 }
 async function saveSetting(admin: Page, group: string, values: Record<string, string>) {
   await admin.goto("/admin/settings");
+  // 页面脚本就绪后按钮才可用。在那之前填进多行文本框的内容会被还原
+  await expect(panel(admin, group).getByRole("button", { name: "保存", exact: true })).toBeEnabled();
   for (const [label, value] of Object.entries(values)) {
     await panel(admin, group).getByLabel(label).fill(value);
   }
