@@ -4,6 +4,7 @@ import { site } from "@/config/site";
 import { canTransition, projectWorkflow } from "@/config/workflow";
 import { deliverables, projectMembers, projectMilestones, projects } from "@/db/schema";
 import { recordAudit, recordStatusChange } from "@/modules/audit";
+import { settlementOf } from "@/modules/finance";
 import { authorize, isActiveStaff, type Actor } from "@/modules/identity";
 import { today } from "@/server/dates";
 import { getDb, type Transaction } from "@/server/db";
@@ -218,12 +219,39 @@ async function resume(tx: Transaction, project: LockedProject): Promise<string> 
   return `暂停了 ${days} 天，计划日期已顺延`;
 }
 
+/**
+ * 款项条件（handoff 10.4）：首笔款已登记才能开工，结清才能完结；没有满足时，管理员写明情况可以放行。
+ * 返回要存进项目的款项说明。
+ */
+async function checkPayments(
+  tx: Transaction,
+  { projectId, from, to, reason, settlementNote }: Omit<ProjectTransition, "isPaid">,
+): Promise<{ note: string; paid: boolean | undefined }> {
+  if (from === "pending" && to === "in_progress") {
+    const { firstPaid } = await settlementOf(tx, projectId);
+    if (!firstPaid && !reason) {
+      throw new AppError("conflict", "首笔款还没有登记收齐，请先登记收款，或刷新页面后写明先开工的理由。");
+    }
+    return { note: "", paid: firstPaid };
+  }
+  if (to === "completed") {
+    const { settled } = await settlementOf(tx, projectId);
+    if (!settled && !settlementNote) {
+      throw new AppError("conflict", "款项还没有结清，请先登记收款，或刷新页面后写明款项怎么处理。");
+    }
+    return { note: settlementNote || "款项已按收款登记结清", paid: settled };
+  }
+  return { note: to === "terminated" ? settlementNote : "", paid: undefined };
+}
+
 /** 修改项目状态的唯一入口（handoff 10.1）。流转和要写的内容见 rules 的 transitionNeeds。 */
 export async function transitionProject(
   actor: Actor,
-  { projectId, version, from, to, reason, settlementNote }: ProjectTransition,
+  // 页面传来的 isPaid 只影响表单要不要填说明，这里按收款登记重新核对
+  input: Omit<ProjectTransition, "isPaid">,
   ip: string,
 ): Promise<void> {
+  const { projectId, version, from, to, reason } = input;
   authorize(actor, "project.manage");
   await getDb().transaction(async (tx) => {
     const project = await lockProject(tx, actor, projectId);
@@ -232,6 +260,7 @@ export async function transitionProject(
       throw new AppError("conflict", "当前状态不能这样变更，请刷新页面查看最新状态。");
     }
     if (to === "delivered") await assertDeliverable(tx, projectId);
+    const { note: settlementNote, paid } = await checkPayments(tx, input);
     const resumed = from === "paused" && to === "in_progress" ? await resume(tx, project) : "";
     await tx
       .update(projects)
@@ -243,7 +272,7 @@ export async function transitionProject(
         ...(from === "pending" && to === "in_progress" && {
           plannedStartOn: sql`coalesce(${projects.plannedStartOn}, ${today})`,
         }),
-        ...(settlementNote && (to === "completed" || to === "terminated") && { settlementNote }),
+        ...(settlementNote && { settlementNote }),
       })
       .where(eq(projects.id, projectId));
     await recordStatusChange(tx, {
@@ -251,16 +280,17 @@ export async function transitionProject(
       objectId: projectId,
       from: project.status,
       to,
-      reason: [reason, resumed].filter(Boolean).join("；") || undefined,
+      reason:
+        [from === "pending" && paid ? "首笔款已登记" : "", reason, resumed].filter(Boolean).join("；") || undefined,
       actorId: actor.userId,
     });
-    // 没有登记首笔款就开工属于放行，和其他变更一样留下审计（handoff 10.4）
+    // paid 为 false 表示款项条件没有满足、由管理员写明情况放行（handoff 10.4）
     await recordAudit(tx, {
       actorId: actor.userId,
       action: "project.status_changed",
       objectType: "project",
       objectId: projectId,
-      changes: { from: project.status, to, reason, settlementNote },
+      changes: { from: project.status, to, reason, settlementNote, ...(paid !== undefined && { paid }) },
       ip,
     });
   });

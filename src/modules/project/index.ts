@@ -43,6 +43,7 @@ export {
   type VersionFile,
 } from "./queries";
 export { prepareReviewCopies } from "./review-copies";
+export { getFinalAccess, releaseFinals, revokeRelease, type FinalAccess } from "./release";
 export { remindProjects } from "./reminders";
 export {
   approveDeliverable,
@@ -62,10 +63,12 @@ export {
   deliverableIdSchema,
   deliverableUpdateSchema,
   deliverableUploadSchema,
+  finalReleaseSchema,
   messageSchema,
   milestoneRemovalSchema,
   milestoneSchema,
   offlineReviewSchema,
+  projectIdSchema,
   projectMemberRemovalSchema,
   projectMemberSchema,
   projectPlanSchema,

@@ -78,19 +78,26 @@ export const transitionNeeds: Readonly<Record<string, { reason?: string; settlem
   "paused:terminated": { reason: "请写明终止的原因", settlement: true },
 };
 
+/** 收款登记已经满足条件的流转，不用再写理由或款项说明：首笔款到账后开工，结清后完结。 */
+export const paidTransitions: readonly string[] = ["pending:in_progress", "delivered:completed"];
+
 export const projectTransitionSchema = versionedProject
   .extend({
     from: z.enum(keysOf(projectWorkflow)),
     to: z.enum(keysOf(projectWorkflow)),
     reason: text("原因", 500).default(""),
     settlementNote: text("款项处理说明", 500).default(""),
+    /** 页面上显示款项条件已满足。只用来决定要不要填说明，服务端会重新核对 */
+    isPaid: z.boolean().default(false),
   })
-  .superRefine(({ from, to, reason, settlementNote }, context) => {
+  .superRefine(({ from, to, reason, settlementNote, isPaid }, context) => {
     if (!canTransition(projectWorkflow, from, to)) {
       context.addIssue({ code: "custom", path: ["to"], message: "当前状态不能这样变更" });
       return;
     }
-    const needs = transitionNeeds[`${from}:${to}`];
+    const key = `${from}:${to}`;
+    if (isPaid && paidTransitions.includes(key)) return;
+    const needs = transitionNeeds[key];
     if (needs?.reason && !reason) {
       context.addIssue({ code: "custom", path: ["reason"], message: needs.reason });
     }
@@ -99,6 +106,12 @@ export const projectTransitionSchema = versionedProject
     }
   });
 export type ProjectTransition = z.output<typeof projectTransitionSchema>;
+
+export const finalReleaseSchema = projectIdSchema.extend({
+  reason: requiredText("放行理由", 500),
+  until: optionalDate,
+});
+export type FinalRelease = z.output<typeof finalReleaseSchema>;
 
 /** 已完结、已终止的项目不再变动。 */
 export const isActive = (status: ProjectStatus) => status !== "completed" && status !== "terminated";
