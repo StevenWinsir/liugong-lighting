@@ -1,4 +1,10 @@
-export { createAttachmentUpload, permitHolderOf, removeAttachment, withdrawUpload } from "./attachments";
+export {
+  createAttachmentUpload,
+  permitHolderOf,
+  releaseAttachment,
+  removeAttachment,
+} from "./attachments";
+export { visibleInquiries } from "./access";
 export { claimInquiries } from "./claim";
 export { readPermit, type PermittedInquiry } from "./permit";
 export {
@@ -37,5 +43,12 @@ export {
 } from "./rules";
 export { sendWorksStatement } from "./statement";
 export { createInquiryForCustomer, submitInquiry, type SubmitResult } from "./submit";
-export { assignInquiry, supplementInquiry, transitionInquiry } from "./transitions";
+export {
+  advanceInquiry,
+  assignInquiry,
+  lockInquiry,
+  supplementInquiry,
+  transitionInquiry,
+  type LockedInquiry,
+} from "./transitions";
 export { addFollowUp, updateInquiry } from "./update";

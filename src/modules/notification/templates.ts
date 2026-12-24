@@ -24,6 +24,7 @@ const copies: Record<NotificationEvent, (params: NotificationParams) => Copy> = 
   worksStatement: ({ number, summary }) => ({ title: `作品说明（询单 ${number}）`, body: summary }),
   quoteReceived: ({ number, summary }) => ({ title: `您有一份新报价 ${number}`, body: summary }),
   quoteAnswered: ({ number, summary }) => ({ title: `报价 ${number} 客户已答复`, body: summary }),
+  quoteReminder: ({ number, summary }) => ({ title: `报价 ${number} 提醒`, body: summary }),
   deliverableReview: ({ number, summary }) => ({
     title: `项目 ${number} 有成果待您审核`,
     body: summary,
@@ -32,6 +33,11 @@ const copies: Record<NotificationEvent, (params: NotificationParams) => Copy> = 
     title: `项目 ${number} 的成果客户已答复`,
     body: summary,
   }),
+  deliverableReminder: ({ number, summary }) => ({
+    title: `项目 ${number} 有成果还在等待审核`,
+    body: summary,
+  }),
+  projectReminder: ({ number, summary }) => ({ title: `项目 ${number} 提醒`, body: summary }),
   projectMessage: ({ number, summary, count = 1 }) => ({
     title: count > 1 ? `项目 ${number} 有 ${count} 条新留言` : `项目 ${number} 有新留言`,
     body: summary,
@@ -85,6 +91,16 @@ const mailTemplates: Partial<Record<NotificationEvent, MailTemplate>> = {
     subject: mails.quoteReceived.subject,
     lead: ({ number }) => `您的报价 ${number} 已经准备好。`,
     action: "登录后查看明细并答复",
+  },
+  quoteReminder: {
+    subject: mails.quoteReminder.subject,
+    lead: ({ number }) => `您的报价 ${number} 还没有答复。`,
+    action: "登录后查看明细并答复",
+  },
+  deliverableReminder: {
+    subject: mails.deliverableReminder.subject,
+    lead: ({ number }) => `项目 ${number} 有成果还在等您审核。`,
+    action: "登录后查看成果，确认或提出修改意见",
   },
   deliverableReview: {
     subject: mails.deliverableReview.subject,

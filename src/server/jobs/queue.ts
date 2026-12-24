@@ -15,6 +15,9 @@ export type JobPayloads = {
   expiredDataCleanup: { plan: ScheduleKey<"expiredDataCleanup"> };
   worksRefresh: { plan: ScheduleKey<"worksRefresh"> };
   dueReminder: { plan: ScheduleKey<"dueReminder"> };
+  reviewWatermark: { versionId: string };
+  quotePdf: { quoteId: string };
+  quoteExpire: { plan: ScheduleKey<"quoteExpire"> };
   /** 内容是失败任务原来的参数，不使用 */
   jobFailure: Record<string, unknown>;
 };

@@ -10,7 +10,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import type { ManagedFaq } from "@/modules/content";
 import { faqSchema } from "@/modules/content/client";
-import { FormDialog } from "../../_components/form-dialog";
+import { FormDialog } from "../../../_components/form-dialog";
 import { deleteFaqAction, saveFaqAction } from "../actions";
 
 /** 新增或修改一条常见问题 */

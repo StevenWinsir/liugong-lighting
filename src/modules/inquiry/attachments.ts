@@ -2,9 +2,9 @@ import { and, eq, exists, gt, inArray, sql } from "drizzle-orm";
 import { inquiryLimits } from "@/config/limits";
 import { inquiries, inquiryAttachments } from "@/db/schema";
 import { recordAudit } from "@/modules/audit";
-import { createOwnedUpload, discardFile, removeUpload, type PermitHolder, type Uploader, type UploadTicket } from "@/modules/file";
+import { createOwnedUpload, discardFile, type PermitHolder, type Uploader, type UploadTicket } from "@/modules/file";
 import { authorize, deny, type Actor } from "@/modules/identity";
-import { getDb } from "@/server/db";
+import { getDb, type Transaction } from "@/server/db";
 import { AppError } from "@/server/errors";
 import { canHandle, notFound, visibleInquiries } from "./access";
 import { readPermit } from "./permit";
@@ -62,33 +62,33 @@ export async function createAttachmentUpload(
 }
 
 /**
- * 上传人撤回刚传错的文件：上传后 24 小时内，且询单还没有结束。更早的可能已经用来评估报价，只能由管理员移除。
+ * 上传人撤回刚传错的文件时，删除询单上的登记，返回能不能撤回。由 file 模块的 removeUpload 调用。
+ * 限上传后 24 小时内，且询单还没有结束：更早的可能已经用来评估报价，只能由管理员移除。
  * 登记要一并删除，否则清理任务会认为文件还在使用。
  */
-export const withdrawUpload = (uploader: Uploader, fileId: string): Promise<void> =>
-  removeUpload(uploader, fileId, async (tx) => {
-    const removed = await tx
-      .delete(inquiryAttachments)
-      .where(
-        and(
-          eq(inquiryAttachments.fileId, fileId),
-          gt(inquiryAttachments.createdAt, sql`now() - make_interval(hours => ${inquiryLimits.uploadPermitHours})`),
-          exists(
-            tx
-              .select({ one: sql`1` })
-              .from(inquiries)
-              .where(
-                and(
-                  eq(inquiries.id, inquiryAttachments.inquiryId),
-                  inArray(inquiries.status, [...openStatuses]),
-                ),
+export async function releaseAttachment(tx: Transaction, fileId: string): Promise<boolean> {
+  const removed = await tx
+    .delete(inquiryAttachments)
+    .where(
+      and(
+        eq(inquiryAttachments.fileId, fileId),
+        gt(inquiryAttachments.createdAt, sql`now() - make_interval(hours => ${inquiryLimits.uploadPermitHours})`),
+        exists(
+          tx
+            .select({ one: sql`1` })
+            .from(inquiries)
+            .where(
+              and(
+                eq(inquiries.id, inquiryAttachments.inquiryId),
+                inArray(inquiries.status, [...openStatuses]),
               ),
-          ),
+            ),
         ),
-      )
-      .returning({ id: inquiryAttachments.id });
-    return removed.length > 0;
-  });
+      ),
+    )
+    .returning({ id: inquiryAttachments.id });
+  return removed.length > 0;
+}
 
 /** 管理员移除不该留的附件，例如传错的或来历不明的。 */
 export async function removeAttachment(

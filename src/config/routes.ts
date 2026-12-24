@@ -17,11 +17,15 @@ export const routes = {
   staffPassword: "/staff/set-password",
   portal: "/portal",
   portalInquiries: "/portal/inquiries",
+  portalQuotes: "/portal/quotes",
+  portalProjects: "/portal/projects",
   portalMessages: "/portal/messages",
   portalAccount: "/portal/account",
   admin: "/admin",
   adminInquiries: "/admin/inquiries",
   adminInquiryNew: "/admin/inquiries/new",
+  adminQuotes: "/admin/quotes",
+  adminProjects: "/admin/projects",
   adminCustomers: "/admin/customers",
   /** 内容管理首页就是作品列表 */
   adminContent: "/admin/content",
@@ -63,6 +67,8 @@ export const fileHref = {
   download: (id: string) => `${routes.files}/${id}/download`,
   preview: (id: string) => `${routes.files}/${id}/download?mode=inline`,
   thumbnail: (id: string) => `${routes.files}/${id}/thumbnail`,
+  /** 审核稿的大图，只有成果预览版有 */
+  reviewImage: (id: string) => `${routes.files}/${id}/thumbnail?size=large`,
 };
 
 export const workHref = (slug: string) => `${routes.works}/${slug}`;
@@ -73,6 +79,15 @@ export const inquiryHref = (buildingType: string) =>
 export const adminInquiryHref = (id: string) => `${routes.adminInquiries}/${id}`;
 export const adminInquiryEditHref = (id: string) => `${adminInquiryHref(id)}/edit`;
 export const portalInquiryHref = (id: string) => `${routes.portalInquiries}/${id}`;
+export const adminQuoteHref = (id: string) => `${routes.adminQuotes}/${id}`;
+export const adminQuoteEditHref = (id: string) => `${adminQuoteHref(id)}/edit`;
+export const portalQuoteHref = (id: string) => `${routes.portalQuotes}/${id}`;
+export const adminProjectHref = (id: string) => `${routes.adminProjects}/${id}`;
+export const adminDeliverableHref = (projectId: string, id: string) =>
+  `${adminProjectHref(projectId)}/deliverables/${id}`;
+export const portalProjectHref = (id: string) => `${routes.portalProjects}/${id}`;
+export const portalDeliverableHref = (projectId: string, id: string) =>
+  `${portalProjectHref(projectId)}/deliverables/${id}`;
 export const adminWorkHref = (id: string) => `${routes.adminContent}/works/${id}`;
 export const adminWorkPreviewHref = (id: string) => `${adminWorkHref(id)}/preview`;
 export const adminServiceHref = (id: string) => `${routes.adminServices}/${id}`;

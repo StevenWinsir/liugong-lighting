@@ -2,6 +2,7 @@ import { symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDatabaseUrl } from "@/config/env";
 import { uploadPolicy } from "@/config/upload";
 import {
   auditLogs,
@@ -202,11 +203,11 @@ describe("作品录入（R5-06）", () => {
   });
 
   it("正式环境拒绝占位和演示素材", async () => {
+    // 数据库地址也要换：README 的示例密码在正式环境会先被环境变量校验拦下。这里不会连接数据库
+    const DATABASE_URL = getDatabaseUrl();
     vi.resetModules();
     const useEnv = (values: Record<string, string>) => {
-      for (const [name, value] of Object.entries(values)) {
-        if (name !== "DATABASE_URL") vi.stubEnv(name, value);
-      }
+      for (const [name, value] of Object.entries(values)) vi.stubEnv(name, value);
     };
     useEnv(productionEnv);
     try {
@@ -214,7 +215,7 @@ describe("作品录入（R5-06）", () => {
       await expect(production.prepareWorks("demo/works")).rejects.toThrow("不能进入正式环境");
     } finally {
       // 不能用 unstubAllEnvs，它会把 integration-env 里设好的也清掉
-      useEnv(testEnv);
+      useEnv({ ...testEnv, DATABASE_URL });
     }
   });
 

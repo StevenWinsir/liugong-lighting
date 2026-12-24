@@ -55,5 +55,33 @@ export const inquiryLimits = {
   awaitingInfoReminderDays: 7,
 } as const;
 
+/** 报价的数量上限与提醒时间。handoff 没有给出，为默认值。 */
+export const quoteLimits = {
+  maxItems: 60,
+  maxMilestones: 8,
+  maxValidDays: 180,
+  maxRevisions: 20,
+  /** 单价、优惠的上限，单位为分（1 亿元），防止多打几位 */
+  maxAmountFen: 10_000_000_000,
+  maxQuantity: 1_000_000,
+  /** 还剩这么多天到期时，提醒客户和负责人（R7-12） */
+  expiringReminderDays: 3,
+} as const;
+
+/** 项目协作的数量上限与提醒时间。handoff 没有给出，为默认值。 */
+export const projectLimits = {
+  maxMilestones: 20,
+  maxMembers: 20,
+  maxDeliverables: 100,
+  /** 客户一次最多写几条修改意见 */
+  maxComments: 30,
+  /** 成果提交审核后，超过这么多天没有答复就提醒（R7-12） */
+  reviewReminderDays: 3,
+  /** 距计划日期还有这么多天时，提醒项目负责人（R7-12） */
+  deliveryReminderDays: 3,
+  /** 每人每小时最多写多少条留言 */
+  messagesPerHour: 60,
+} as const;
+
 /** 列表一律服务端分页（handoff 4.4）。 */
 export const listLimits = { pageSize: 20 } as const;

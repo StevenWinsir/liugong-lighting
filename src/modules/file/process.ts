@@ -16,8 +16,9 @@ import {
   publishObject,
   putObject,
   readHead,
+  readObject,
 } from "@/server/storage";
-import { isPublicScene } from "./access";
+import { derivativeKey, isPublicScene } from "./access";
 import {
   drawingVariants,
   exceedsPixelLimit,
@@ -44,10 +45,6 @@ type Outcome =
       image?: { width: number; height: number; placeholder: string };
     };
 
-/** 衍生图的路径由原文件决定，任务重做时覆盖原来的，不会留下没人认领的文件。 */
-const derivativeKey = (objectKey: string, variant: string) =>
-  `${objectKey.replace(/\.[a-z0-9]+$/, "")}/${variant}`;
-
 async function store(file: FileRow, bucket: FileBucket, variant: Variant): Promise<Derivative> {
   const objectKey = derivativeKey(file.objectKey, variant.name);
   await putObject(bucket, objectKey, variant.body, variant.contentType);
@@ -64,7 +61,10 @@ async function processImage(file: FileRow, checksum: string): Promise<Outcome> {
     const isWebsiteImage = isPublicScene(file.scene);
     if (exceedsPixelLimit(info)) {
       const limit = uploadPolicy.imageMaxPixels / 10_000;
-      if (isWebsiteImage) return { rejected: `图片超过 ${limit} 万像素，请缩小后上传。` };
+      // 审核稿太大同样不接收：加不了水印，客户就看不到
+      if (isWebsiteImage || file.scene === "deliverablePreview") {
+        return { rejected: `图片超过 ${limit} 万像素，请缩小后上传。` };
+      }
       // 客户的大幅扫描图照常接收，只是没有缩略图
       return { checksum, derivatives: [] };
     }
@@ -90,6 +90,17 @@ async function processImage(file: FileRow, checksum: string): Promise<Outcome> {
   }
 }
 
+/** 要加审核稿水印的 PDF，先确认加得上。 */
+async function inspectReviewPdf(file: FileRow): Promise<string | null> {
+  if (file.size > uploadPolicy.reviewPdfMaxBytes) {
+    const limit = uploadPolicy.reviewPdfMaxBytes / 1024 ** 2;
+    return `预览版 PDF 不能超过 ${limit} MB，请压缩后上传，或拆成几份。`;
+  }
+  // 处理 PDF 的库只在用到时加载，不增加网站进程的内存
+  const { pdfProblem } = await import("./watermark");
+  return pdfProblem(await readObject("private", file.objectKey));
+}
+
 /** 核对文件：存在、大小一致、内容与扩展名相符。图片再生成其他尺寸。 */
 async function inspect(file: FileRow): Promise<Outcome> {
   const object = await headObject("private", file.objectKey);
@@ -100,6 +111,10 @@ async function inspect(file: FileRow): Promise<Outcome> {
     return { rejected: `文件内容不是 ${file.extension} 格式，请确认没有改过扩展名。` };
   }
   if (isProcessableImage(file.extension)) return processImage(file, object.checksum);
+  if (file.scene === "deliverablePreview" && file.extension === "pdf") {
+    const problem = await inspectReviewPdf(file);
+    if (problem) return { rejected: problem };
+  }
   if (!isPublicScene(file.scene)) return { checksum: object.checksum, derivatives: [] };
 
   // 官网上展示的视频和 PDF 需要公开访问，核对通过后才复制到公开桶

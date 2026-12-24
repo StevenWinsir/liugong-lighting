@@ -15,7 +15,12 @@ export const mails = {
   inquiryNeedsInfo: { subject: `${site.name}：您的需求需要补充资料`, template: "inquiry-needs-info" },
   worksStatement: { subject: `${site.name}作品说明`, template: "works-statement" },
   quoteReceived: { subject: `${site.name}：您有一份新报价`, template: "quote-received" },
+  quoteReminder: { subject: `${site.name}：您的报价快到期了`, template: "quote-reminder" },
   deliverableReview: { subject: `${site.name}：有成果待您审核`, template: "deliverable-review" },
+  deliverableReminder: {
+    subject: `${site.name}：有成果还在等您审核`,
+    template: "deliverable-reminder",
+  },
   projectMessage: { subject: `${site.name}：项目有新留言`, template: "project-message" },
   paymentRecorded: { subject: `${site.name}：收款已登记`, template: "payment-recorded" },
 } as const satisfies Record<string, { subject: string; template: string }>;

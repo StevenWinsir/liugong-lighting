@@ -50,6 +50,20 @@
       "when": 1798092772040,
       "tag": "0006_r6_inquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798109820958,
+      "tag": "0007_r7_quotes_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798109841442,
+      "tag": "0008_r7_locks",
+      "breakpoints": true
     }
   ]
 }

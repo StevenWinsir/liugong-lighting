@@ -6,6 +6,7 @@ import { seedBaseData, seedDemoData, seedDemoReviewer } from "@/db/seed";
 import { importWork, prepareWorks, refreshAuthorizedWorks } from "@/modules/content";
 import { getDb } from "@/server/db";
 import { refreshWebCache } from "@/server/internal-api";
+import { prepareProject } from "./e2e-projects";
 import { importWorks, realProject } from "./works";
 
 /** 端到端测试用的官网内容：基础数据、演示设置和仓库里的六套演示作品。 */
@@ -46,6 +47,8 @@ export const contentActions: Record<string, (body: unknown) => Promise<unknown>>
     const fixed = Object.values(cacheTags).filter((tag) => typeof tag === "string");
     return refreshWebCache([...fixed, ...rows.map(({ slug }) => cacheTags.work(slug))]);
   },
+  /** 准备好报价或项目，返回各编号 */
+  project: prepareProject,
   /** 录入真实项目，授权今天有效 */
   async "add-real-projects"(body) {
     const reviewerId = await seedDemoReviewer(getDb(), "development");

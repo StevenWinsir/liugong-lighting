@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { createOTP } from "@better-auth/utils/otp";
 import { base32 } from "@better-auth/utils/base32";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type Page } from "@playwright/test";
 import { testEnv, testHelperPort } from "./env";
 import { TEST_PASSWORD } from "./credentials";
 
@@ -111,6 +111,29 @@ export async function changeContent(action: string, body: unknown = {}): Promise
   expect(response.ok, `${action}：${await response.text()}`).toBe(true);
 }
 
+/** 让辅助服务把报价或项目准备到某一步，见 e2e-projects */
+export async function prepareProject<S extends "quoted" | "started" | "in_review">(
+  email: string,
+  stage: S,
+  quote: Record<string, unknown> = {},
+) {
+  const response = await fetch(`${helper}/content/project`, {
+    method: "POST",
+    body: JSON.stringify({ email, stage, quote }),
+  });
+  const body = await response.text();
+  expect(response.ok, body).toBe(true);
+  return JSON.parse(body) as Record<
+    | "quoteId"
+    | "quoteNumber"
+    | "title"
+    | "designer"
+    | (S extends "quoted" ? never : "projectId")
+    | (S extends "in_review" ? "deliverableId" | "previewId" | "finalId" | "versionId" : never),
+    string
+  >;
+}
+
 /** 官网图片所在的公开桶。首页除了它不能请求任何其他域名（K1） */
 export const imageOrigin = testEnv.COS_PUBLIC_DOMAIN;
 
@@ -124,6 +147,15 @@ export async function loadWholePage(page: Page) {
     window.scrollTo(0, 0);
   });
   await page.waitForLoadState("networkidle");
+}
+
+/** 另一个人的浏览器 */
+export async function another(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({
+    extraHTTPHeaders: { "x-real-ip": randomIp() },
+    viewport: { width: 1280, height: 800 },
+  });
+  return context.newPage();
 }
 
 /** 选一个下拉项 */

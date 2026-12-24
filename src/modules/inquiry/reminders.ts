@@ -3,7 +3,7 @@ import { inquiryLimits } from "@/config/limits";
 import { inquiries } from "@/db/schema";
 import { getDb } from "@/server/db";
 import { getLogger } from "@/server/logger";
-import { today } from "./dates";
+import { today } from "@/server/dates";
 import { notifyAssignee } from "./notices";
 import { openStatuses } from "./rules";
 

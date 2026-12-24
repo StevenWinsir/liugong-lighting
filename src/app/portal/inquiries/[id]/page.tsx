@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { formatDateTime } from "@/components/business/date-time";
 import { StatusBadge } from "@/components/business/status-badge";
 import { Timeline } from "@/components/business/timeline";
 import { Alert } from "@/components/ui/alert";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import { businessDefaults } from "@/config/business";
-import { routes } from "@/config/routes";
+import { portalQuoteHref, routes } from "@/config/routes";
 import { inquiryWorkflow } from "@/config/workflow";
 import { getMyInquiry, isOpen, type InquiryStatus } from "@/modules/inquiry";
+import { findMyLatestQuote } from "@/modules/quote";
 import { AttachmentList } from "../../../_components/attachment-list";
 import { AttachmentUploader } from "../../../_components/attachment-uploader";
 import { FactList, InquiryFacts } from "../../../_components/inquiry-facts";
@@ -23,8 +26,8 @@ const explanations: Record<InquiryStatus, string> = {
   new: `已收到，${businessDefaults.responseCommitment}。`,
   evaluating: "我们正在看资料、确认范围，有问题会联系您。",
   awaiting_info: "请按下面的说明补充资料，补充后我们继续评估。",
-  quoted: "报价已经给出，请查看邮件或联系我们。",
-  won: "已经确认合作。",
+  quoted: "报价已经给出，请查看后答复。",
+  won: "已经确认合作，进展请看项目。",
   closed: "这条需求已关闭。需要继续时请联系我们，或提交新的需求。",
   invalid: "这条需求没有受理。如有疑问请联系我们。",
 };
@@ -33,6 +36,7 @@ export default async function MyInquiryPage({ params }: PageProps<"/portal/inqui
   const actor = await requireCustomer();
   const inquiry = await orNotFound(getMyInquiry(actor, await pageId(params)));
   const { id, number, status, attachments, history } = inquiry;
+  const quoteId = await findMyLatestQuote(actor, id);
   return (
     <>
       <Breadcrumb
@@ -43,6 +47,11 @@ export default async function MyInquiryPage({ params }: PageProps<"/portal/inqui
         <StatusBadge kind="inquiry" state={status} />
       </div>
       <p className="mt-2">{explanations[status]}</p>
+      {quoteId ? (
+        <Button asChild variant={status === "quoted" ? "primary" : "secondary"} className="mt-4">
+          <Link href={portalQuoteHref(quoteId)}>查看报价</Link>
+        </Button>
+      ) : null}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <div className="grid min-w-0 gap-6">
           {status === "awaiting_info" ? (

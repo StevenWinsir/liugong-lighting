@@ -1,4 +1,5 @@
 import type COS from "cos-js-sdk-v5";
+import type { deliverableFileKinds } from "@/config/business";
 import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import { uploadPolicy, uploadScenes, type UploadScene } from "@/config/upload";
@@ -39,12 +40,14 @@ export type UploadItem = {
   hasThumbnail: boolean;
 };
 
-/** 直接传到一条询单名下，不经过表单（handoff R6-03）。 */
-export type UploadTarget = {
-  inquiryId: string;
-  /** 没有登录，凭上传许可操作 */
-  permit: boolean;
-};
+/** 直接传到业务对象名下，不经过表单（handoff R6-03、R7-07）。 */
+export type UploadTarget =
+  | {
+      inquiryId: string;
+      /** 没有登录，凭上传许可操作 */
+      permit: boolean;
+    }
+  | { deliverableId: string; kind: keyof typeof deliverableFileKinds; permit?: undefined };
 
 type Entry = {
   item: UploadItem;
@@ -275,11 +278,17 @@ export class UploadQueue {
     }
   }
 
+  /** 告诉服务端文件归在哪里。 */
+  #destination(entry: Entry) {
+    const target = this.#target;
+    if (!target) return { scene: this.#scene, draftId: (this.#draftId ??= crypto.randomUUID()) };
+    if ("deliverableId" in target) return { deliverableId: target.deliverableId, kind: target.kind };
+    return { inquiryId: target.inquiryId, category: entry.category };
+  }
+
   async #run(entry: Entry): Promise<void> {
     entry.ticket ??= await this.#api.create({
-      ...(this.#target
-        ? { inquiryId: this.#target.inquiryId, category: entry.category }
-        : { scene: this.#scene, draftId: (this.#draftId ??= crypto.randomUUID()) }),
+      ...this.#destination(entry),
       name: entry.file.name,
       size: entry.file.size,
       modifiedAt: entry.file.lastModified,

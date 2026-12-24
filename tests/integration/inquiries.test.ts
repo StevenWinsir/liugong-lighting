@@ -20,7 +20,9 @@ import {
   createDownload,
   getFileStates,
   processFile,
+  removeUpload,
   renewUpload,
+  type Uploader,
 } from "@/modules/file";
 import {
   addFollowUp,
@@ -49,7 +51,7 @@ import {
   transitionInquiry,
   transitionSchema,
   updateInquiry,
-  withdrawUpload,
+  releaseAttachment,
   type InquiryStatus,
 } from "@/modules/inquiry";
 import { deliverNotification } from "@/modules/notification";
@@ -82,6 +84,10 @@ afterAll(async () => {
   await closeBoss();
   await closeDb();
 });
+
+/** 与移除接口相同的写法。 */
+const withdrawUpload = (uploader: Uploader, fileId: string) =>
+  removeUpload(uploader, fileId, releaseAttachment);
 
 const total = async () => (await getDb().select({ value: count() }).from(inquiries))[0]!.value;
 const list = (query: Record<string, unknown> = {}) => inquiryListSchema.parse(query);

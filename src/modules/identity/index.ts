@@ -26,6 +26,7 @@ export {
   restoreMember,
   type Member,
 } from "./members";
+export { participates } from "./participation";
 export { authorize, can, deny, needsTwoFactorSetup, scopeOf, type Actor } from "./permissions";
 export {
   confirmEmailChange,
