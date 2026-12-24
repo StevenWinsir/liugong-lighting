@@ -96,6 +96,8 @@ export async function expectAccessible(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, "页面不应出现横向滚动").toBe(0);
+  // 站内换页时，框架先移除旧标题再放上新标题，中间有几毫秒没有标题；一直没有标题的页面仍会在这里失败
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
 }
