@@ -86,9 +86,14 @@ jobs:
           test -z "$(git status --porcelain src/db/migrations)"
 
   build:
-    name: 生产构建与端到端测试
+    name: 生产构建与端到端测试（${{ matrix.project }}）
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # playwright.config.ts 里的每个 project 一组，同时运行，各用各的数据库；新增 project 时这里也要加
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile, content-changes]
     services: *postgres
     steps:
       - uses: actions/checkout@v7
@@ -105,11 +110,11 @@ jobs:
       - run: npm run db:migrate
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --no-deps
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report
           retention-days: 7
 
