@@ -73,6 +73,18 @@ cp .env.example .env.local
 | `MAIL_PRIMARY_URL` | `log://`，邮件不会真正发出，内容显示在运行 `npm run dev` 的终端里 |
 | `MAIL_BACKUP_URL` | 留空 |
 | `MAIL_FROM` | `no-reply@mail.example.com` |
+| `INTERNAL_API_TOKEN` | 再执行一次 `openssl rand -base64 32` |
+| `INTERNAL_API_URL` | 留空 |
+| `COS_SECRET_ID`、`COS_SECRET_KEY` | 用本机替身时随便填，例如 `local` |
+| `COS_REGION` | `ap-guangzhou` |
+| `COS_PUBLIC_BUCKET` | `liugong-public-1250000000` |
+| `COS_PRIVATE_BUCKET` | `liugong-private-1250000000` |
+| `COS_PUBLIC_DOMAIN` | `http://127.0.0.1:52893` |
+| `COS_PRIVATE_DOMAIN` | `http://127.0.0.1:52892` |
+| `WECOM_WEBHOOK_URL` | `log://`，群消息只写入 Worker 的日志 |
+| `WECOM_OPS_WEBHOOK_URL` | 留空 |
+
+COS 域名填本机地址时，上传和下载走仓库自带的替身，不需要腾讯云账号，文件存在 `data/cos`。有真实存储桶后换成真实的值即可，然后运行 `npm run cos:check` 检查配置。
 
 使用远程数据库时，把 `DATABASE_URL` 换成它的地址，并注意：
 
@@ -95,7 +107,13 @@ npm run dev
 npm run worker:dev
 ```
 
-打开 <http://localhost:52888> 能看到首页，<http://localhost:52888/api/health/ready> 返回 `"status":"ok"`，就说明全部正常。组件展示页在 <http://localhost:52888/design-system>，正式环境不可访问。
+需要试上传和下载时，再开第三个终端启动 COS 替身：
+
+```bash
+npm run cos:local
+```
+
+打开 <http://localhost:52888> 能看到首页，<http://localhost:52888/api/health/ready> 返回 `"status":"ok"`，就说明全部正常。组件展示页在 <http://localhost:52888/design-system>，上传、下载、通知的调试页在 <http://localhost:52888/design-system/services>（需先登录），正式环境都不可访问。
 
 提示“环境变量校验未通过”时，先确认 `.env.local` 就在当前目录，并且已经保存。
 
@@ -126,6 +144,9 @@ npm run admin:create -- --email admin@example.com --name 负责人
 | `npm run db:migrate`、`npm run db:seed` | 执行迁移、写入基础数据（可重复执行） |
 | `npm run db:seed:demo` | 写入演示数据，生产环境会拒绝执行 |
 | `npm run admin:create -- --email 邮箱 --name 姓名` | 创建管理员；已存在时重发设置密码的链接。加 `--reset-two-factor` 清除两步验证 |
+| `npm run cos:local` | 启动本机的 COS 替身 |
+| `npm run cos:check` | 检查 COS 权限、跨域、签名链接是否配置正确 |
+| `npm run files:cleanup -- --plan expired` | 列出可清理的文件，加 `--confirm` 才会删除 |
 
 集成测试会清空数据，只允许连接名称以 `_test` 结尾的库：
 
@@ -133,7 +154,7 @@ npm run admin:create -- --email admin@example.com --name 负责人
 DATABASE_URL=postgresql://liugong:liugong-local@127.0.0.1:5432/liugong_test npm run test:integration
 ```
 
-端到端测试针对生产构建结果，**从 R3 起同样会清空数据**，也只允许连接 `_test` 库。邮件发给测试自带的收件服务，不会外发。首次运行先装浏览器，并先停掉正在运行的 dev 和 worker：
+端到端测试针对生产构建结果，**从 R3 起同样会清空数据**，也只允许连接 `_test` 库。邮件、COS、企业微信都由测试自带的替身代替，不会外发。首次运行先装浏览器，并先停掉正在运行的 dev、worker 和 COS 替身：
 
 ```bash
 npx playwright install chromium
@@ -156,7 +177,7 @@ npm run db:migrate && npm run build && npm run test:e2e
 | `src/app` | 页面和接口入口 |
 | `src/components` | 界面组件 |
 | `src/modules` | 业务规则，按业务域划分，只能通过各自的 `index` 或 `client` 入口调用 |
-| `src/server` | 数据库连接、登录组件、邮件、限流、日志、错误、健康检查 |
+| `src/server` | 数据库连接、登录组件、邮件、文件存储、任务队列、限流、日志、错误、健康检查 |
 | `src/config` | 环境变量、程序常量、站点设置定义 |
 | `src/db` | 表结构、迁移、种子数据 |
 | `src/worker` | 后台进程入口 |

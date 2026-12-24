@@ -1,0 +1,58 @@
+2026-12-23，本机：PostgreSQL 16.15，系统 Chrome；PostgreSQL 18 与 Playwright 自带浏览器由 CI 覆盖
+
+单元测试
+ Test Files  13 passed (13)
+      Tests  470 passed (470)
+集成测试（分三组同时运行）
+      Tests  16 passed (16)
+      Tests  42 passed (42)
+      Tests  48 passed (48)
+端到端测试（桌面、手机两种尺寸，生产构建）
+  2 skipped（只适用于另一种尺寸的用例，R3 已有）
+  90 passed (1.1m)
+
+文件与任务的集成测试明细
+✓files.test.ts > 上传 > 路径不含客户名和原始文件名，完成后内容与校验值一致 135ms
+✓files.test.ts > 上传 > R4-T3 可执行文件改名为 jpg：判为已拒绝，对象已删除，不能下载 36ms
+✓files.test.ts > 上传 > R4-T4 临时凭证只能写自己的路径，不能写别处、不能读取和删除 42ms
+✓files.test.ts > 上传 > 临时凭证 30 分钟后失效，续签后仍是同一路径 30ms
+✓files.test.ts > 上传 > 谎报上传完成、大小不一致时判为已拒绝 34ms
+✓files.test.ts > 上传 > 重选同一文件时沿用原来的记录和路径；换一个人、换一个文件则不会 31ms
+✓files.test.ts > 上传 > 已经传完、没来得及通知服务端的，重选后直接进入校验 31ms
+✓files.test.ts > 上传 > 同一表单的数量上限，同时申请也绕不过 55ms
+✓files.test.ts > 上传 > 申请上传按用户限流 29ms
+✓files.test.ts > 上传 > 移除没传完的文件时，记录和残留分块一起清除；传完的保留 30 天 37ms
+✓files.test.ts > 上传 > 存储服务不可用时给出中文提示 30ms
+✓files.test.ts > 图片处理 > 客户照片：按方向转正，生成一张私有缩略图和占位图 61ms
+✓files.test.ts > 图片处理 > 官网素材：四种宽度的 WebP 和 AVIF 放公开桶，去掉拍摄位置，重复执行结果不变 3754ms
+✓files.test.ts > 图片处理 > 小图不放大，最大一张就是原图宽度 78ms
+✓files.test.ts > 图片处理 > 官网 PDF 复制到公开桶 38ms
+✓files.test.ts > 图片处理 > 只有开头像图片、内容损坏的判为已拒绝；像素过大的不解码 142ms
+✓files.test.ts > 下载 > 写下载记录，链接带中文文件名，内容正确 40ms
+✓files.test.ts > 下载 > R4-T5 下载链接 5 分钟后失效 33ms
+✓files.test.ts > 下载 > R4-T6 客户乙下载客户甲的文件：提示不存在，不产生链接和下载记录 70ms
+✓files.test.ts > 下载 > 客户和设计师看不到作品素材、合同和成果，也不能上传这些 61ms
+✓files.test.ts > 下载 > 没有校验通过的文件不能下载，也不能被业务引用 38ms
+✓files.test.ts > 下载 > 校验通过后用没过期的凭证换掉内容：下载被停止并告警 38ms
+✓files.test.ts > 清理 > R4-T11 只清理应清理的，输出清单 82ms
+✓files.test.ts > 清理 > R4-T11 超过 200 个时一个都不删，并报错进入失败队列 197ms
+✓files.test.ts > 后台文件列表 > 管理员可查看、筛选、删除；使用中的不能删，删除写入审计 74ms
+Tests  25 passed (25)
+✓jobs.test.ts > 任务框架 > 事务回滚时任务不存在，提交后才执行 2147ms
+✓jobs.test.ts > 任务框架 > 图片任务同时最多 2 个 4265ms
+✓jobs.test.ts > 任务框架 > 定时计划按上海时间登记，取消的计划会被删掉 58ms
+✓jobs.test.ts > 任务框架 > 停止时等当前任务做完，不领取新任务 3536ms
+✓jobs.test.ts > 任务框架 > 失败原因进入任务表之前已经脱敏 2075ms
+✓jobs.test.ts > 通知 > 报价通知：站内和邮件各一份，重复调用不重复，业务回滚则都没有 2179ms
+✓jobs.test.ts > 通知 > 新询单：没有账号的客户收回执，管理员收站内通知，企业微信群收摘要 2172ms
+✓jobs.test.ts > 通知 > 留言邮件：同一项目一小时内最多一封，期间的留言合并计数 6126ms
+R4-T10 各次重试前的等待秒数：45、68、235、329、869
+✓jobs.test.ts > 通知 > R4-T10 邮件持续失败：重试 5 次、间隔递增，进入失败队列并告警，其他渠道不受影响，可手动重试 18129ms
+✓jobs.test.ts > 通知 > 运维群消息本身失败时只记日志，不会循环告警 2075ms
+✓jobs.test.ts > 通知 > 发送途中被中断：标记结果不明并告警，不自动重发；管理员核对后可以重发 4106ms
+✓jobs.test.ts > 通知 > 同一邮箱连续失败两次后列出，之后成功一次就不再列出 51ms
+✓jobs.test.ts > 越权访问：通知与任务 > 客户甲看不到也改不了客户乙的通知 32ms
+✓jobs.test.ts > 越权访问：通知与任务 > customerA 不能查看任务和投递记录，也不能重试 23ms
+✓jobs.test.ts > 越权访问：通知与任务 > designerA 不能查看任务和投递记录，也不能重试 24ms
+✓jobs.test.ts > 过期数据清理 > 只删除过期的会话、验证记录和限流计数 27ms
+Tests  16 passed (16)
