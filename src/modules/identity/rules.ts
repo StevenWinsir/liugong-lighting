@@ -36,6 +36,10 @@ const newPassword = z
   .max(128, "密码最多 128 位");
 
 export const requestCodeSchema = z.object({ email });
+/** 登录页获取验证码：首次登录会创建账号，所以要先主动勾选同意（handoff 16.2） */
+export const loginRequestSchema = requestCodeSchema.extend({
+  consent: z.literal("on", { error: "请先阅读并勾选同意" }),
+});
 export const loginCodeSchema = z.object({ email, code: digits("验证码") });
 export const emailChangeSchema = loginCodeSchema;
 

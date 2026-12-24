@@ -24,6 +24,7 @@ export {
   backupCodeSchema,
   emailChangeSchema,
   loginCodeSchema,
+  loginRequestSchema,
   memberIdSchema,
   memberSchema,
   passwordSchema,
