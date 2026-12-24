@@ -351,6 +351,7 @@ test("登录、账户、成员页面通过无障碍检查、不横向滚动，�
   await expectAccessible(page);
   await page.getByLabel("动态验证码").fill(await totp(await page.locator("code").first().innerText()));
   await page.getByRole("button", { name: "完成开启" }).click();
+  await expect(page.getByRole("heading", { name: "工作台" })).toBeVisible();
   await page.goto("/admin/members");
   await expect(page.getByRole("heading", { name: "成员" })).toBeVisible();
   await expectAccessible(page);

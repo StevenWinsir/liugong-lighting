@@ -27,7 +27,8 @@ R1 初稿，R6、R8 完善。**本手册的首次安装步骤尚未在真实测�
 8. 建立 `/etc/nginx/certs`、`/etc/nginx/liugong.d`、`/etc/nginx/liugong-html`，放入证书和 `deploy/nginx/maintenance.html`；把 `deploy/nginx/liugong.conf` 中的 `example.com` 换成真实域名后放到 `/etc/nginx/conf.d/`，并删除系统自带的默认站点。
 9. **仅测试环境**：把 `deploy/nginx/staging.conf` 放到 `/etc/nginx/liugong.d/`，用 `htpasswd` 设置访问密码。
 10. `nginx -t` 通过后重启 Nginx。把 `/etc/logrotate.d/nginx` 的保留时长改为不少于 6 个月。
-11. 防火墙与云安全组只开放 80 和 443；22 端口只允许密钥登录并限制来源 IP。5432 和 52888 不开放。
+11. 首次发布完成后创建第一个管理员（见第 8 节）。
+12. 防火墙与云安全组只开放 80 和 443；22 端口只允许密钥登录并限制来源 IP。5432 和 52888 不开放。
 
 ## 3. 发布
 
@@ -65,6 +66,8 @@ pg_restore --no-owner --dbname=新库名 /srv/liugong/backups/文件名.dump
 |---|---|---|
 | 数据库密码 | 数据库改密码 → 修改 `app.env` → 重启两个服务 | 重启期间短暂中断 |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | 修改 `app.env` → **重新发布**（该值在构建时写入，只重启无效） | 停留在旧页面的用户需要刷新 |
+| `BETTER_AUTH_SECRET` | 修改 `app.env` → 重启 Web → 用第 8 节的命令加 `--reset-two-factor` 重置自己，再在“成员”页面重置其他人 | 所有人退出登录；已开启的两步验证和备用码全部作废，须重新开启 |
+| 邮件服务密码 | 在服务商后台重置 → 修改 `MAIL_PRIMARY_URL` 或 `MAIL_BACKUP_URL` → 重启 Web | 重启期间短暂中断 |
 
 密钥一旦进入 Git 历史，删除文件没有用，必须立即轮换。
 
@@ -77,9 +80,42 @@ pg_restore --no-owner --dbname=新库名 /srv/liugong/backups/文件名.dump
 | 就绪检查 `worker: stale` | `systemctl status liugong-worker` | Worker 超过 60 秒没有心跳，或运行的版本与 Web 不一致，看它的日志 |
 | 用户报来追踪编号 | `journalctl -u liugong-web \| grep 编号` | 同一行有请求编号，可再查该请求的其他日志 |
 | 网站一直显示“正在更新” | `systemctl status liugong-web` | Web 没有启动，按第一行处理 |
+| 客户收不到验证码 | `journalctl -u liugong-web \| grep mail_` | 有 `mail_primary_failed`：主服务故障，已自动改用备用，到服务商后台查原因；同时有 `mail_backup_failed`：两个都失败，客户会看到“邮件暂时发不出去”。没有报错时，让客户查垃圾箱，并核对第 9 节的域名认证 |
+| 大量 429 | Nginx 访问日志 | 同一 IP 提交过于频繁。确属正常使用（如多人共用一个出口）时，调大 `liugong.conf` 的 `rate` 或 `burst` |
+| 有人尝试越权 | `journalctl -u liugong-web \| grep access_denied` | 日志含用户编号和所做的操作，按编号在“成员”页面或数据库中核对 |
 
 就绪检查只能在服务器本机访问：
 
 ```bash
 curl http://127.0.0.1:52888/api/health/ready
 ```
+
+## 8. 管理员账号
+
+创建第一个管理员，或给已有管理员重发设置密码的链接：
+
+```bash
+sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong npm run admin:create -- --email 邮箱 --name 姓名
+```
+
+链接只显示一次，24 小时内有效，由本人在自己的浏览器打开，不要通过聊天工具转发。唯一的管理员丢失手机且没有备用码时，在末尾加 `--reset-two-factor`。
+
+其他成员的新增、停用、重发链接、重置两步验证都在后台“成员”页面操作，全部记入审计日志。
+
+## 9. 发信域名认证
+
+登录依赖邮件，三项认证缺一不可。使用专门的发信子域名（例如 `mail.example.com`），与办公邮箱分开。具体的值由邮件服务商后台给出，下面只说明每项的位置和写法。
+
+| 认证 | 解析记录 | 说明 |
+|---|---|---|
+| SPF | 在发信子域名上加 TXT，形如 `v=spf1 include:服务商给的域名 -all` | 声明谁可以用这个域名发信。同一域名只能有一条 SPF；主备两个服务用同一子域名时，把两个 `include` 写进同一条 |
+| DKIM | 在 `选择器._domainkey.发信子域名` 上加 TXT，值为服务商给的公钥 | 给邮件签名。主备服务各自一个选择器，两条可以并存 |
+| DMARC | 在 `_dmarc.发信子域名` 上加 TXT，先用 `v=DMARC1; p=none; rua=mailto:接收报告的邮箱`，观察两周无误后改为 `p=quarantine` | 告诉收件方认证不通过时怎么处理 |
+
+配置后检查：
+
+1. 用 `dig +short TXT 域名` 核对三条记录已生效。
+2. 给 QQ 邮箱和 Outlook 各发一封验证码，查看邮件原文，`spf`、`dkim`、`dmarc` 三项都应为 `pass`。
+3. 按 R3-T13 向六类邮箱各发 5 封，记录到达时间和是否进入垃圾箱。
+
+连接地址写成 `smtps://账号:密码@主机:465`，账号和密码中的特殊字符要做网址编码，例如 `@` 写成 `%40`。改完重启 Web，并实际获取一次验证码。

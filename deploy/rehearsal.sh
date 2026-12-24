@@ -95,7 +95,7 @@ request_code() { # request_code 序号：每次换一个邮箱、换一组伪造
     --data "[{\"email\":\"user$1@example.com\"}]"
 }
 accepted=0
-for i in $(seq 20); do request_code "$i" | grep -q '"sender"' && accepted=$((accepted + 1)); sleep 0.5; done
+for i in $(seq 20); do request_code "$i" | grep '"sender"' >/dev/null && accepted=$((accepted + 1)); sleep 0.5; done
 check "前 20 次获取验证码均成功（实际 $accepted 次）" test "$accepted" = 20
 check "第 21 次按真实 IP 被限制，伪造请求头无效" bash -c "grep -q '当前网络获取验证码过于频繁' <<<'$(request_code 21)'"
 check "日志记录的是真实 IP，没有伪造的地址" bash -c "journalctl -u liugong-web --no-pager | grep -q '\"ip\":\"127.0.0.1\"' && ! journalctl -u liugong-web --no-pager | grep -q 203.0.113"
