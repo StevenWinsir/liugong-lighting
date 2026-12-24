@@ -81,8 +81,31 @@ export const jobs = {
     retries: 1,
     retryDelaySeconds: 5 * MINUTE,
     timeoutSeconds: 5 * MINUTE,
-    /** 早上九点提醒当天要跟进的询单。R7、R8 的报价、收款提醒加在这里 */
-    schedules: { inquiries: "0 9 * * *" },
+    /** 早上九点提醒。R8 的收款提醒加在这里 */
+    schedules: {
+      inquiries: "0 9 * * *",
+      quotes: "0 9 * * *",
+      projects: "0 9 * * *",
+    },
+  },
+  reviewWatermark: {
+    label: "审核稿水印",
+    retries: 3,
+    retryDelaySeconds: 30,
+    timeoutSeconds: 15 * MINUTE,
+  },
+  quotePdf: {
+    label: "报价单 PDF",
+    retries: 3,
+    retryDelaySeconds: 30,
+    timeoutSeconds: 2 * MINUTE,
+  },
+  quoteExpire: {
+    label: "报价过期",
+    retries: 1,
+    retryDelaySeconds: 5 * MINUTE,
+    timeoutSeconds: 5 * MINUTE,
+    schedules: { hourly: "0 * * * *" },
   },
   /** 其他任务用完重试次数后进入这里，只负责告警 */
   jobFailure: {
@@ -94,13 +117,6 @@ export const jobs = {
 } as const satisfies Record<string, JobDefinition>;
 
 export type JobName = keyof typeof jobs;
-
-/** 已定好参数、还没开发的任务，轮到时移入上面的 jobs。 */
-export const plannedJobs = {
-  reviewWatermark: { label: "审核稿水印", retries: 3 },
-  quotePdf: { label: "报价单 PDF", retries: 3 },
-  quoteExpire: { label: "报价过期", retries: 1, cron: "0 * * * *" },
-} as const;
 
 export const jobPolicy = {
   /** 执行中的任务超过这个时长没有心跳，判定 Worker 已中断，重新排队 */

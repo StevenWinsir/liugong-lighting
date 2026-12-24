@@ -40,8 +40,14 @@ export const notificationEvents = {
   worksStatement: { inApp: [], external: ["email"] },
   quoteReceived: { inApp: ["customer"], external: ["email"] },
   quoteAnswered: { inApp: ["staff"], external: ["wecom"] },
+  /** 客户还没答复、快到期的报价，和已经过期的报价 */
+  quoteReminder: { inApp: ["customer", "staff"], external: ["email"] },
   deliverableReview: { inApp: ["customer"], external: ["email"] },
   deliverableAnswered: { inApp: ["staff"], external: ["wecom"] },
+  /** 提交审核后多日没有答复 */
+  deliverableReminder: { inApp: ["customer", "staff"], external: ["email"] },
+  /** 交付或里程碑临近、逾期，以及立项和人员变动，只提醒工作室 */
+  projectReminder: { inApp: ["staff"], external: [] },
   /** 客户和工作室双方都可能留言，由调用方说明通知谁 */
   projectMessage: { inApp: ["customer", "staff"], external: ["email"] },
   paymentRecorded: { inApp: ["customer", "staff"], external: ["email"] },

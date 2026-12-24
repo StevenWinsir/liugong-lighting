@@ -23,6 +23,20 @@ export {
   inquiryServices,
 } from "./inquiries";
 export { notificationDeliveries, notifications } from "./notifications";
+export {
+  deliverableFiles,
+  deliverableReviews,
+  deliverables,
+  deliverableVersions,
+  offlineVouchers,
+  projectMembers,
+  projectMessages,
+  projectMilestones,
+  projects,
+  revisionComments,
+  type ReviewedFile,
+} from "./projects";
+export { quoteItems, quotes, type PaymentMilestone } from "./quotes";
 export { auditLogs, documentCounters, rateLimits, statusHistory } from "./records";
 export { siteSettings } from "./site-settings";
 export { workerHeartbeats } from "./worker-heartbeats";

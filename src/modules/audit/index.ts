@@ -32,7 +32,29 @@ export type AuditAction =
   | "inquiry.updated"
   | "inquiry.assigned"
   | "inquiry.statement_sent"
-  | "inquiry.attachment_removed";
+  | "inquiry.attachment_removed"
+  | "quote.saved"
+  | "quote.sent"
+  | "quote.voided"
+  | "quote.accepted"
+  | "quote.rejected"
+  | "quote.offline_answered"
+  | "project.created"
+  | "project.updated"
+  | "project.status_changed"
+  | "project.member_set"
+  | "project.member_removed"
+  | "project.milestone_saved"
+  | "project.milestone_removed"
+  | "deliverable.created"
+  | "deliverable.updated"
+  | "deliverable.deleted"
+  | "deliverable.submitted"
+  | "deliverable.approved"
+  | "deliverable.changes_requested"
+  | "deliverable.offline_reviewed"
+  | "deliverable.revisions_granted"
+  | "deliverable.reopened";
 
 export type AuditEntry = {
   /** 操作人；命令行脚本等系统操作传 null */
@@ -46,6 +68,9 @@ export type AuditEntry = {
     | "notification_delivery"
     | "work"
     | "inquiry"
+    | "quote"
+    | "project"
+    | "deliverable"
     | "service"
     | "faq"
     | "site_settings";

@@ -155,6 +155,27 @@ export const inquiryReopenReasons = {
   other: "其他",
 } as const;
 
+/** 报价明细常用的单位，填写时可以直接选，也可以自己写。 */
+export const quoteUnits = ["项", "张", "套", "平方米", "天", "次"] as const;
+
+/** 报价的税率上限，百分数。录入时防止多打一位。 */
+export const maxTaxPercent = 20;
+
+/** 谁给出的答复。线下确认由管理员凭凭证登记，与客户本人操作明确区分（handoff 12.2）。 */
+export const answerChannels = { customer: "客户本人", offline: "线下确认" } as const;
+
+/** 项目成员的分工。handoff 只写了“角色”，没有给出清单，为待业主确认的默认值。 */
+export const projectRoles = {
+  lighting: "灯光设计",
+  modeling: "三维建模",
+  drafting: "施工图深化",
+  commissioning: "计算与调试",
+  other: "其他",
+} as const;
+
+/** 成果文件的两种性质，开放下载的条件不同（handoff 10.6）。 */
+export const deliverableFileKinds = { preview: "预览版", final: "正式版" } as const;
+
 /** 业务编号前缀，见 handoff 4.7。 */
 export const documentPrefixes = { inquiry: "XD", quote: "BJ", project: "XM" } as const;
 

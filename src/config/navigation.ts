@@ -26,8 +26,8 @@ export const legalNavigation: readonly NavItem[] = [
 export const portalNavigation: readonly NavItem[] = [
   { label: "概览", href: routes.portal, exact: true },
   { label: "我的需求", href: routes.portalInquiries },
-  { label: "报价", href: `${routes.portal}/quotes` },
-  { label: "项目", href: `${routes.portal}/projects` },
+  { label: "报价", href: routes.portalQuotes },
+  { label: "项目", href: routes.portalProjects },
   { label: "消息", href: routes.portalMessages },
   { label: "账户", href: routes.portalAccount },
 ];
@@ -56,8 +56,8 @@ export const adminNavigation: readonly AdminNavItem[] = [
   { label: "工作台", href: routes.admin, exact: true, icon: "dashboard" },
   { label: "询单", href: routes.adminInquiries, icon: "inquiries", ability: "inquiry.view" },
   { label: "客户", href: routes.adminCustomers, icon: "customers", ability: "profile.manage" },
-  { label: "报价", href: `${routes.admin}/quotes`, icon: "quotes", ability: "quote.draft" },
-  { label: "项目", href: `${routes.admin}/projects`, icon: "projects", ability: "project.view" },
+  { label: "报价", href: routes.adminQuotes, icon: "quotes", ability: "quote.draft" },
+  { label: "项目", href: routes.adminProjects, icon: "projects", ability: "project.view" },
   { label: "内容", href: routes.adminContent, icon: "content", ability: "content.manage" },
   { label: "文件", href: routes.adminFiles, icon: "files", ability: "content.manage" },
   { label: "收款", href: `${routes.admin}/payments`, icon: "payments", ability: "finance.manage" },

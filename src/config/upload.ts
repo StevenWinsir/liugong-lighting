@@ -52,6 +52,13 @@ export const uploadScenes = {
     maxBytes: 50 * MB,
     maxCount: 10,
   },
+  /** 由系统生成，不能上传 */
+  quotePdf: {
+    label: "报价单",
+    formats: ["pdf"],
+    maxBytes: 50 * MB,
+    maxCount: 1,
+  },
 } as const satisfies Record<
   string,
   { label: string; formats: readonly string[]; maxBytes: number; maxCount: number }
@@ -79,6 +86,10 @@ export const uploadPolicy = {
   imageMaxPixels: 80_000_000,
   /** 官网素材之外的图片只生成一张缩略图，供列表预览 */
   thumbnailWidth: 480,
+  /** 审核稿图片在页面上查看时的宽度；下载的审核稿保持原尺寸 */
+  reviewImageWidth: 1920,
+  /** 加水印要把整份 PDF 读进内存，超过这个大小的预览版 PDF 不接收 */
+  reviewPdfMaxBytes: 200 * MB,
   /** 清理规则，见 14.6 */
   unfinishedUploadTtlHours: 24,
   orphanFileTtlDays: 7,

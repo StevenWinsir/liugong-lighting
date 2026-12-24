@@ -82,6 +82,18 @@ async function changeStatus(
   });
 }
 
+/**
+ * 报价流程带动的变更：发出报价后为已报价，接受后为已成交（handoff 10.2）。
+ * 由 quote 模块在自己的事务里调用，调用前必须已用 lockInquiry 锁定。
+ */
+export async function advanceInquiry(
+  tx: Transaction,
+  inquiry: LockedInquiry,
+  { to, reason, actorId }: { to: "quoted" | "won"; reason: string; actorId: string },
+): Promise<void> {
+  await changeStatus(tx, inquiry, { to, operators: ["system"], actorId, reason });
+}
+
 /** 工作室成员变更状态。规则见 rules 的 transitionOperators。 */
 export async function transitionInquiry(actor: Actor, input: TransitionInput): Promise<void> {
   // 客户只能通过补充资料改变状态，见 supplementInquiry

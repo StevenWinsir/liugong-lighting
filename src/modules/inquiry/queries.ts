@@ -22,7 +22,7 @@ import { authorize, scopeOf, type Actor } from "@/modules/identity";
 import { getDb } from "@/server/db";
 import { canHandle, contactVisible, notFound, operatorsOf, visibleInquiries } from "./access";
 import { claimInquiries } from "./claim";
-import { today } from "./dates";
+import { today } from "@/server/dates";
 import { nextStatuses, openStatuses, type InquiryStatus, type ServiceType } from "./rules";
 
 const statusKeys = Object.keys(inquiryWorkflow) as [InquiryStatus, ...InquiryStatus[]];

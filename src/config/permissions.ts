@@ -18,10 +18,14 @@ export const permissionMatrix = {
   "contact.view": { customer: "own", designer: "assigned", admin: "all" },
   /** 改资料、跟进、发作品说明：负责人和管理员（handoff 10.2） */
   "inquiry.handle": { designer: "assigned", admin: "all" },
+  /** 看报价。客户只看得到已经发给自己的，草稿不可见 */
+  "quote.view": { customer: "own", designer: "all", admin: "all" },
   "quote.draft": { designer: "all", admin: "all" },
   "quote.send": { admin: "all" },
   /** 只能由客户本人操作，管理员也不能代点 */
   "quote.answer": { customer: "own" },
+  /** 立项后的计划、成员、状态，以及登记线下确认 */
+  "project.manage": { admin: "all" },
   "project.view": { customer: "own", designer: "assigned", admin: "all" },
   "deliverable.upload": { designer: "assigned", admin: "all" },
   /** 只能由客户本人操作，管理员也不能代点 */
