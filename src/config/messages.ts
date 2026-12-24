@@ -8,6 +8,8 @@ export const messages = {
   backHome: "返回首页",
   actionFailed: "操作没有成功",
   targetNotFound: "没有找到对应的内容，可能已被删除，或您没有查看权限。",
+  networkError: "网络连接中断，请检查网络后重试，已填写的内容还在。",
+  sectionPending: "这个栏目还在建设中",
   checkForm: "请检查标出的内容后重新提交。",
   errorTitle: "页面没能打开",
 } as const;

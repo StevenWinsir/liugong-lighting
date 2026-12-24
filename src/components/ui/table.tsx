@@ -8,7 +8,8 @@ export function Table({ label, className, ...props }: ComponentProps<"table"> & 
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded-card border border-border"
+      // relative：让单元格里供读屏使用的隐藏文字也留在滚动区内，否则会撑宽整页
+      className="relative overflow-x-auto rounded-card border border-border"
     >
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
