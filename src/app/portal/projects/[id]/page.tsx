@@ -6,6 +6,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { deliverableTypes } from "@/config/business";
 import { portalDeliverableHref, portalProjectHref, portalQuoteHref, routes } from "@/config/routes";
 import { getMyProject, listMessages, type MyProject, type ProjectStatus } from "@/modules/project";
+import { getMyProjectFinance } from "@/modules/finance";
 import { FactList } from "../../../_components/inquiry-facts";
 import { MessageList } from "../../../_components/message-list";
 import { Panel } from "../../../_components/panel";
@@ -13,6 +14,7 @@ import { messageCursor, olderMessagesHref } from "../../../_data/message-cursor"
 import { orNotFound, pageId } from "../../../_data/not-found";
 import { requireCustomer } from "../../../_data/session";
 import { LinkCard } from "../../_components/link-card";
+import { FinancePanel } from "./finance-panel";
 import { MessageForm } from "./message-form";
 
 export const metadata: Metadata = { title: "项目详情" };
@@ -35,7 +37,10 @@ export default async function MyProjectPage({
   const id = await pageId(params);
   const before = await messageCursor(searchParams);
   const project = await orNotFound(getMyProject(actor, id));
-  const messages = await listMessages(actor, id, before);
+  const [messages, finance] = await Promise.all([
+    listMessages(actor, id, before),
+    getMyProjectFinance(actor, id),
+  ]);
   const { number, status } = project;
   return (
     <>
@@ -50,6 +55,7 @@ export default async function MyProjectPage({
           <Panel title="成果">
             <Deliverables project={project} />
           </Panel>
+          {finance ? <FinancePanel finance={finance} /> : null}
           <Panel title="留言">
             <MessageList
               items={messages.items}

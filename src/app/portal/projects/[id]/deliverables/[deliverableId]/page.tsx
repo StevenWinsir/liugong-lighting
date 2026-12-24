@@ -50,7 +50,7 @@ export default async function MyDeliverablePage({
           <>
             <Situation deliverable={deliverable} latest={latest} />
             <Panel title={`第 ${latest.versionNumber} 版`}>
-              <VersionContent version={latest} />
+              <VersionContent version={latest} isLatest />
             </Panel>
             {older.length > 0 ? (
               <Panel title="之前的版本">
@@ -80,7 +80,11 @@ function Situation({ deliverable, latest }: { deliverable: MyDeliverable; latest
   const { id, status, remaining, projectId } = deliverable;
   const target = { deliverableId: id, versionId: latest.id, versionNumber: latest.versionNumber };
   if (status === "approved") {
-    return <Alert tone="success" title="这项成果已经确认" />;
+    return (
+      <Alert tone="success" title="这项成果已经确认">
+        {latest.finalsOpen ? "正式版已经开放，可以在下面下载。" : "款项结清后，正式版会在下面开放下载。"}
+      </Alert>
+    );
   }
   if (status !== "in_review") {
     return <Alert title="我们正在按意见修改">改好后会通知您来看新版本。</Alert>;
@@ -123,7 +127,7 @@ function Situation({ deliverable, latest }: { deliverable: MyDeliverable; latest
 
 const images = ["jpg", "png", "webp"];
 
-function VersionContent({ version }: { version: MyVersion }) {
+function VersionContent({ version, isLatest = false }: { version: MyVersion; isLatest?: boolean }) {
   const previews = version.files.filter(({ kind }) => kind === "preview");
   const finals = version.files.filter(({ kind }) => kind === "final");
   return (
@@ -184,15 +188,28 @@ function VersionContent({ version }: { version: MyVersion }) {
       {finals.length > 0 ? (
         <section aria-label={`第 ${version.versionNumber} 版正式版文件`} className="border-t border-border pt-4">
           <h3 className="flex items-center gap-2 font-medium text-heading">
-            <Lock aria-hidden className="size-4" />
+            {version.finalsOpen ? null : <Lock aria-hidden className="size-4" />}
             正式版文件
           </h3>
-          <p className="mt-1 text-sm">已经准备好。您确认成果，并且款项结清后，才能下载。</p>
+          <p className="mt-1 text-sm">
+            {version.finalsOpen
+              ? "没有水印，可以正式使用。请及时下载并妥善保存。"
+              : isLatest
+                ? "已经准备好。您确认成果，并且款项结清后，才能下载。"
+                : "这一版已经被新的版本替代，不提供正式版。"}
+          </p>
           <ul className="mt-2 grid gap-1">
             {finals.map((file) => (
-              <li key={file.fileId} className="break-all">
-                <span className="text-heading">{file.name}</span>{" "}
-                <span className="text-sm">{formatBytes(file.size)}</span>
+              <li key={file.fileId} className="flex flex-wrap items-center gap-x-3">
+                <span className="min-w-0 grow basis-52 break-all">
+                  <span className="text-heading">{file.name}</span>{" "}
+                  <span className="text-sm">{formatBytes(file.size)}</span>
+                </span>
+                {version.finalsOpen ? (
+                  <DownloadLink href={fileHref.download(file.fileId)} name={file.name}>
+                    下载正式版
+                  </DownloadLink>
+                ) : null}
               </li>
             ))}
           </ul>

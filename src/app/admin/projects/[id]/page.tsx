@@ -10,13 +10,14 @@ import { deliverableTypes, projectRoles } from "@/config/business";
 import {
   adminDeliverableHref,
   adminInquiryHref,
+  adminProjectFinanceHref,
   adminProjectHref,
   adminQuoteHref,
   routes,
 } from "@/config/routes";
 import { projectWorkflow } from "@/config/workflow";
 import { can, listStaff } from "@/modules/identity";
-import { getProject, listMessages, type ProjectDetail } from "@/modules/project";
+import { getFinalAccess, getProject, listMessages, type ProjectDetail } from "@/modules/project";
 import { FactList } from "../../../_components/inquiry-facts";
 import { MessageList } from "../../../_components/message-list";
 import { Panel } from "../../../_components/panel";
@@ -50,6 +51,8 @@ export default async function ProjectPage({
   ]);
   const { number, status, version } = project;
   const isAdmin = can(actor, "project.manage");
+  // 合同与收款只有管理员能看到，设计师的页面里没有这一块（handoff 12.2）
+  const access = isAdmin ? await getFinalAccess(actor, id) : null;
   const isActive = status !== "completed" && status !== "terminated";
   const canManage = isAdmin && isActive;
   const staff = members.map((member) => ({ value: member.id, label: member.name }));
@@ -71,7 +74,12 @@ export default async function ProjectPage({
       </p>
       {canManage ? (
         <div className="mt-5 flex flex-wrap gap-3">
-          <ProjectTransitions projectId={id} version={version} status={status} />
+          <ProjectTransitions
+            projectId={id}
+            version={version}
+            status={status}
+            isPaid={status === "pending" ? access?.firstPaid : access?.settled}
+          />
         </div>
       ) : null}
       {project.hasCustomer ? null : (
@@ -143,6 +151,22 @@ export default async function ProjectPage({
               </dl>
             ) : null}
           </Panel>
+          {access ? (
+            <Panel title="合同与收款">
+              <FactList
+                facts={[
+                  ["合同", access.hasContract ? "已登记" : "还没有登记"],
+                  ["款项", access.settled ? "已结清" : access.firstPaid ? "首笔款已到，未结清" : "首笔款未收齐"],
+                  ["正式版", access.isOpen ? "客户可以下载已确认的成果" : "还没有向客户开放"],
+                ]}
+              />
+              <p className="mt-4 border-t border-border pt-4">
+                <InlineLink href={adminProjectFinanceHref(id)}>
+                  {access.hasContract ? "查看合同、收款和发票" : "登记合同和收款"}
+                </InlineLink>
+              </p>
+            </Panel>
+          ) : null}
           <Panel title="里程碑" action={canManage ? <MilestoneDialog projectId={id} /> : null}>
             {project.milestones.length > 0 ? (
               <Timeline
