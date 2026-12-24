@@ -13,6 +13,7 @@ import { answerChannels, deliverableTypes } from "@/config/business";
 import { fileHref, portalProjectHref, routes } from "@/config/routes";
 import { formatBytes } from "@/modules/file";
 import { getMyDeliverable, type MyDeliverable, type MyVersion } from "@/modules/project";
+import { RefreshWhilePending } from "../../../../../_components/refresh-while-pending";
 import { Panel } from "../../../../../_components/panel";
 import { childId, orNotFound } from "../../../../../_data/not-found";
 import { requireCustomer } from "../../../../../_data/session";
@@ -83,6 +84,14 @@ function Situation({ deliverable, latest }: { deliverable: MyDeliverable; latest
   }
   if (status !== "in_review") {
     return <Alert title="我们正在按意见修改">改好后会通知您来看新版本。</Alert>;
+  }
+  if (latest.files.some(({ kind, reviewReady }) => kind === "preview" && !reviewReady)) {
+    return (
+      <Alert title={`第 ${latest.versionNumber} 版的审核稿正在生成`}>
+        <RefreshWhilePending />
+        通常几分钟内完成，好了以后这里会自动显示，再请您确认或提出修改意见。
+      </Alert>
+    );
   }
   return (
     <Alert
@@ -166,7 +175,7 @@ function VersionContent({ version }: { version: MyVersion }) {
                   </DownloadLink>
                 </>
               ) : (
-                <Badge>审核稿正在生成，请稍后刷新</Badge>
+                <Badge>审核稿正在生成</Badge>
               )}
             </div>
           </li>

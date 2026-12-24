@@ -13,6 +13,7 @@ import { getDeliverable, type DeliverableDetail } from "@/modules/project";
 import type { FileKind } from "@/modules/project/client";
 import { FileLines } from "../../../../../_components/file-lines";
 import { FactList } from "../../../../../_components/inquiry-facts";
+import { RefreshWhilePending } from "../../../../../_components/refresh-while-pending";
 import { Panel } from "../../../../../_components/panel";
 import { childId, orNotFound } from "../../../../../_data/not-found";
 import { requireStaff } from "../../../../../_data/session";
@@ -206,7 +207,8 @@ function SubmittedVersion({
       </div>
       {pending.length > 0 ? (
         <Alert tone="warning" title={`${pending.length} 个预览版的水印还在生成`}>
-          生成前客户打不开。超过几分钟还没有好，请管理员到“任务”页查看原因。
+          <RefreshWhilePending />
+          生成前客户看不到，也不能答复。超过几分钟还没有好，请管理员到“任务”页查看原因。
         </Alert>
       ) : null}
       {kinds.map((kind) => (

@@ -20,7 +20,7 @@ import {
   statusHistory,
   users,
 } from "@/db/schema";
-import { hasReviewCopy } from "@/modules/file";
+import { reviewCopyReady } from "@/modules/file";
 import { deny, scopeOf, type Actor } from "@/modules/identity";
 import { today } from "@/server/dates";
 import { getDb } from "@/server/db";
@@ -314,7 +314,7 @@ async function versionsOf(deliverableId: string, { submittedOnly }: { submittedO
         status: files.status,
         rejectReason: files.rejectReason,
         checksum: files.checksum,
-        reviewReady: sql<boolean>`${files.extension} = 'mp4' or ${hasReviewCopy()}`,
+        reviewReady: reviewCopyReady(),
       })
       .from(deliverableFiles)
       .innerJoin(files, eq(files.id, deliverableFiles.fileId))

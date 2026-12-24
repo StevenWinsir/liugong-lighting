@@ -152,6 +152,10 @@ export const isPublicScene = (scene: UploadScene) => scene === "workAsset" || sc
 /** 能当缩略图的衍生图。私有图片只有一张；官网素材有多种尺寸，使用时取最小的。 */
 export const isThumbnail = like(fileDerivatives.variant, "%.webp");
 
+/** 衍生文件的路径由原文件决定，任务重做时覆盖原来的，不会留下没人认领的文件。 */
+export const derivativeKey = (objectKey: string, variant: string) =>
+  `${objectKey.replace(/\.[a-z0-9]+$/, "")}/${variant}`;
+
 /** 带“审核稿”水印的副本，客户只能拿到它。名称不以 .webp 结尾，不会被当成普通缩略图。 */
 export const reviewVariants = {
   /** 与原文件同样的尺寸和格式，供下载 */
@@ -161,8 +165,10 @@ export const reviewVariants = {
   small: "review-small",
 } as const;
 
-/** 审核稿已经生成。查询必须已连接 files。 */
-export const hasReviewCopy = (): SQL =>
+/** 客户可以看了：水印副本已经生成，或者是不加水印的视频。查询必须已连接 files。 */
+export const reviewCopyReady = (): SQL<boolean> => sql<boolean>`(${files.extension} = 'mp4' or ${hasReviewCopy()})`;
+
+const hasReviewCopy = (): SQL =>
   exists(
     getDb()
       .select({ one: sql`1` })

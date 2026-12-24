@@ -31,6 +31,7 @@ import {
 } from "./access";
 import { assertPreparing, draftOf } from "./deliverables";
 import { notifyProject } from "./notices";
+import { pendingPreviews } from "./review-copies";
 import {
   mayChangeDeliverable,
   remainingRevisions,
@@ -254,6 +255,10 @@ async function reviewAsCustomer(
   ip: string,
 ): Promise<void> {
   if (actor.role !== "customer") deny(actor, "deliverable.approve");
+  // 还没看到就不能答复，否则确认记录说明不了客户看过什么。看不到的版本由后面的查询按不存在处理
+  if ((await pendingPreviews(versionId, visibleProjects(actor))).length > 0) {
+    throw new AppError("conflict", "审核稿还在生成，通常几分钟内完成。请查看后再答复。");
+  }
   if (!comments) await assertFilesIntact(actor, versionId);
   await getDb().transaction(async (tx) => {
     const locked = await lockDeliverable(tx, actor, deliverableId);
