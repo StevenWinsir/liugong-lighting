@@ -9,6 +9,7 @@ import { site } from "@/config/site";
 import { accounts, sessions, twoFactors, users, verifications } from "@/db/schema";
 import { getDb, type Database } from "./db";
 import { getLogger } from "./logger";
+import { AUTH_COOKIE_PREFIX } from "./session-cookie";
 
 const DAY = 86_400;
 const HOUR = 3_600;
@@ -18,7 +19,6 @@ export const hashVerificationIdentifier = (identifier: string) =>
   createHash("sha256").update(identifier).digest("hex");
 
 export const PASSWORD_TOKEN_PREFIX = "reset-password:";
-export const AUTH_COOKIE_PREFIX = "liugong";
 
 /**
  * 登录实例。
