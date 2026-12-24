@@ -177,7 +177,9 @@ test.describe("员工登录与权限", () => {
       expect(await response!.text()).not.toContain("新增成员");
     }
     await designer.goto("/admin/quotes");
-    await expect(designer.getByText("这个栏目还在建设中")).toBeVisible();
+    await expect(designer.getByRole("heading", { level: 1, name: "报价" })).toBeVisible();
+    await designer.goto("/admin/projects");
+    await expect(designer.getByRole("heading", { level: 1, name: "项目" })).toBeVisible();
     await designer.goto("/admin/inquiries");
     await expect(designer.getByRole("heading", { level: 1, name: "询单" })).toBeVisible();
     await expect(designer.getByRole("link", { name: "代客户录入" })).toHaveCount(0);
@@ -186,6 +188,8 @@ test.describe("员工登录与权限", () => {
 
   test("R3-T6 新增设计师、设置密码、停用后其下一次操作即退出", async ({ page, browser }) => {
     await adminLogin(page, await createUser("admin", "负责人"));
+    await page.goto("/admin/payments");
+    await expect(page.getByText("这个栏目还在建设中")).toBeVisible();
     await page.goto("/admin/members");
     const email = newEmail("wang");
     const name = `王工${unique()}`;

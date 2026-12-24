@@ -1,6 +1,7 @@
 import { photo } from "../support/samples";
 import {
   adminLogin,
+  another,
   choose,
   createUser,
   customerLogin,
@@ -9,22 +10,13 @@ import {
   helper,
   mailFor,
   newEmail,
-  randomIp,
   staffPassword,
   submitInquiryForm,
   test,
   unique,
 } from "../support/e2e";
-import type { Browser, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-/** 另一个人的浏览器 */
-async function another(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({
-    extraHTTPHeaders: { "x-real-ip": randomIp() },
-    viewport: { width: 1280, height: 800 },
-  });
-  return context.newPage();
-}
 const openInquiry = async (page: Page, number: string) => {
   await page.goto(`/admin/inquiries?q=${number}`);
   await page.getByRole("link", { name: number }).click();

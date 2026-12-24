@@ -10,6 +10,7 @@ import {
   expectAccessible,
   fillInquiry,
   newEmail,
+  prepareProject,
   randomIp,
   test,
 } from "../support/e2e";
@@ -258,4 +259,22 @@ test("通知接收人和微信二维码可以在设置里改（R6-10）", async 
   const site = await visitor(browser);
   await site.goto("/about");
   await expect(site.getByRole("img", { name: /微信/ }).first()).toBeVisible();
+});
+
+test("R7-T14 作品说明清空后不能发送报价，补上后可以发送", async ({ page: admin }) => {
+  test.setTimeout(90_000);
+  const { quoteId } = await prepareProject(newEmail("statement"), "quoted");
+  await adminLogin(admin, await createUser("admin", "负责人"));
+  await saveSetting(admin, "作品说明", { 标准文本: "" });
+  await admin.goto(`/admin/quotes/${quoteId}`);
+  await admin.getByRole("button", { name: "新建版本" }).click();
+  await admin.getByRole("button", { name: "保存报价" }).click();
+  await expect(admin.getByText("在“设置”里填写作品说明")).toBeVisible();
+  await expect(admin.getByRole("button", { name: "发送给客户" })).toHaveCount(0);
+  const draft = admin.url();
+  await saveSetting(admin, "作品说明", { 标准文本: "作品分为实际项目和自主设计两类。" });
+  await admin.goto(draft);
+  await admin.getByRole("button", { name: "发送给客户" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "确认发送" }).click();
+  await expect(panel(admin, "附注：作品说明")).toContainText("作品分为实际项目和自主设计两类。");
 });
