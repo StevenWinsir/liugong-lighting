@@ -103,7 +103,7 @@ action=$(node -e '
 request_code() { # request_code 序号：每次换一个邮箱、换一组伪造的来源 IP
   curl -sk -m 5 "${site[@]}/login" -X POST -H "Next-Action: $action" -H "Origin: https://example.com" \
     -H "Content-Type: text/plain;charset=UTF-8" -H "X-Real-IP: 203.0.113.$1" -H "X-Forwarded-For: 203.0.113.$1" \
-    --data "[{\"email\":\"user$1@example.com\"}]"
+    --data "[{\"email\":\"user$1@example.com\",\"consent\":\"on\"}]"
 }
 accepted=0
 for i in $(seq 20); do request_code "$i" | grep '"sender"' >/dev/null && accepted=$((accepted + 1)); sleep 0.5; done

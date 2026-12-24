@@ -44,6 +44,14 @@ sudo /srv/liugong/repo/deploy/bin/release.sh --ci-confirmed
 - 切换后 90 秒内没有就绪，脚本自动退回上一版本。
 - 脚本自身取自 `repo` 的工作目录。`deploy/` 有改动时，先执行 `sudo -u liugong git -C /srv/liugong/repo pull`。
 
+**首次发布后，以及从 R4 升级到 R5 后**，再写入一次基础数据（四项服务、常见问题）。可以重复执行，不会覆盖改过的内容：
+
+```bash
+sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong npm run db:seed
+```
+
+页面最多一小时后更新。要立即生效，再发布一次。
+
 ## 4. 回滚
 
 ```bash
