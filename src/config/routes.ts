@@ -21,6 +21,8 @@ export const routes = {
   portalProjects: "/portal/projects",
   portalMessages: "/portal/messages",
   portalAccount: "/portal/account",
+  /** 我们保存了哪些个人信息、下载副本、注销账号（R8-07） */
+  portalPersonalData: "/portal/account/personal-data",
   admin: "/admin",
   adminInquiries: "/admin/inquiries",
   adminInquiryNew: "/admin/inquiries/new",
@@ -34,6 +36,10 @@ export const routes = {
   adminFaqs: "/admin/content/faqs",
   adminSettings: "/admin/settings",
   adminMembers: "/admin/members",
+  adminPayments: "/admin/payments",
+  /** 经营看板与数据导出 */
+  adminReports: "/admin/reports",
+  adminAudit: "/admin/audit",
   adminFiles: "/admin/files",
   adminJobs: "/admin/jobs",
   /** 组件展示页，生产环境不可访问（R2-07） */
@@ -42,6 +48,10 @@ export const routes = {
   designServices: "/design-system/services",
   /** 上传与下载接口，路径带文件编号，见 fileHref */
   uploads: "/api/uploads",
+  /** 导出 Excel，只有管理员能用，见 exportHref */
+  exports: "/api/exports",
+  /** 客户下载自己的个人信息副本 */
+  personalData: "/api/personal-data",
   files: "/api/files",
   /** 只供 Worker 调用，Nginx 禁止外网访问 /api/internal/ */
   internalRevalidate: "/api/internal/revalidate",
@@ -83,6 +93,8 @@ export const adminQuoteHref = (id: string) => `${routes.adminQuotes}/${id}`;
 export const adminQuoteEditHref = (id: string) => `${adminQuoteHref(id)}/edit`;
 export const portalQuoteHref = (id: string) => `${routes.portalQuotes}/${id}`;
 export const adminProjectHref = (id: string) => `${routes.adminProjects}/${id}`;
+export const adminProjectFinanceHref = (id: string) => `${adminProjectHref(id)}/finance`;
+export const adminContractHref = (id: string) => `${adminProjectFinanceHref(id)}/contract`;
 export const adminDeliverableHref = (projectId: string, id: string) =>
   `${adminProjectHref(projectId)}/deliverables/${id}`;
 export const portalProjectHref = (id: string) => `${routes.portalProjects}/${id}`;

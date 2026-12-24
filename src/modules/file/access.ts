@@ -2,17 +2,21 @@ import { and, eq, exists, isNotNull, isNull, like, notInArray, or, sql, type SQL
 import type { Ability } from "@/config/permissions";
 import { uploadScenes, type UploadScene } from "@/config/upload";
 import {
+  contractFiles,
+  contracts,
   deliverableFiles,
   deliverables,
   deliverableVersions,
   fileDerivatives,
   files,
   inquiries,
+  invoices,
   projects,
   quotes,
 } from "@/db/schema";
 import { getDb } from "@/server/db";
 import { can, deny, participates, scopeOf, type Actor } from "@/modules/identity";
+import { isApprovedVersion, isProjectOpen } from "./release";
 
 /**
  * 没有登录、凭上传许可操作的人（handoff R6-03）。许可只对应一个业务对象，由业务模块核对后给出；
@@ -113,6 +117,32 @@ export const submittedToMe = (actor: Actor): SQL =>
     and(eq(projects.customerId, actor.userId), isNotNull(deliverableVersions.submittedAt))!,
   );
 
+/** 自己项目里已经开放的正式版（handoff 10.6）。 */
+const releasedToMe = (actor: Actor): SQL =>
+  inDeliverable(and(eq(projects.customerId, actor.userId), isApprovedVersion(), isProjectOpen())!);
+
+/** 自己项目的合同扫描件和已开具的发票。收款凭证、线下确认的凭证是内部资料，不在其中。 */
+const inMyContract = (actor: Actor): SQL => {
+  const mine = and(eq(projects.customerId, actor.userId), isNull(projects.deletedAt));
+  return or(
+    exists(
+      getDb()
+        .select({ one: sql`1` })
+        .from(contractFiles)
+        .innerJoin(contracts, eq(contracts.id, contractFiles.contractId))
+        .innerJoin(projects, eq(projects.id, contracts.projectId))
+        .where(and(eq(contractFiles.fileId, files.id), mine)),
+    ),
+    exists(
+      getDb()
+        .select({ one: sql`1` })
+        .from(invoices)
+        .innerJoin(projects, eq(projects.id, invoices.projectId))
+        .where(and(eq(invoices.fileId, files.id), eq(invoices.status, "issued"), mine)),
+    ),
+  )!;
+};
+
 /** 只能看到一部分的角色，每种用途各自的条件。没有列出的一律不可见。 */
 function partlyVisible(actor: Actor, scene: UploadScene, scope: "own" | "assigned"): SQL | undefined {
   if (scope === "assigned") {
@@ -127,8 +157,10 @@ function partlyVisible(actor: Actor, scene: UploadScene, scope: "own" | "assigne
       return inMyQuote(actor);
     case "deliverablePreview":
       return submittedToMe(actor);
-    // 正式版要成果已确认、款项已结清才能下载（handoff 10.6）。收款和手动放行在 R8 建立，
-    // 由 R8 在这里加上条件；在此之前客户一律不能下载，原因见 download.ts
+    case "deliverableFinal":
+      return releasedToMe(actor);
+    case "contractVoucher":
+      return inMyContract(actor);
     default:
       return undefined;
   }

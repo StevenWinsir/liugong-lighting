@@ -4,6 +4,7 @@ export { createDownload, createThumbnail, type DownloadMode, type Thumbnail } fr
 export { inspectImage, type ImageInfo } from "./images";
 export { ingestFile } from "./ingest";
 export { processFile } from "./process";
+export { isApprovedVersion, isProjectOpen, isReleased, isSettled, retainedUntil } from "./release";
 export { createReviewCopy } from "./review-copy";
 export { getPublicImages, publicImageFile, type PublicImage } from "./public-images";
 export {

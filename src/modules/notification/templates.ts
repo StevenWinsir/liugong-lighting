@@ -43,6 +43,8 @@ const copies: Record<NotificationEvent, (params: NotificationParams) => Copy> = 
     body: summary,
   }),
   paymentRecorded: ({ number, summary }) => ({ title: `项目 ${number} 收款已登记`, body: summary }),
+  paymentReminder: ({ number, summary }) => ({ title: `项目 ${number} 收款提醒`, body: summary }),
+  finalReleased: ({ number, summary }) => ({ title: `项目 ${number} 的正式版可以下载`, body: summary }),
   systemFailure: ({ number, summary, count = 1 }) => ({
     title: count > 1 ? `【系统异常】${number}，近一小时共 ${count} 次` : `【系统异常】${number}`,
     body: summary,
@@ -111,6 +113,11 @@ const mailTemplates: Partial<Record<NotificationEvent, MailTemplate>> = {
     subject: mails.projectMessage.subject,
     lead: ({ number, count = 1 }) => `项目 ${number} 有 ${count} 条新留言。`,
     action: "登录后查看并回复",
+  },
+  finalReleased: {
+    subject: mails.finalReleased.subject,
+    lead: ({ number }) => `项目 ${number} 的正式版文件已经向您开放。`,
+    action: "登录后打开成果页下载",
   },
   paymentRecorded: {
     subject: mails.paymentRecorded.subject,

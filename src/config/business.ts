@@ -177,7 +177,13 @@ export const projectRoles = {
 export const deliverableFileKinds = { preview: "预览版", final: "正式版" } as const;
 
 /** 业务编号前缀，见 handoff 4.7。 */
-export const documentPrefixes = { inquiry: "XD", quote: "BJ", project: "XM" } as const;
+export const documentPrefixes = {
+  inquiry: "XD",
+  quote: "BJ",
+  project: "XM",
+  /** 没有自己的合同编号时，由系统生成 */
+  contract: "HT",
+} as const;
 
 /** 待确认业务规则的默认值，见 handoff 22.2。 */
 export const businessDefaults = {

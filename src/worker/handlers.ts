@@ -1,4 +1,5 @@
 import { refreshAuthorizedWorks } from "@/modules/content";
+import { remindPayments } from "@/modules/finance";
 import { processFile, runScheduledCleanup } from "@/modules/file";
 import { purgeExpiredCredentials } from "@/modules/identity";
 import { remindInquiries } from "@/modules/inquiry";
@@ -12,7 +13,12 @@ import { getLogger } from "@/server/logger";
 import { purgeExpiredRateLimits } from "@/server/rate-limit";
 
 /** 早上的提醒，每类一个计划。 */
-const reminders = { inquiries: remindInquiries, quotes: remindQuotes, projects: remindProjects } as const;
+const reminders = {
+  inquiries: remindInquiries,
+  quotes: remindQuotes,
+  projects: remindProjects,
+  payments: remindPayments,
+} as const;
 
 /** 每种任务由哪个业务函数执行。漏写会在类型检查时报错。 */
 export const handlers: JobHandlers = {

@@ -22,5 +22,6 @@ export const mails = {
     template: "deliverable-reminder",
   },
   projectMessage: { subject: `${site.name}：项目有新留言`, template: "project-message" },
+  finalReleased: { subject: `${site.name}：正式版可以下载了`, template: "final-released" },
   paymentRecorded: { subject: `${site.name}：收款已登记`, template: "payment-recorded" },
 } as const satisfies Record<string, { subject: string; template: string }>;

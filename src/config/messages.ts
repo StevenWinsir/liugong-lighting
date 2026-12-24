@@ -11,5 +11,6 @@ export const messages = {
   networkError: "网络连接中断，请检查网络后重试，已填写的内容还在。",
   sectionPending: "这个栏目还在建设中",
   checkForm: "请检查标出的内容后重新提交。",
+  uploadPending: "还有文件没有传完。请等它显示“已完成”，或移除后再提交。",
   errorTitle: "页面没能打开",
 } as const;

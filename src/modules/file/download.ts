@@ -1,4 +1,5 @@
-import { and, asc, eq, isNull, not, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, not, or, sql, type SQL } from "drizzle-orm";
+import { businessDefaults } from "@/config/business";
 import { getEnv } from "@/config/env";
 import { messages } from "@/config/messages";
 import { deliverables, downloadLogs, fileDerivatives, files } from "@/db/schema";
@@ -22,6 +23,7 @@ import {
   submittedToMe,
   visibleTo,
 } from "./access";
+import { isApprovedVersion, isReleased, isSettled } from "./release";
 import { contentTypeOf, isPreviewable } from "./signature";
 
 const notFound = () => new AppError("not_found", messages.targetNotFound);
@@ -49,11 +51,16 @@ async function assertUnchanged(file: { id: string; objectKey: string; checksum: 
 
 export type DownloadMode = "attachment" | "inline";
 
-/** 客户点了自己项目的正式版：说明为什么还不能下载（R7-T10）。别人的文件不会走到这里。 */
+/** 客户点了自己项目的正式版：说明为什么现在不能下载（R7-T10）。别人的文件不会走到这里。 */
 async function explainLockedFinal(actor: Actor, fileId: string): Promise<AppError | null> {
   if (actor.role !== "customer") return null;
+  const check = (condition: SQL) => sql<boolean>`${inDeliverable(condition)}`;
   const [file] = await getDb()
-    .select({ approved: isApproved() })
+    .select({
+      isApproved: check(eq(deliverables.status, "approved")),
+      isCurrent: check(isApprovedVersion()),
+      isPaid: check(sql`(${isSettled()} or ${isReleased()})`),
+    })
     .from(files)
     .where(
       and(
@@ -65,16 +72,18 @@ async function explainLockedFinal(actor: Actor, fileId: string): Promise<AppErro
       ),
     );
   if (!file) return null;
+  const { isApproved, isCurrent, isPaid } = file;
   return new AppError(
     "conflict",
-    file.approved
-      ? "正式版要在款项结清后才能下载。需要提前使用，请与我们联系。"
-      : "正式版要在您确认成果、并且款项结清后才能下载。",
+    !isApproved
+      ? "正式版要在您确认成果、并且款项结清后才能下载。"
+      : !isCurrent
+        ? "这一版已经被新的版本替代，请下载最后确认的那一版。"
+        : !isPaid
+          ? "正式版要在款项结清后才能下载。需要提前使用，请与我们联系。"
+          : `项目完结已超过 ${businessDefaults.downloadRetentionMonths} 个月，下载已经关闭。仍然需要，请与我们联系重新开放。`,
   );
 }
-
-/** 文件所属的成果是不是已经确认，用来说明还差哪一步。 */
-const isApproved = () => sql<boolean>`${inDeliverable(eq(deliverables.status, "approved"))}`;
 
 const reviewCopyPending = () =>
   new AppError("conflict", "审核稿正在生成，通常几分钟内完成，请稍后再打开。");
