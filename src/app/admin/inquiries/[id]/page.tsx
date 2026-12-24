@@ -9,17 +9,26 @@ import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { followUpMethods } from "@/config/business";
-import { adminCustomerHref, adminInquiryEditHref, routes } from "@/config/routes";
+import { adminCustomerHref, adminInquiryEditHref, adminQuoteHref, routes } from "@/config/routes";
 import { inquiryWorkflow } from "@/config/workflow";
 import { getWorksStatement } from "@/modules/content";
-import { can, listStaff } from "@/modules/identity";
-import { getInquiry, isOpen, type FollowUpItem, type InquiryDetail } from "@/modules/inquiry";
+import { can, listStaff, type Actor } from "@/modules/identity";
+import {
+  getInquiry,
+  isOpen,
+  type FollowUpItem,
+  type InquiryDetail,
+  type InquiryStatus,
+} from "@/modules/inquiry";
+import { listInquiryQuotes } from "@/modules/quote";
 import { AttachmentList } from "../../../_components/attachment-list";
 import { AttachmentUploader } from "../../../_components/attachment-uploader";
 import { FactList, InquiryFacts } from "../../../_components/inquiry-facts";
 import { Panel } from "../../../_components/panel";
+import { QuoteVersions } from "../../../_components/quote-extras";
 import { orNotFound, pageId } from "../../../_data/not-found";
 import { requireStaff } from "../../../_data/session";
+import { CreateQuote } from "../../_components/create-quote";
 import {
   ChangeAssignee,
   FollowUpForm,
@@ -145,6 +154,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
               </div>
             ) : null}
           </Panel>
+          <QuotePanel actor={actor} inquiryId={id} status={status} />
           <Panel
             title="负责人"
             action={
@@ -171,6 +181,45 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inquirie
         </div>
       </div>
     </>
+  );
+}
+
+/** 这条询单的报价：看各个版本，编制新的。 */
+async function QuotePanel({
+  actor,
+  inquiryId,
+  status,
+}: {
+  actor: Actor;
+  inquiryId: string;
+  status: InquiryStatus;
+}) {
+  const versions = await listInquiryQuotes(actor, inquiryId);
+  const canQuote = ["evaluating", "awaiting_info", "quoted"].includes(status);
+  const hasDraft = versions.some((version) => version.status === "draft");
+  const hasSent = versions.some((version) => version.sentAt);
+  return (
+    <Panel title="报价">
+      {versions.length > 0 ? (
+        <QuoteVersions current={null} versions={versions} hrefFor={adminQuoteHref} />
+      ) : (
+        <p>
+          {canQuote
+            ? "还没有报价。客户名称、项目和所需服务会自动带入。"
+            : status === "new"
+              ? "开始评估后可以编制报价。"
+              : "没有报价。"}
+        </p>
+      )}
+      {canQuote ? (
+        <div className="mt-4">
+          <CreateQuote
+            inquiryId={inquiryId}
+            label={hasDraft ? "打开草稿" : hasSent ? "新建版本" : "编制报价"}
+          />
+        </div>
+      ) : null}
+    </Panel>
   );
 }
 

@@ -20,7 +20,7 @@ import {
   transitionSchema,
   type InquiryStatus,
 } from "@/modules/inquiry/client";
-import { FormDialog } from "../../_components/form-dialog";
+import { FormDialog } from "../../../_components/form-dialog";
 import {
   addFollowUpAction,
   assignInquiryAction,

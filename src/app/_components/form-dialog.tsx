@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
 import type { z } from "zod";
 import type { ActionResult } from "@/components/form/action-result";
 import { FormFailure } from "@/components/form/form-failure";
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 type Errors = Readonly<Record<string, string>>;
 
-/** 弹窗里的小表单。失败时留在弹窗内并保留已填内容，成功后关闭。 */
+/** 弹窗里的小表单，后台和客户门户共用。失败时留在弹窗内并保留已填内容，成功后关闭。 */
 export function FormDialog({
   trigger,
   title,
@@ -31,13 +32,28 @@ export function FormDialog({
   submitLabel: string;
   children?: (errors: Errors) => ReactNode;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const failed = useRef(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        // 失败往往是因为内容已被别人改动，关掉弹窗后显示最新的
+        if (!next && failed.current) router.refresh();
+        failed.current = false;
+      }}
+    >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent title={title} description={description}>
         <DialogForm
-          {...{ schema, action, extra, submitLabel, children }}
+          {...{ schema, extra, submitLabel, children }}
+          action={async (input) => {
+            const result = await action(input);
+            failed.current = !result.ok;
+            return result;
+          }}
           onDone={() => setOpen(false)}
         />
       </DialogContent>
