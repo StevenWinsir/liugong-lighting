@@ -14,18 +14,22 @@ import {
   listTroubledDeliveries,
 } from "@/modules/notification";
 import { getJobOverview } from "@/modules/operation";
+import { getProjectBoard } from "@/modules/project";
+import { getQuoteBoard } from "@/modules/quote";
 import { InboxList } from "../_components/inbox-list";
 import { listHref, readSearchParams } from "../_data/search-params";
 import { requireStaff } from "../_data/session";
 import { InquiryTable } from "./_components/inquiry-table";
 
-/** 工作台（R6-11）：异常任务、待处理的新询单、今天该跟进的，最后是站内通知。 */
+/** 工作台（R6-11）：异常任务、待处理的新询单、今天该跟进的，报价和项目的待办数量，最后是站内通知。 */
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const actor = await requireStaff();
   const { page } = inboxQuerySchema.parse(await readSearchParams(searchParams));
   const isAdmin = can(actor, "content.manage");
-  const [{ counts, fresh, due }, inbox, troubles] = await Promise.all([
+  const [{ counts, fresh, due }, quotes, projects, inbox, troubles] = await Promise.all([
     getInquiryBoard(actor),
+    getQuoteBoard(actor),
+    getProjectBoard(actor),
     listInbox(actor, page),
     isAdmin ? listTroubles(actor) : [],
   ]);
@@ -63,7 +67,42 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           href={inquiries({ ...scope, status: "awaiting_info" })}
         />
         <Count label="我负责的" value={counts.mine} href={inquiries({ assignee: "mine" })} />
+        <Count
+          label="等客户答复的报价"
+          value={quotes.waiting}
+          href={listHref(routes.adminQuotes, { status: "sent" })}
+        />
+        <Count
+          label="待启动的项目"
+          value={projects.pending}
+          href={listHref(routes.adminProjects, { status: "pending" })}
+        />
+        <Count
+          label="客户要求修改的成果"
+          value={projects.changesRequested}
+          href={listHref(routes.adminProjects, { status: "in_progress" })}
+        />
+        <Count
+          label="超过计划交付日"
+          value={projects.overdue}
+          href={listHref(routes.adminProjects, { status: "in_progress" })}
+        />
       </ul>
+
+      {quotes.unanswered > 0 ? (
+        <Alert
+          tone="warning"
+          title={`${quotes.unanswered} 份报价被拒绝或已过期，还没有处理`}
+          className="mt-6"
+          action={
+            <Button asChild variant="secondary">
+              <Link href={routes.adminQuotes}>查看报价</Link>
+            </Button>
+          }
+        >
+          重新报价，或把询单关闭。
+        </Alert>
+      ) : null}
 
       <section aria-labelledby="fresh-title" className="mt-10">
         <h2 id="fresh-title" className="mb-4 text-h3">

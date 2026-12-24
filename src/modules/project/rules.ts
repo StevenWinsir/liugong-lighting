@@ -190,6 +190,10 @@ export const messageSchema = projectIdSchema.extend({
   /** 客户提交时忽略，一律是客户可见 */
   isInternal: z.boolean().default(false),
 });
+/** 员工写留言要先选给谁看，没有默认值：选错会把内部的话发给客户。 */
+export const staffMessageSchema = messageSchema.omit({ isInternal: true }).extend({
+  visibility: z.enum(["customer", "internal"], { error: "请选择谁能看到" }),
+});
 
 /** 操作人。staff 为项目负责人、成员和管理员。 */
 export type Operator = "customer" | "staff" | "admin";

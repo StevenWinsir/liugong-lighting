@@ -6,8 +6,14 @@ import { AppError } from "@/server/errors";
 const idSchema = z.uuid();
 
 /** 网址里的编号。格式不对与查不到一样，都显示“没有找到”。 */
-export async function pageId(params: Promise<{ id: string }>): Promise<string> {
-  const parsed = idSchema.safeParse((await params).id);
+export const pageId = (params: Promise<{ id: string }>): Promise<string> => childId(params, "id");
+
+/** 网址里不叫 id 的编号，例如项目下的成果。 */
+export async function childId<K extends string>(
+  params: Promise<Record<K, string>>,
+  key: K,
+): Promise<string> {
+  const parsed = idSchema.safeParse((await params)[key]);
   return parsed.success ? parsed.data : notFound();
 }
 

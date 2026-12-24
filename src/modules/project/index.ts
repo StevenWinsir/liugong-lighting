@@ -72,6 +72,7 @@ export {
   projectTransitionSchema,
   reopenSchema,
   revisionGrantSchema,
+  staffMessageSchema,
   submissionSchema,
   type DeliverableStatus,
   type ProjectStatus,
