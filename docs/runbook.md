@@ -118,7 +118,7 @@ sudo /srv/liugong/repo/deploy/bin/rollback.sh
    sudo systemd-run --quiet --wait --pipe --collect --uid=liugong --working-directory=/srv/liugong/current -p EnvironmentFile=/etc/liugong/app.env -E PATH=/usr/local/bin:/usr/bin:/bin -E HOME=/srv/liugong npm run backup:restore -- --file 备份文件.dump.cms --key /dev/shm/backup.key --database 新库名
    ```
 
-   程序会逐表核对行数，并显示用时。有一张表不一致就会报错。
+   程序先完整解密一遍，再写入新库，然后逐表核对行数，并显示用时。有一张表不一致就会报错。提示“备份无法解密”时，是私钥拿错了，或者第 2 步没有去掉密码；这时新库还是空的，换上正确的私钥重新执行即可。
 5. 需要切换时，把 `app.env` 里 `DATABASE_URL` 的库名换成新库，重启 `liugong-web` 和 `liugong-worker`，再抽查首页、登录和询单。
 6. **删掉服务器上的私钥**：`sudo rm /dev/shm/backup.key`。
 7. **把备份之后注销的客户再注销一次。** 恢复会把他们的个人信息带回来。原库还能打开时，在后台“审计”找“注销客户账号”的记录；打不开时，在邮件服务商后台查备份时间之后标题含“账号已注销”的邮件。再到后台对应的客户页点“代客户注销账号”。

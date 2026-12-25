@@ -44,7 +44,12 @@ export async function pipeline(
   for (const { stdin } of children) stdin.on("error", () => undefined);
   if (input) input.pipe(children[0]!.stdin);
   else children[0]!.stdin.end();
-  children.slice(1).forEach((child, index) => children[index]!.stdout.pipe(child.stdin));
+  children.slice(1).forEach((child, index) => {
+    const { stdout } = children[index]!;
+    stdout.pipe(child.stdin);
+    // 后一个命令停下后，前一个剩下的输出要读完丢掉，否则永远等不到它关闭，会一直卡住
+    child.stdin.on("close", () => stdout.resume());
+  });
   const last = children.at(-1)!;
   const written = output && streamPipeline(last.stdout, output).catch((error: Error) => void failures.push(error.message));
   if (!output) last.stdout.resume();

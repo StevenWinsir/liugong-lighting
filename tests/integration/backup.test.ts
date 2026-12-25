@@ -88,13 +88,17 @@ describe("每日备份", () => {
   it("文件损坏、私钥不对时拒绝恢复", async () => {
     const { path } = await backUp();
     const original = await readFile(path);
-    await writeFile(path, Buffer.concat([original.subarray(0, -1), Buffer.from("x")]));
+    const damaged = Buffer.from(original);
+    damaged[damaged.length - 1]! ^= 1;
+    await writeFile(path, damaged);
     await expect(restore(path)).rejects.toThrow("已损坏");
     await writeFile(path, original);
     await writeFile(join(folder, "wrong.key"), execFileSync("openssl", ["genrsa", "2048"], { stdio: ["ignore", "pipe", "ignore"] }));
     await expect(
       restoreBackup({ file: path, keyFile: join(folder, "wrong.key"), databaseUrl, database: target }),
-    ).rejects.toThrow("openssl");
+    ).rejects.toThrow(/检查私钥.*openssl/);
+    // 什么都没有写进目标库，换上正确的私钥可以直接恢复
+    expect((await restore(path)).mismatches).toEqual([]);
   });
 
   it("目标库不是空的时拒绝恢复", async () => {
