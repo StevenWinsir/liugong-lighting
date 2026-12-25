@@ -34,8 +34,9 @@ export async function inspectImage(path: string): Promise<ImageInfo | null> {
   }
 }
 
-export const exceedsPixelLimit = ({ width, height }: ImageInfo) =>
-  width * height > uploadPolicy.imageMaxPixels;
+/** 这种格式的图片最多多少像素，超过的不解码。 */
+export const pixelLimitOf = (extension: string): number =>
+  extension === "webp" ? uploadPolicy.webpMaxPixels : uploadPolicy.imageMaxPixels;
 
 const encoders = {
   webp: { format: "webp", encode: (image: Sharp) => image.webp({ quality: 82 }) },

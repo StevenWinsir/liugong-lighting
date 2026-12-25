@@ -5,6 +5,7 @@
 - 开发依据：[docs/handoff.md](docs/handoff.md)
 - 每轮交接记录：[docs/progress/](docs/progress/)
 - 部署与运维：[docs/runbook.md](docs/runbook.md)
+- 用宝塔面板部署：[docs/baota.md](docs/baota.md)
 - 移交清单（账号、续费日期、已知问题）：[docs/handover.md](docs/handover.md)
 - 总验收报告：[docs/acceptance.md](docs/acceptance.md)
 - 后台使用说明（给工作室成员）：[docs/guide/](docs/guide/README.md)
@@ -155,7 +156,7 @@ npm run admin:create -- --email admin@example.com --name 负责人
 |---|---|
 | `npm run dev`、`npm run worker:dev` | 开发时运行 Web、Worker |
 | `npm run build` | 生产构建，产出 Web 与 Worker，需要能连接数据库 |
-| `npm run start`、`npm run worker` | 运行构建结果 |
+| `npm run start`、`npm run worker` | 运行构建结果。加 `:2gb` 的是限制内存的版本 |
 | `npm run check` | 类型检查加代码检查 |
 | `npm test` | 单元测试 |
 | `npm run test:integration` | 集成测试，见下 |
@@ -205,7 +206,7 @@ npm run db:migrate && npm run build && npm run test:e2e
 | `src/worker` | 后台进程入口 |
 | `public` | Logo |
 | `demo` | 演示作品，全是占位图，不得进入正式环境 |
-| `deploy` | systemd、Nginx、发布、回滚、监控脚本 |
+| `deploy` | systemd、Nginx、发布、回滚、监控脚本；`deploy/baota` 是宝塔部署用的 |
 | `tests` | 单元、集成、端到端测试 |
 
 依赖方向由代码检查强制执行，写反了 `npm run check` 会报错。

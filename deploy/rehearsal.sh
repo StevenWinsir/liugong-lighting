@@ -155,11 +155,16 @@ check "在服务器上创建首个管理员" bash -c "grep -q 'https://example.c
 section "内部刷新接口：外网不可达，Worker 可以调用"
 refresh=(-X POST -H "Authorization: Bearer $internal_token" -H "Content-Type: application/json" --data '{"tags":["site-settings"]}')
 internal=/api/internal/revalidate
+refreshes() { journalctl -u liugong-web --no-pager | grep -c 已按标签刷新缓存 || true; }
+# 网站启动后自己会刷新一次，等它做完再开始计数
+started() { for _ in $(seq 20); do journalctl -u liugong-web --no-pager | grep 启动后已刷新官网内容 >/dev/null && return 0; sleep 1; done; return 1; }
+check "网站启动后自动刷新了官网内容" started
+refreshed_before=$(refreshes)
 check "从外网访问被 Nginx 拒绝，带正确的令牌也一样" status_is 404 "${refresh[@]}" "${site[@]}$internal"
 for path in //api/internal/revalidate /api//internal/revalidate /api/./internal/revalidate /api/x/../internal/revalidate /%61pi/internal/revalidate; do
   check "换一种写法 $path 同样被拒绝" status_is 404 --path-as-is "${refresh[@]}" "${site[@]}$path"
 done
-check "请求没有到达网站：日志中没有刷新记录" bash -c "! journalctl -u liugong-web --no-pager | grep -q 已按标签刷新缓存"
+check "请求没有到达网站：日志中没有新的刷新记录" test "$(refreshes)" = "$refreshed_before"
 check "本机直接访问、没有令牌时拒绝" status_is 404 -X POST http://127.0.0.1:52888$internal
 as_app npx tsx -e '
   import { closeDb, getDb } from "./src/server/db";
@@ -169,7 +174,7 @@ as_app npx tsx -e '
     await closeBoss();
     await closeDb();
   })();'
-refreshed() { for _ in $(seq 20); do journalctl -u liugong-web --no-pager | grep -q 已按标签刷新缓存 && return 0; sleep 1; done; return 1; }
+refreshed() { for _ in $(seq 20); do (($(refreshes) > refreshed_before)) && return 0; sleep 1; done; return 1; }
 check "Worker 执行任务，经本机端口刷新成功" refreshed
 
 # 每 0.1 秒访问一次首页，计算最长连续失败时间
@@ -302,7 +307,6 @@ check "每半小时一次，不超过 1 小时" grep -qx 'OnCalendar=\*:00/30' /
 
 section "停止 Worker 10 分钟，监控按正式的定时器运行（R8-T9）"
 monitor 1
-refreshes() { journalctl -u liugong-web --no-pager | grep -c 已按标签刷新缓存; }
 refreshed_before=$(refreshes)
 alerts_before=$(grep -c '异常：Worker 停止工作' /tmp/group.log)
 systemctl start liugong-monitor.timer

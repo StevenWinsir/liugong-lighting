@@ -45,7 +45,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: 部署脚本检查
-        run: shellcheck -x -P SCRIPTDIR deploy/bin/release.sh deploy/bin/rollback.sh deploy/bin/monitor.sh .githooks/pre-commit
+        run: shellcheck -x -P SCRIPTDIR deploy/bin/release.sh deploy/bin/rollback.sh deploy/bin/monitor.sh deploy/baota/liugong.sh deploy/baota/pack.sh .githooks/pre-commit
 
   unit:
     name: 单元测试

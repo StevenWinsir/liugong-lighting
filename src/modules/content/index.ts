@@ -1,4 +1,4 @@
-export { refreshAuthorizedWorks } from "./authorization-refresh";
+export { refreshAfterStartup, refreshAuthorizedWorks, refreshPublicContent } from "./cache-refresh";
 export {
   findReviewer,
   importWork,

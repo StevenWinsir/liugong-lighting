@@ -681,6 +681,9 @@ describe("文件的查看范围", () => {
     const huge = await sharp({ create: { width: 10_000, height: 8_001, channels: 3, background: "#ffffff" } })
       .png({ compressionLevel: 1 })
       .toBuffer();
+    const hugeWebp = await sharp({ create: { width: 8_000, height: 5_001, channels: 3, background: "#ffffff" } })
+      .webp({ effort: 0 })
+      .toBuffer();
     const stateOf = async (kind: "preview" | "final", name: string, body: Buffer) => {
       const id = await uploadDeliverableFile(actor, deliverableId, kind, { name, body });
       const [row] = await getDb().select().from(files).where(eq(files.id, id));
@@ -689,6 +692,7 @@ describe("文件的查看范围", () => {
     expect(await stateOf("preview", "加密.pdf", locked)).toContain("rejected PDF 设了密码或限制编辑");
     expect(await stateOf("preview", "残缺.pdf", samples.pdf!)).toContain("rejected PDF 内容不完整");
     expect(await stateOf("preview", "超大.png", huge)).toContain("rejected 图片超过 8000 万像素");
+    expect(await stateOf("preview", "超大.webp", hugeWebp)).toContain("rejected 图片超过 4000 万像素，请缩小，或导出为 JPG");
     expect(await stateOf("final", "加密.pdf", locked)).toBe("available ");
   });
 
