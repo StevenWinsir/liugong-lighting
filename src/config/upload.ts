@@ -81,9 +81,12 @@ export const uploadPolicy = {
   imageWidths: [480, 960, 1600, 2400],
   /** 作品图纸的宽度。最大一档相当于 A1 图幅 145 dpi，手机上放大后能看清标注 */
   drawingWidths: [960, 1920, 4800],
-  imageJobConcurrency: 2,
+  /** 一次只处理一张：服务器只有 2 GB 内存，两张大图同时处理会耗尽（决定 0010） */
+  imageJobConcurrency: 1,
   /** 超过这个像素数的图片不解码，防止耗尽内存 */
   imageMaxPixels: 80_000_000,
+  /** WebP 不能分段解码，加水印时占的内存约是同样大小 JPG、PNG 的四倍，所以单独限制 */
+  webpMaxPixels: 40_000_000,
   /** 官网素材之外的图片只生成一张缩略图，供列表预览 */
   thumbnailWidth: 480,
   /** 审核稿图片在页面上查看时的宽度；下载的审核稿保持原尺寸 */

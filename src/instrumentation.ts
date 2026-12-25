@@ -6,6 +6,11 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "edge") return;
   const { assertEnvOrExit } = await import("@/server/startup");
   assertEnvOrExit("web");
+  const { isDevServer } = await import("@/config/env");
+  if (isDevServer()) return;
+  // 不等待：它要通过网站自己的接口刷新，而网站在这个函数返回后才开始监听
+  const { refreshAfterStartup } = await import("@/modules/content");
+  void refreshAfterStartup();
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {

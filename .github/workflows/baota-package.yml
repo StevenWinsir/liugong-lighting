@@ -1,0 +1,94 @@
+# 在 GitHub 上构建，产出可以直接在宝塔面板上传的安装包。2 GB 的服务器跑不动构建（决定 0010）。
+# 使用方法见 docs/baota.md。合并请求里只演练，不产出安装包。
+name: 宝塔安装包
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "deploy/baota/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.ts"
+      - "src/instrumentation.ts"
+      - "src/config/env.ts"
+      - ".github/workflows/baota-package.yml"
+
+permissions:
+  contents: read
+  checks: read
+
+env:
+  APP_ENV: staging
+  LOG_LEVEL: info
+  # 只存在于本次运行的临时数据库，用来生成页面的初始内容
+  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/liugong_build
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  package:
+    name: 打包并演练
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: liugong_build }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - name: 确认该提交的自动检查已通过
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci&filter=latest" --jq '.check_runs[0].conclusion // "没有结果"')
+          [ "$result" = success ] || { echo "::error::该提交的自动检查（ci）还没有通过：$result"; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - name: 读取构建配置
+        env:
+          SITE_URL: ${{ vars.APP_BASE_URL }}
+          IMAGE_DOMAIN: ${{ vars.COS_PUBLIC_DOMAIN }}
+          KEY: ${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            SITE_URL=https://example.com
+            IMAGE_DOMAIN=https://static.example.com
+            KEY=$(openssl rand -base64 32)
+            echo "::add-mask::$KEY"
+          fi
+          missing=
+          [ -n "$SITE_URL" ] || missing="$missing 变量APP_BASE_URL"
+          [ -n "$IMAGE_DOMAIN" ] || missing="$missing 变量COS_PUBLIC_DOMAIN"
+          [ -n "$KEY" ] || missing="$missing 密钥NEXT_SERVER_ACTIONS_ENCRYPTION_KEY"
+          [ -z "$missing" ] || { echo "::error::请先在仓库 Settings → Secrets and variables → Actions 填写：$missing"; exit 1; }
+          {
+            echo "APP_BASE_URL=$SITE_URL"
+            echo "COS_PUBLIC_DOMAIN=$IMAGE_DOMAIN"
+            echo "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$KEY"
+          } >>"$GITHUB_ENV"
+          # 带上运行编号：同一个提交改了域名重新打包，也算新版本
+          echo "${GITHUB_SHA:0:12}-$GITHUB_RUN_NUMBER" >RELEASE
+      - run: npm ci
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm run build
+      - run: deploy/baota/pack.sh out
+      - name: 安装演练用的数据库客户端和 Nginx
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-18 nginx >/dev/null
+      - name: 演练：安装、启动、更新、回滚、备份
+        run: sudo --preserve-env=PATH,GITHUB_ACTIONS,APP_BASE_URL,COS_PUBLIC_DOMAIN,NEXT_SERVER_ACTIONS_ENCRYPTION_KEY bash deploy/baota/rehearsal.sh out/liugong-*.tar.gz
+      # 直接上传 tar.gz，不再套一层 zip：安装包里有符号链接，在 Windows 上解压再压缩会丢失
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: out/liugong-*.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

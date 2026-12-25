@@ -21,8 +21,8 @@ import {
 import { derivativeKey, isPublicScene } from "./access";
 import {
   drawingVariants,
-  exceedsPixelLimit,
   inspectImage,
+  pixelLimitOf,
   placeholderOf,
   thumbnail,
   websiteVariants,
@@ -59,11 +59,13 @@ async function processImage(file: FileRow, checksum: string): Promise<Outcome> {
     const info = await inspectImage(path);
     if (!info) return { rejected: "图片已损坏，无法打开，请重新导出后上传。" };
     const isWebsiteImage = isPublicScene(file.scene);
-    if (exceedsPixelLimit(info)) {
-      const limit = uploadPolicy.imageMaxPixels / 10_000;
+    const maxPixels = pixelLimitOf(file.extension);
+    if (info.width * info.height > maxPixels) {
+      const limit = maxPixels / 10_000;
       // 审核稿太大同样不接收：加不了水印，客户就看不到
       if (isWebsiteImage || file.scene === "deliverablePreview") {
-        return { rejected: `图片超过 ${limit} 万像素，请缩小后上传。` };
+        const advice = file.extension === "webp" ? "请缩小，或导出为 JPG、PNG 后上传。" : "请缩小后上传。";
+        return { rejected: `图片超过 ${limit} 万像素，${advice}` };
       }
       // 客户的大幅扫描图照常接收，只是没有缩略图
       return { checksum, derivatives: [] };
