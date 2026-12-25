@@ -29,12 +29,14 @@ import {
   listWorks,
   lookUpWork,
   prepareWorks,
+  refreshAfterStartup,
   refreshAuthorizedWorks,
   serviceExists,
   workListSchema,
 } from "@/modules/content";
 import { closeDb, getDb } from "@/server/db";
 import { closeBoss } from "@/server/jobs";
+import { getLogger } from "@/server/logger";
 import { productionEnv, testEnv } from "../support/env";
 import { createStudio, resetDatabase } from "../support/factory";
 import { cosServer, expectAppError } from "../support/integration";
@@ -299,6 +301,19 @@ describe("真实项目与授权（R5-T3、R5-T4）", () => {
     await refreshAuthorizedWorks();
     expect(request).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(request.mock.calls[0]![1]!.body))).toEqual({ tags: ["works", "work:r1"] });
+  });
+
+  it("网站启动后刷新全部公开内容，网站还没开始监听时自动重试", { timeout: 15_000 }, async () => {
+    await importWorks(reviewerId, realProject("r1"), designWork("d1"));
+    vi.spyOn(getLogger(), "info").mockImplementation(() => undefined);
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("ECONNREFUSED"))
+      .mockResolvedValue(new Response("{}"));
+    await refreshAfterStartup();
+    expect(request).toHaveBeenCalledTimes(2);
+    const { tags } = JSON.parse(String(request.mock.calls[1]![1]!.body)) as { tags: string[] };
+    expect(tags.sort()).toEqual(["faqs", "services", "site-settings", "work:d1", "work:r1", "works"]);
   });
 });
 

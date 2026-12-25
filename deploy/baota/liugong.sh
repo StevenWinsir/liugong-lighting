@@ -22,7 +22,7 @@ die() { log "失败：$*" >&2; exit 1; }
 find_node() {
   local bin
   bin=/www/server/nodejs/v$(<"$1/.nvmrc")/bin
-  [[ -x $bin/node ]] || die "没有找到 $bin/node，请在“Node 版本管理器”安装 $(<"$1/.nvmrc")"
+  [[ -x $bin/node ]] || die "没有找到 $bin/node，请在 Node 版本管理器里安装 $(<"$1/.nvmrc")"
   echo "$bin"
 }
 
@@ -47,7 +47,7 @@ own() {
 }
 
 record() { printf '%s\t%s\t%s\n' "$(date '+%F %T')" "$1" "$(<"$APP/RELEASE")" >>"$BASE/releases.log"; }
-remind_restart() { log "完成，当前版本 $(<"$APP/RELEASE")。请到面板依次重启“Node 项目”和“进程守护管理器”里的两个程序，重启后才生效。"; }
+remind_restart() { log "完成，当前版本 $(<"$APP/RELEASE")。请到面板依次重启 Node 项目和进程守护管理器里的两个程序，重启后才生效。"; }
 
 init() {
   own "$APP"
@@ -140,7 +140,7 @@ main() {
       [[ $# -ge 1 ]] || die "用法：run 命令 [参数]"
       run_in "$APP" "$@"
       ;;
-    *) die "不认识的操作“$action”，可用：init、admin、update、rollback、backup、run" ;;
+    *) die "不认识的操作 $action，可用：init、admin、update、rollback、backup、run" ;;
   esac
 }
 main "$@"

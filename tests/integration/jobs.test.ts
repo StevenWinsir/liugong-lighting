@@ -102,7 +102,7 @@ describe("任务框架", () => {
     expect(fileProcess).toHaveBeenCalledWith({ fileId }, expect.objectContaining({ attempt: 1 }));
   });
 
-  it("图片任务同时最多 2 个", async () => {
+  it("图片任务一次只处理 1 个", { timeout: 25_000 }, async () => {
     let running = 0;
     let peak = 0;
     let done = 0;
@@ -114,11 +114,11 @@ describe("任务框架", () => {
       done += 1;
     };
     await getDb().transaction(async (tx) => {
-      for (let i = 0; i < 6; i += 1) await enqueue(tx, "fileProcess", { fileId: randomUUID() });
+      for (let i = 0; i < 4; i += 1) await enqueue(tx, "fileProcess", { fileId: randomUUID() });
     });
     await run({ fileProcess });
-    await until(() => expect(done).toBe(6));
-    expect(peak).toBe(2);
+    await until(() => expect(done).toBe(4));
+    expect(peak).toBe(1);
   });
 
   it("定时计划按上海时间登记，取消的计划会被删掉", async () => {
