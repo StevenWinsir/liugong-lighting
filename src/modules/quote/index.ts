@@ -30,3 +30,4 @@ export {
 } from "./rules";
 export { expireQuotes, remindQuotes } from "./schedule";
 export { sendQuote } from "./send";
+export { anonymizeQuotes } from "./anonymize";

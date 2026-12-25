@@ -64,6 +64,27 @@
       "when": 1798109841442,
       "tag": "0008_r7_locks",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798121054220,
+      "tag": "0009_r8_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798121081978,
+      "tag": "0010_r8_locks",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798122912303,
+      "tag": "0011_r8_privacy",
+      "breakpoints": true
     }
   ]
 }

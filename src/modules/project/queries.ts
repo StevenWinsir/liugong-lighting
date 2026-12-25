@@ -20,7 +20,7 @@ import {
   statusHistory,
   users,
 } from "@/db/schema";
-import { reviewCopyReady } from "@/modules/file";
+import { isProjectOpen, reviewCopyReady } from "@/modules/file";
 import { deny, scopeOf, type Actor } from "@/modules/identity";
 import { today } from "@/server/dates";
 import { getDb } from "@/server/db";
@@ -469,16 +469,21 @@ export async function getMyDeliverable(actor: Actor, deliverableId: string) {
   assertCustomer(actor);
   await claimProjects(actor);
   const [row] = await getDb()
-    .select({ ...deliverableColumns, ...projectOfDeliverable })
+    .select({ ...deliverableColumns, ...projectOfDeliverable, isOpen: isProjectOpen() })
     .from(deliverables)
     .innerJoin(projects, eq(projects.id, deliverables.projectId))
     .where(and(eq(deliverables.id, deliverableId), visibleProjects(actor)));
   if (!row) throw notFound();
   const versions = await versionsOf(deliverableId, { submittedOnly: true });
+  const { isOpen, ...deliverable } = row;
   return {
-    ...row,
+    ...deliverable,
     remaining: remainingRevisions(row),
-    versions: versions.map((version) => forCustomer(actor, version)),
+    versions: versions.map((version, index) => ({
+      ...forCustomer(actor, version),
+      /** 正式版现在能不能下载：只有最后确认的那一版，规则与下载接口一致（handoff 10.6） */
+      finalsOpen: isOpen && row.status === "approved" && index === 0,
+    })),
   };
 }
 export type MyDeliverable = Awaited<ReturnType<typeof getMyDeliverable>>;

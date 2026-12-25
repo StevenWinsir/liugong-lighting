@@ -8,6 +8,7 @@ import { recordAudit } from "@/modules/audit";
 import { getDb } from "@/server/db";
 import { AppError } from "@/server/errors";
 import { deny, scopeOf, type Actor } from "./permissions";
+import { auditableProfile } from "./profile";
 import type { CustomerRecordInput } from "./rules";
 
 /** 客户档案（R6-07），只有管理员能看到全部客户和内部备注。 */
@@ -125,7 +126,10 @@ export async function updateCustomerRecord(
       objectType: "customer_profile",
       objectId: current.id,
       // 内部备注可能写有敏感内容，审计里只记有没有改
-      changes: { ...profile, noteChanged: current.internalNote !== internalNote },
+      changes: {
+        ...auditableProfile(profile),
+        noteChanged: current.internalNote !== internalNote,
+      },
       ip,
     });
   });

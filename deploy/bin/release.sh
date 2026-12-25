@@ -61,6 +61,6 @@ find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +$((KE
   while read -r old; do
     if [[ $old != "$dir" && $old != "$previous" ]]; then rm -rf -- "$old"; fi
   done
-# 发布前的临时备份没有加密，超过 30 天的删掉；长期备份由每日备份负责
+# 发布前的临时备份没有加密，超过 30 天的删掉；长期备份由 liugong-backup.timer 负责
 if [[ -d $BASE/backups ]]; then find "$BASE/backups" -maxdepth 1 -name '*.dump' -mtime +30 -delete; fi
 log "发布完成：$(basename "$dir")"

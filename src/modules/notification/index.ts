@@ -14,3 +14,4 @@ export {
   type MailTrouble,
 } from "./queries";
 export { sendTestNotification } from "./trial";
+export { forgetOldRecipients, forgetRecipient } from "./forget";

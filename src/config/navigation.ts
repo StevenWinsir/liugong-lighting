@@ -34,6 +34,7 @@ export const portalNavigation: readonly NavItem[] = [
 
 export type AdminNavIcon =
   | "dashboard"
+  | "reports"
   | "inquiries"
   | "customers"
   | "quotes"
@@ -60,9 +61,10 @@ export const adminNavigation: readonly AdminNavItem[] = [
   { label: "项目", href: routes.adminProjects, icon: "projects", ability: "project.view" },
   { label: "内容", href: routes.adminContent, icon: "content", ability: "content.manage" },
   { label: "文件", href: routes.adminFiles, icon: "files", ability: "content.manage" },
-  { label: "收款", href: `${routes.admin}/payments`, icon: "payments", ability: "finance.manage" },
+  { label: "收款", href: routes.adminPayments, icon: "payments", ability: "finance.manage" },
+  { label: "看板", href: routes.adminReports, icon: "reports", ability: "finance.manage" },
   { label: "成员", href: routes.adminMembers, icon: "members", ability: "member.manage" },
   { label: "设置", href: routes.adminSettings, icon: "settings", ability: "content.manage" },
   { label: "任务", href: routes.adminJobs, icon: "jobs", ability: "content.manage" },
-  { label: "审计", href: `${routes.admin}/audit`, icon: "audit", ability: "audit.view" },
+  { label: "审计", href: routes.adminAudit, icon: "audit", ability: "audit.view" },
 ];

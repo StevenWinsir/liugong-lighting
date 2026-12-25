@@ -20,6 +20,7 @@ export function FileUploader({
   target,
   category,
   onFinished,
+  onPending,
 }: {
   scene: UploadScene;
   /** 直接传到一条询单名下；不传时先归在表单里，提交时再认领 */
@@ -27,6 +28,8 @@ export function FileUploader({
   /** 新加入的文件的资料类别，与 target 一起使用 */
   category?: string;
   onFinished?: (fileIds: string[], items: readonly UploadItem[]) => void;
+  /** 有没有还没传完的文件。提交后不能再补文件的表单，用它拦住过早的提交 */
+  onPending?: (pending: boolean) => void;
 }) {
   const [queue] = useState(() => new UploadQueue(scene, target));
   const items = useSyncExternalStore(queue.subscribe, queue.getSnapshot, () => NO_ITEMS);
@@ -54,6 +57,14 @@ export function FileUploader({
   useEffect(() => {
     report.current?.(finished ? finished.split(",") : [], queue.getSnapshot());
   }, [finished, queue]);
+  const pending = items.some(({ state }) => state !== "done" && state !== "rejected");
+  const reportPending = useRef(onPending);
+  useEffect(() => {
+    reportPending.current = onPending;
+  });
+  useEffect(() => {
+    reportPending.current?.(pending);
+  }, [pending]);
 
   return (
     <UploadPanel

@@ -15,6 +15,7 @@ import { projectRoles } from "@/config/business";
 import { projectWorkflow } from "@/config/workflow";
 import {
   milestoneSchema,
+  paidTransitions,
   projectMemberSchema,
   projectPlanSchema,
   projectTransitionSchema,
@@ -43,11 +44,16 @@ const transitionLabels: Readonly<Record<string, string>> = {
   "delivered:in_progress": "退回进行中",
 };
 const transitionHints: Readonly<Record<string, string>> = {
-  "pending:in_progress": "收款登记功能上线前，请写明首笔款的情况，或先开工的理由。",
+  "pending:in_progress": "首笔款还没有登记收齐。请先到“合同与收款”登记；需要先开工的，写明理由。",
   "in_progress:delivered": "必交成果要全部由客户确认。",
   "in_progress:paused": "暂停期间不能上传成果。恢复后，计划日期按暂停的天数顺延。",
   "paused:in_progress": "计划交付日和没完成的里程碑，会按暂停的天数顺延。",
-  "delivered:completed": "完结后项目不能再修改。",
+  "delivered:completed": "款项还没有结清，请写明怎么处理。完结后项目不能再修改。",
+};
+/** 收款登记已经满足条件时，不用写理由 */
+const paidHints: Readonly<Record<string, string>> = {
+  "pending:in_progress": "首笔款已经登记，可以开工。",
+  "delivered:completed": "款项已经结清。完结后项目不能再修改，客户在保留期内仍可下载成果。",
 };
 
 /** 变更项目状态（handoff 10.4）。 */
@@ -55,16 +61,20 @@ export function ProjectTransitions({
   projectId,
   version,
   status,
+  isPaid = false,
 }: {
   projectId: string;
   version: number;
   status: ProjectStatus;
+  /** 开工前看首笔款，完结前看有没有结清 */
+  isPaid?: boolean;
 }) {
   return projectWorkflow[status].next.map((to) => {
     const key = `${status}:${to}`;
     const isEnding = to === "terminated";
     const label = isEnding ? "终止项目" : transitionLabels[key]!;
-    const needs = transitionNeeds[key];
+    const isReady = isPaid && paidTransitions.includes(key);
+    const needs = isReady ? undefined : transitionNeeds[key];
     const isMain = to === "delivered" || to === "completed" || (to === "in_progress" && status !== "delivered");
     return (
       <FormDialog
@@ -78,10 +88,10 @@ export function ProjectTransitions({
           </Button>
         }
         title={label}
-        description={isEnding ? "终止后不能恢复，项目不能再修改。" : transitionHints[key]}
+        description={isEnding ? "终止后不能恢复，项目不能再修改。" : isReady ? paidHints[key] : transitionHints[key]}
         schema={projectTransitionSchema}
         action={transitionProjectAction}
-        extra={{ projectId, version, from: status, to }}
+        extra={{ projectId, version, from: status, to, isPaid: isReady }}
         submitLabel={label}
       >
         {(errors) => (

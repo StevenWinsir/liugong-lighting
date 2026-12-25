@@ -5,8 +5,8 @@ import { getLogger } from "@/server/logger";
 import { sendWecom } from "@/server/wecom";
 
 /**
- * 每日备份：导出、加密、传到另一地域的桶、清理本机过期的备份（handoff 20.6）。
- * 由 liugong-backup.timer 每天执行。任何一步失败都发运维群并以非零退出。
+ * 数据库备份：导出、加密、传到另一地域的桶、清理本机过期的备份（handoff 20.6）。
+ * 由 liugong-backup.timer 每半小时执行，丢库时最多丢半小时多一点的数据（R8-T8）。任何一步失败都发运维群并以非零退出。
  */
 const { values } = parseArgs({
   options: {
@@ -37,11 +37,11 @@ try {
       uploaded: !values["local-only"],
       removed: removed.length,
     },
-    "每日备份完成",
+    "数据库备份完成",
   );
 } catch (error) {
   const reason = error instanceof Error ? error.message : "未知错误";
-  getLogger().error({ err: error, alert: "backup_failed" }, "每日备份失败");
+  getLogger().error({ err: error, alert: "backup_failed" }, "数据库备份失败");
   await sendWecom("ops", `【备份失败】${reason.slice(0, 300)}\n处理方法：运维手册第 5 节`).catch(
     (failure: unknown) => getLogger().error({ err: failure }, "备份失败的告警没有发出去"),
   );

@@ -11,6 +11,7 @@ import {
   deliverableWorkflow,
   fileWorkflow,
   inquiryWorkflow,
+  invoiceWorkflow,
   projectWorkflow,
   quoteWorkflow,
 } from "@/config/workflow";
@@ -35,6 +36,7 @@ const workflows = {
   project: projectWorkflow,
   deliverable: deliverableWorkflow,
   file: fileWorkflow,
+  invoice: invoiceWorkflow,
 };
 
 type Workflows = typeof workflows;
@@ -79,6 +81,11 @@ const stateLooks: { [K in keyof Workflows]: Record<keyof Workflows[K], Look> } =
     available: "done",
     rejected: "rejected",
     discarded: "ended",
+  },
+  invoice: {
+    pending: "waiting",
+    issued: "done",
+    voided: "ended",
   },
 };
 

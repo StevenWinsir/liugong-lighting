@@ -45,6 +45,12 @@ async function submitVersion(staff: Page, version: number, note: string) {
   await expect(prepare.getByRole("list", { name: "准备中的正式版" })).toContainText(`南立面-${version}.dwg`, {
     timeout: 30_000,
   });
+  // 文件名在校验期间就会显示；出现下载按钮才说明已通过校验、可以提交
+  for (const [list, name] of [["准备中的预览版", `南立面-${version}.jpg`], ["准备中的正式版", `南立面-${version}.dwg`]] as const) {
+    await expect(
+      prepare.getByRole("list", { name: list }).getByRole("link", { name: `下载 ：${name}` }),
+    ).toBeVisible({ timeout: 30_000 });
+  }
   await prepare.getByLabel("版本说明").fill(note);
   await prepare.getByRole("button", { name: "提交给客户审核" }).click();
   await expect(panel(staff, `第 ${version} 版`)).toContainText(note);

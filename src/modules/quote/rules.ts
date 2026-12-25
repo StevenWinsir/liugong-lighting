@@ -1,21 +1,14 @@
 import { z } from "zod";
 import { maxTaxPercent } from "@/config/business";
+import { decimal } from "@/config/decimal";
 import { quoteLimits } from "@/config/limits";
 import { canTransition, quoteWorkflow } from "@/config/workflow";
-import { itemAmount, parseDecimal } from "./calculate";
+import { itemAmount } from "./calculate";
 
 /** 报价的输入规则和流转规则，浏览器和服务端共用。 */
 
 export type QuoteStatus = keyof typeof quoteWorkflow;
 
-/** 小数一律用文字传递，转成整数后计算，不经过浮点数。 */
-const decimal = (decimals: number, message: string) =>
-  z.string({ error: message }).transform((value, context) => {
-    const parsed = parseDecimal(value, decimals);
-    if (parsed !== null) return parsed;
-    context.addIssue({ code: "custom", message });
-    return z.NEVER;
-  });
 const yuan = (label: string) =>
   decimal(2, `请填写${label}，最多两位小数，例如 1200.50`).pipe(
     z.number().max(quoteLimits.maxAmountFen, `${label}太大了，请检查有没有多打`),

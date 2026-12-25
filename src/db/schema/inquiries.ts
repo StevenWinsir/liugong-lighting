@@ -68,6 +68,8 @@ export const inquiries = pgTable(
     submissionKey: uuid("submission_key").notNull().unique(),
     /** 邮箱和内容的哈希，用来识别换了页面的重复提交 */
     contentHash: varchar("content_hash", { length: 64 }).notNull(),
+    /** 去除个人信息的时间：客户注销，或没有成交满保留期（R8-07、D8） */
+    anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
     /** 并发版本号，保存时比对 */
     version: integer("version").notNull().default(1),
     ...timestamps,

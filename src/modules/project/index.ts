@@ -1,3 +1,4 @@
+export { hasActiveProject } from "./access";
 export { createProject } from "./create";
 export {
   createDeliverable,
@@ -43,6 +44,7 @@ export {
   type VersionFile,
 } from "./queries";
 export { prepareReviewCopies } from "./review-copies";
+export { getFinalAccess, releaseFinals, revokeRelease, type FinalAccess } from "./release";
 export { remindProjects } from "./reminders";
 export {
   approveDeliverable,
@@ -62,10 +64,12 @@ export {
   deliverableIdSchema,
   deliverableUpdateSchema,
   deliverableUploadSchema,
+  finalReleaseSchema,
   messageSchema,
   milestoneRemovalSchema,
   milestoneSchema,
   offlineReviewSchema,
+  projectIdSchema,
   projectMemberRemovalSchema,
   projectMemberSchema,
   projectPlanSchema,
@@ -77,3 +81,4 @@ export {
   type DeliverableStatus,
   type ProjectStatus,
 } from "./rules";
+export { maskCustomerMessages, messagesOfCustomer } from "./customer-messages";

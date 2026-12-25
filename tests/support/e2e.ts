@@ -124,6 +124,7 @@ export async function prepareProject<S extends "quoted" | "started" | "in_review
   const body = await response.text();
   expect(response.ok, body).toBe(true);
   return JSON.parse(body) as Record<
+    | "inquiryId"
     | "quoteId"
     | "quoteNumber"
     | "title"

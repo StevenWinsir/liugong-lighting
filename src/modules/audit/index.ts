@@ -54,7 +54,22 @@ export type AuditAction =
   | "deliverable.changes_requested"
   | "deliverable.offline_reviewed"
   | "deliverable.revisions_granted"
-  | "deliverable.reopened";
+  | "deliverable.reopened"
+  | "contract.created"
+  | "contract.updated"
+  | "contract.file_removed"
+  | "payment.recorded"
+  | "payment.reversed"
+  | "invoice.profile_updated"
+  | "invoice.created"
+  | "invoice.issued"
+  | "invoice.voided"
+  | "project.final_released"
+  | "project.release_revoked"
+  | "report.exported"
+  | "customer.data_exported"
+  | "customer.account_closed"
+  | "inquiry.anonymized";
 
 export type AuditEntry = {
   /** 操作人；命令行脚本等系统操作传 null */
@@ -73,8 +88,9 @@ export type AuditEntry = {
     | "deliverable"
     | "service"
     | "faq"
-    | "site_settings";
-  /** 站点设置没有编号，写分组名 */
+    | "site_settings"
+    | "report";
+  /** 站点设置没有编号，写分组名；导出没有编号，写导出的种类 */
   objectId: string;
   /** 变更摘要。写入前自动遮盖手机号、邮箱，并隐藏密码、令牌类字段 */
   changes?: Record<string, unknown>;
@@ -110,3 +126,4 @@ export async function recordStatusChange(tx: Transaction, change: StatusChange):
     actorId: change.actorId,
   });
 }
+export { auditActionLabels, auditObjectLabels } from "./labels";

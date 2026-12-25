@@ -177,7 +177,13 @@ export const projectRoles = {
 export const deliverableFileKinds = { preview: "预览版", final: "正式版" } as const;
 
 /** 业务编号前缀，见 handoff 4.7。 */
-export const documentPrefixes = { inquiry: "XD", quote: "BJ", project: "XM" } as const;
+export const documentPrefixes = {
+  inquiry: "XD",
+  quote: "BJ",
+  project: "XM",
+  /** 没有自己的合同编号时，由系统生成 */
+  contract: "HT",
+} as const;
 
 /** 待确认业务规则的默认值，见 handoff 22.2。 */
 export const businessDefaults = {
@@ -198,6 +204,9 @@ export const businessDefaults = {
   /** D8 未成交询单个人信息保留月数 */
   lostInquiryRetentionMonths: 24,
 } as const;
+
+/** 去除个人信息后留下的占位文字。数据库的触发器按这几个字放行，不能改（迁移 0010、0011）。 */
+export const anonymizedText = "已去除个人信息";
 
 /** 列表分页，见 handoff 4.4。 */
 export const pagination = { defaultPageSize: 20, maxPageSize: 100 } as const;

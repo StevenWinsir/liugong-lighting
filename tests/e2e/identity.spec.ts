@@ -189,7 +189,7 @@ test.describe("员工登录与权限", () => {
   test("R3-T6 新增设计师、设置密码、停用后其下一次操作即退出", async ({ page, browser }) => {
     await adminLogin(page, await createUser("admin", "负责人"));
     await page.goto("/admin/payments");
-    await expect(page.getByText("这个栏目还在建设中")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "收款" })).toBeVisible();
     await page.goto("/admin/members");
     const email = newEmail("wang");
     const name = `王工${unique()}`;

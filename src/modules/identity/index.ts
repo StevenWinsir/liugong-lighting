@@ -59,3 +59,4 @@ export {
   verifySecondFactor,
   type StaffLoginResult,
 } from "./staff-login";
+export { closeCustomerAccount, lockCustomerToClose } from "./close-account";

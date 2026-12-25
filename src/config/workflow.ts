@@ -47,6 +47,13 @@ export const deliverableWorkflow = defineWorkflow({
   approved: { label: "已确认", next: ["changes_requested"] },
 });
 
+/** 发票。红冲、作废都记为已作废，再新登记一张（R8-03）。 */
+export const invoiceWorkflow = defineWorkflow({
+  pending: { label: "待开具", next: ["issued", "voided"] },
+  issued: { label: "已开具", next: ["voided"] },
+  voided: { label: "已作废", next: [] },
+});
+
 /** 被拒绝的文件只保留记录和原因，对象已删除。待清理是彻底删除前的最后一步，不能恢复。 */
 export const fileWorkflow = defineWorkflow({
   pending: { label: "待上传", next: ["verifying", "discarded"] },

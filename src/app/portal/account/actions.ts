@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { invoiceProfileSchema, saveMyInvoiceProfile } from "@/modules/finance";
 import {
   confirmEmailChange,
   emailChangeSchema,
@@ -32,6 +33,14 @@ export async function requestEmailChangeAction(input: unknown) {
 export async function confirmEmailChangeAction(input: unknown) {
   return runAction(emailChangeSchema, input, async (change, { headers, ip }) => {
     await writeCookies(await confirmEmailChange(await requireCustomer(), change, headers, ip));
+    refresh();
+    return null;
+  });
+}
+
+export async function saveInvoiceProfileAction(input: unknown) {
+  return runAction(invoiceProfileSchema, input, async (profile, { ip }) => {
+    await saveMyInvoiceProfile(await requireCustomer(), profile, ip);
     refresh();
     return null;
   });

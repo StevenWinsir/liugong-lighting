@@ -112,3 +112,18 @@ export function parseInput<T>(
   if (parsed.success) return parsed.data;
   throw new AppError("invalid_input", parsed.error.issues[0]?.message ?? messages.checkForm);
 }
+
+/** 直接下载服务端生成的 Excel 文件。 */
+export const xlsxResponse = ({ name, body }: { name: string; body: Buffer<ArrayBuffer> }): Response =>
+  new Response(body, {
+    headers: {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "X-Content-Type-Options": "nosniff",
+      ...NO_STORE,
+    },
+  });
+
+/** 没登录时打开下载地址，跳到登录页。不用 Response.redirect，它会暴露内部端口。 */
+export const loginRedirect = (location: string): Response =>
+  new Response(null, { status: 302, headers: { Location: location, ...NO_STORE } });

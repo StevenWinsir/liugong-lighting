@@ -82,13 +82,22 @@ export async function sha256(path: string): Promise<string> {
   return hash.digest("hex");
 }
 
-/** 删除本机过期的备份，最新的一份无论多旧都保留。返回删除的文件名。 */
+/**
+ * 清理本机的备份：近两天的全留，更早的每天只留第一份，满 30 天的删除。
+ * 最新的一份无论多旧都保留。返回删除的文件名。
+ */
 export async function pruneBackups(directory: string, now = Date.now()): Promise<string[]> {
   const files = (await readdir(directory)).filter((name) => name.endsWith(SUFFIX)).sort();
   const removed: string[] = [];
+  const days = new Set<string>();
   for (const name of files.slice(0, -1)) {
-    const { mtimeMs } = await stat(join(directory, name));
-    if (now - mtimeMs <= backupPolicy.localKeepDays * 86_400_000) continue;
+    const { mtime } = await stat(join(directory, name));
+    const age = now - mtime.getTime();
+    const day = mtime.toISOString().slice(0, 10);
+    const firstOfDay = !days.has(day);
+    days.add(day);
+    if (age <= backupPolicy.localKeepAllHours * 3_600_000) continue;
+    if (firstOfDay && age <= backupPolicy.localKeepDays * 86_400_000) continue;
     await rm(join(directory, name));
     await rm(join(directory, `${name}.json`), { force: true });
     removed.push(name);

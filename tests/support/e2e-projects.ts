@@ -21,21 +21,25 @@ const input = z.object({
   quote: z.record(z.string(), z.unknown()).optional(),
 });
 
+const signIn = async (user: Parameters<typeof createUser>[0]) => signInAs((await createUser(user)).id);
+
+/** 所有准备好的项目共用一个管理员：选成员的下拉框最多列 100 人，每个项目都新建会把后来的挤出去 */
+let admin: ReturnType<typeof signIn> | undefined;
+
 /** 直接用业务函数把数据准备到某一步，让用例只走自己要测的那一段。 */
 export async function prepareProject(body: unknown) {
   const { email, stage, quote } = input.parse(body);
   const id = randomUUID().slice(0, 8);
-  const signIn = async (user: Parameters<typeof createUser>[0]) => signInAs((await createUser(user)).id);
   const studio = {
     customerA: await signIn({ email, role: "customer", name: "" }),
     designerA: await signIn({ email: `designer-${id}@example.com`, role: "designer", name: `设计师${id}` }),
-    admin: await signIn({ email: `admin-${id}@example.com`, role: "admin", name: `负责人${id}`, twoFactorEnabled: true }),
+    admin: await (admin ??= signIn({ email: "prepared-admin@example.com", role: "admin", name: "准备数据的负责人", twoFactorEnabled: true })),
   } as Awaited<ReturnType<typeof createStudio>>;
   const inquiry = await evaluatingInquiry(studio);
   const quoteId = await draftQuote(studio, inquiry.id, { title: `项目${id}`, ...quote });
   await send(studio, quoteId);
   const { number } = await quoteRow(quoteId);
-  const base = { quoteId, quoteNumber: number, title: `项目${id}`, designer: `designer-${id}@example.com` };
+  const base = { inquiryId: inquiry.id, quoteId, quoteNumber: number, title: `项目${id}`, designer: `designer-${id}@example.com` };
   if (stage === "quoted") return base;
   const { version } = await quoteRow(quoteId);
   const { projectId } = await acceptQuote(studio.customerA.actor, { quoteId, version }, ip);

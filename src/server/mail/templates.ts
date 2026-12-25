@@ -50,6 +50,14 @@ export const mailTemplates = {
       "如果不是您本人操作，请立即与我们联系。",
     ],
   }),
+  accountClosed: (): MailContent => ({
+    subject: mails.accountClosed.subject,
+    paragraphs: [
+      "您的账号已经注销，联系方式等个人信息已去除。按法律要求保存的合同、报价、收款和发票记录，会在期满后删除。",
+      "今后仍可以用这个邮箱重新登录，会建立一个新的账号，看不到以前的内容。",
+      "如果不是您本人操作，请立即与我们联系。",
+    ],
+  }),
   staffPassword: (name: string, url: string): MailContent => ({
     subject: mails.staffPassword.subject,
     paragraphs: [

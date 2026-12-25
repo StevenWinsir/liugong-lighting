@@ -5,6 +5,8 @@
 - 开发依据：[docs/handoff.md](docs/handoff.md)
 - 每轮交接记录：[docs/progress/](docs/progress/)
 - 部署与运维：[docs/runbook.md](docs/runbook.md)
+- 移交清单（账号、续费日期、已知问题）：[docs/handover.md](docs/handover.md)
+- 总验收报告：[docs/acceptance.md](docs/acceptance.md)
 - 后台使用说明（给工作室成员）：[docs/guide/](docs/guide/README.md)
 - 客户使用说明（给客户，一页）：[docs/guide/customer.md](docs/guide/customer.md)
 

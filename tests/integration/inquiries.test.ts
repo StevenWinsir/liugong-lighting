@@ -19,7 +19,6 @@ import {
   completeUpload,
   createDownload,
   getFileStates,
-  processFile,
   removeUpload,
   renewUpload,
   type Uploader,
@@ -58,9 +57,8 @@ import { deliverNotification } from "@/modules/notification";
 import { closeDb, getDb } from "@/server/db";
 import { closeBoss } from "@/server/jobs";
 import { getLogger } from "@/server/logger";
-import { uploadWith } from "../support/cos";
 import { createStudio, resetDatabase } from "../support/factory";
-import { inquiryInput, inquiryRow, moveTo, saveSetting, submit, uniqueIp } from "../support/inquiries";
+import { inquiryInput, inquiryRow, moveTo, saveSetting, submit, uniqueIp, uploadAttachment } from "../support/inquiries";
 import { cosServer, expectAppError, mailServer, startMail } from "../support/integration";
 import { photo } from "../support/samples";
 
@@ -256,19 +254,10 @@ describe("附件（R6-03、R6-T3）", () => {
   const request = (inquiryId: string, body: Buffer, name = "现场.jpg", category = "site_photo") =>
     attachmentUploadSchema.parse({ inquiryId, category, name, size: body.length, modifiedAt: 1_700_000_000_000 });
 
-  async function uploadAs(uploader: Parameters<typeof createAttachmentUpload>[0], inquiryId: string, name?: string) {
-    const body = await photo();
-    const ticket = await createAttachmentUpload(uploader, request(inquiryId, body, name));
-    await uploadWith(ticket, body);
-    await completeUpload(uploader, ticket.fileId);
-    await processFile(ticket.fileId);
-    return ticket.fileId;
-  }
-
   it("未登录凭许可上传，员工和归并后的客户都能看到并下载，许可本身不能下载", async () => {
     const { id, permit } = await submit({ email: "customer-a@example.com" });
     const holder = (await permitHolderOf(permit))!;
-    const fileId = await uploadAs(holder, id);
+    const fileId = await uploadAttachment(holder, id);
     expect(await getFileStates(holder, [fileId])).toMatchObject([{ status: "available" }]);
     expect((await getInquiry(studio.admin.actor, id)).attachments).toMatchObject([
       { fileId, name: "现场.jpg", category: "site_photo", status: "available" },
@@ -317,7 +306,7 @@ describe("附件（R6-03、R6-T3）", () => {
   it("许可动不了客户登录后上传的文件", async () => {
     const { id, permit } = await submit({ email: "customer-a@example.com" });
     await claimInquiries(studio.customerA.actor);
-    const fileId = await uploadAs(studio.customerA.actor, id);
+    const fileId = await uploadAttachment(studio.customerA.actor, id);
     await expectAppError(withdrawUpload((await permitHolderOf(permit))!, fileId), "not_found");
   });
 
@@ -329,7 +318,7 @@ describe("附件（R6-03、R6-T3）", () => {
       await expectAppError(createAttachmentUpload(actor, request(id, body)), "not_found");
     }
     await moveTo(studio.admin.actor, id, "evaluating", { assigneeId: studio.designerA.actor.userId });
-    await expect(uploadAs(studio.designerA.actor, id)).resolves.toBeTruthy();
+    await expect(uploadAttachment(studio.designerA.actor, id)).resolves.toBeTruthy();
     await expectAppError(createAttachmentUpload(studio.designerB.actor, request(id, body)), "not_found");
   });
 
@@ -358,9 +347,9 @@ describe("附件（R6-03、R6-T3）", () => {
   it("移除附件后登记一并删除，保留期过后能彻底清理；正在使用的不会被清理", async () => {
     const { id, permit } = await submit();
     const holder = (await permitHolderOf(permit))!;
-    const kept = await uploadAs(holder, id, "保留.jpg");
-    const removed = await uploadAs(holder, id, "传错了.jpg");
-    const byAdmin = await uploadAs(holder, id, "管理员移除.jpg");
+    const kept = await uploadAttachment(holder, id, "保留.jpg");
+    const removed = await uploadAttachment(holder, id, "传错了.jpg");
+    const byAdmin = await uploadAttachment(holder, id, "管理员移除.jpg");
     await withdrawUpload(holder, removed);
     await expectAppError(
       removeAttachment(studio.designerA.actor, { inquiryId: id, fileId: byAdmin }, ip),
@@ -378,7 +367,7 @@ describe("附件（R6-03、R6-T3）", () => {
   it("上传超过 24 小时，或询单已结束后，上传人不能再撤回", async () => {
     const { id, permit } = await submit();
     const holder = (await permitHolderOf(permit))!;
-    const [older, newer] = [await uploadAs(holder, id, "早.jpg"), await uploadAs(holder, id, "晚.jpg")];
+    const [older, newer] = [await uploadAttachment(holder, id, "早.jpg"), await uploadAttachment(holder, id, "晚.jpg")];
     await getDb()
       .update(inquiryAttachments)
       .set({ createdAt: sql`now() - interval '25 hours'` })

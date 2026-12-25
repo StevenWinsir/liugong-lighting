@@ -81,11 +81,12 @@ export const jobs = {
     retries: 1,
     retryDelaySeconds: 5 * MINUTE,
     timeoutSeconds: 5 * MINUTE,
-    /** 早上九点提醒。R8 的收款提醒加在这里 */
+    /** 早上九点提醒 */
     schedules: {
       inquiries: "0 9 * * *",
       quotes: "0 9 * * *",
       projects: "0 9 * * *",
+      payments: "0 9 * * *",
     },
   },
   reviewWatermark: {

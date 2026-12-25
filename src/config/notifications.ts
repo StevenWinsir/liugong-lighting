@@ -51,6 +51,10 @@ export const notificationEvents = {
   /** 客户和工作室双方都可能留言，由调用方说明通知谁 */
   projectMessage: { inApp: ["customer", "staff"], external: ["email"] },
   paymentRecorded: { inApp: ["customer", "staff"], external: ["email"] },
+  /** 收款临近或逾期，只提醒管理员（R8-02） */
+  paymentReminder: { inApp: ["staff"], external: [] },
+  /** 管理员提前或重新开放正式版，告诉客户可以下载（R8-04） */
+  finalReleased: { inApp: ["customer"], external: ["email"] },
   systemFailure: { inApp: [], external: ["wecomOps"] },
 } as const satisfies Record<string, EventRule>;
 export type NotificationEvent = keyof typeof notificationEvents;

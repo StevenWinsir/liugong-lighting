@@ -2,22 +2,7 @@
  * 报价的金额计算，浏览器只用它即时显示，以服务端按明细重算的结果为准（handoff R7 易错点）。
  * 全程整数运算：金额为分，数量为百分之一，税率为万分之一。中间结果用大整数，不会溢出或丢精度。
  */
-
-/** 把“1,234.50”这类文字转成整数，decimals 为允许的小数位数。格式不对返回 null。 */
-export function parseDecimal(text: string, decimals: number): number | null {
-  const match = /^(\d{1,12})(?:\.(\d*))?$/.exec(text.trim().replaceAll(/[,，]/g, ""));
-  if (!match) return null;
-  const [, whole = "", fraction = ""] = match;
-  if (fraction.length > decimals) return null;
-  return Number(`${whole}${fraction.padEnd(decimals, "0")}`);
-}
-
-/** 整数转回可以编辑的文字，去掉多余的零：123450 转为“1234.5”。 */
-export function formatDecimal(value: number, decimals: number): string {
-  const digits = String(value).padStart(decimals + 1, "0");
-  const fraction = digits.slice(digits.length - decimals).replace(/0+$/, "");
-  return digits.slice(0, digits.length - decimals) + (fraction ? `.${fraction}` : "");
-}
+export { formatDecimal, parseDecimal } from "@/config/decimal";
 
 const TWO = BigInt(2);
 const HUNDRED = BigInt(100);

@@ -83,5 +83,21 @@ export const projectLimits = {
   messagesPerHour: 60,
 } as const;
 
+/** 合同与收款的上限和提醒时间。handoff 没有给出，为默认值。 */
+export const financeLimits = {
+  maxPlans: 20,
+  maxContractFiles: 10,
+  /** 距应收日期还有这么多天时，提醒管理员；逾期后再提醒一次（R8-02） */
+  dueReminderDays: 3,
+  /** 项目完结超过保留期后，重新开放下载一次默认开放几天（D7） */
+  reopenDays: 30,
+} as const;
+
+/** 看板一次显示几个月。 */
+export const dashboardLimits = { months: 12 } as const;
+
+/** 一次最多导出多少行，超过时要求缩小日期范围，避免占满内存（R8-06）。 */
+export const exportLimits = { maxRows: 50_000 } as const;
+
 /** 列表一律服务端分页（handoff 4.4）。 */
 export const listLimits = { pageSize: 20 } as const;
