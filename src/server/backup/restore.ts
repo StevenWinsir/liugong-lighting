@@ -40,9 +40,15 @@ export async function restoreBackup({
   await assertEmpty(url.href);
 
   const startedAt = Date.now();
+  const decrypt = { command: "openssl", args: ["cms", "-decrypt", "-binary", "-inform", "DER", "-inkey", keyFile] };
+  // 先完整解密一遍，不写数据库。私钥不对时 openssl 会先吐出乱码、最后才报错，
+  // 直接接上 pg_restore 就可能先看到它的报错，看不出是私钥的问题
+  await pipeline([decrypt], { input: createReadStream(file) }).catch((error: Error) => {
+    throw new Error(`备份无法解密，请检查私钥是否与备份用的证书是一对。${error.message}`);
+  });
   await pipeline(
     [
-      { command: "openssl", args: ["cms", "-decrypt", "-binary", "-inform", "DER", "-inkey", keyFile] },
+      decrypt,
       {
         command: "pg_restore",
         args: ["--no-owner", "--no-privileges", "--exit-on-error", `--dbname=${database}`],
